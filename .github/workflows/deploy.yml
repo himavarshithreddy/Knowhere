@@ -1,16 +1,6 @@
 name: Deploy Server & MCP
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "server/**"
-      - "shared/**"
-      - "web/**"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/deploy.yml"
   workflow_dispatch:
     inputs:
       branch:
