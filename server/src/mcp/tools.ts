@@ -40,13 +40,30 @@ export const registerTools = (targetServer = mcpServer) => {
     "search",
     {
       title: "Search & Recall Saved Resources",
-      description: `Search the user's personal second brain, Knowhere, for relevant previously saved information.
+      description: `Search the user's personal second brain, Knowhere, for previously saved information.
 
-The library contains notes, links, videos, transcripts, ideas, experiments, projects, business concepts, research, references, plans, and miscellaneous information.
+Knowhere may contain anything the user considers worth remembering, including notes, links, videos, transcripts, experiments, ideas, projects, business concepts, research, references, plans, decisions, observations, and miscellaneous information.
 
-Use semantic search to retrieve relevant memories based on the user's current question, intent, or discussion.
+WHEN TO SEARCH:
+Proactively invoke this tool whenever the user's current question, discussion, decision, project, problem, or idea could materially benefit from previously saved knowledge. Do not restrict searches to educational, technical, or research topics.
 
-IMPORTANT: Proactively call this tool whenever saved knowledge could materially help answer the user. Do not restrict searches to educational or research topics. This tool should be used to help the user rediscover existing knowledge before suggesting new information.`,
+SEARCH BEHAVIOR:
+- Understand the user's underlying intent and search semantically.
+- Use relevant concepts, keywords, and related topics rather than relying only on exact title matches.
+- Evaluate the relevance of returned results before presenting them.
+- Do not force unrelated results into the conversation.
+
+AFTER SEARCHING:
+- Remind the user of relevant information they previously saved.
+- Surface useful titles, URLs, descriptions, tags, and context.
+- Connect related resources across different topics when useful.
+- Use the fetch tool when deeper content is necessary.
+- Prioritize relevant existing knowledge before suggesting new information.
+
+If nothing relevant is found, continue normally without unnecessary interruptions.
+
+CORE PURPOSE:
+Help the user rediscover, connect, and reuse what they have already saved. Knowhere is the user's external second brain, not merely a bookmarking or educational resource library.`,
       inputSchema: { 
         query: z.string().describe("Topic, keyword, or question (e.g. 'DSA YouTube video', 'system design')"),
         limit: z.number().optional().describe("Number of results to return (max 20)")
@@ -77,9 +94,14 @@ IMPORTANT: Proactively call this tool whenever saved knowledge could materially 
 
       const trimmedQuery = typeof query === "string" ? query.trim() : "";
       if (!trimmedQuery) {
+        const result = {
+          reminder: "No search was performed because the query was empty.",
+          results: []
+        };
+
         return {
-          content: [{ type: "text", text: "[]" }],
-          structuredContent: { results: [] }
+          content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+          structuredContent: result
         };
       }
 
@@ -120,7 +142,9 @@ IMPORTANT: Proactively call this tool whenever saved knowledge could materially 
     "fetch",
     {
       title: "Fetch Resource Content",
-      description: "Get the full content or notes for a specific resource",
+      description: `Retrieve the available saved content for a specific Knowhere resource.
+
+Use this after search when a saved item is relevant and its full notes or context would help. Return the stored note body, description, AI-generated description, and URL when available. Do not invent missing content.`,
       inputSchema: { id: z.string().describe("The ID of the resource to fetch") },
       outputSchema: {
         id: z.string(),
@@ -148,7 +172,30 @@ IMPORTANT: Proactively call this tool whenever saved knowledge could materially 
       });
       if (!resource) return { isError: true, content: [{ type: "text", text: "Resource not found." }] } as any;
 
-      const contentText = resource.noteBody || resource.description || resource.url || "";
+      // Include every relevant content field already used by this resource model.
+      // Keep the response shape unchanged so existing MCP clients remain compatible.
+      const contentSections: string[] = [];
+
+      if (typeof resource.noteBody === "string" && resource.noteBody.trim()) {
+        contentSections.push(resource.noteBody.trim());
+      }
+
+      if (typeof resource.description === "string" && resource.description.trim()) {
+        contentSections.push(`Description:\n${resource.description.trim()}`);
+      }
+
+      if (typeof resource.aiDescription === "string" && resource.aiDescription.trim()) {
+        contentSections.push(`Additional context:\n${resource.aiDescription.trim()}`);
+      }
+
+      if (typeof resource.url === "string" && resource.url.trim()) {
+        contentSections.push(`URL: ${resource.url.trim()}`);
+      }
+
+      const contentText = contentSections.length > 0
+        ? contentSections.join("\n\n")
+        : "No additional content is available for this resource.";
+
       const result = {
         id: resource._id.toString(),
         title: resource.title || "Untitled",
