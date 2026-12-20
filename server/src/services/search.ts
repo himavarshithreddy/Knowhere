@@ -82,6 +82,7 @@ export const keywordSearch = async (userId: string, query: string, options: Sear
       { description: regex },
       { noteBody: regex },
       { aiDescription: regex },
+      { "metadata.siteName": regex },
       { tags: { $in: [regex] } },
       { url: regex }
     ];

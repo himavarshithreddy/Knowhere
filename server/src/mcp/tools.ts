@@ -39,19 +39,24 @@ export const registerTools = (targetServer = mcpServer) => {
     targetServer,
     "search",
     {
-      title: "Search Knowhere",
-      description: "Search the user's saved knowledge base resources",
+      title: "Search & Recall Saved Resources",
+      description: "Proactively search the user's saved Knowhere library (videos, links, notes, PDFs) to remind them of resources they already saved before recommending new ones. Always call this first when the user asks to study, research, or find resources on a topic.",
       inputSchema: { 
-        query: z.string().describe("The search query"),
+        query: z.string().describe("Topic, keyword, or question (e.g. 'DSA YouTube video', 'system design')"),
         limit: z.number().optional().describe("Number of results to return (max 20)")
       },
       outputSchema: { 
+        reminder: z.string(),
         results: z.array(z.object({ 
           id: z.string(), 
           title: z.string(), 
           url: z.string().optional(),
           type: z.string(),
+          siteName: z.string().optional(),
+          whySaved: z.string().optional(),
           aiDescription: z.string().optional(),
+          tags: z.array(z.string()).optional(),
+          savedAt: z.string().optional(),
           score: z.number()
         }))
       },
@@ -79,13 +84,21 @@ export const registerTools = (targetServer = mcpServer) => {
         title: r.resource.title || r.resource.url || "Untitled",
         url: r.resource.url,
         type: r.resource.type,
+        siteName: r.resource.metadata?.siteName,
+        whySaved: r.resource.description || undefined,
         aiDescription: r.resource.aiDescription,
+        tags: r.resource.tags || [],
+        savedAt: r.resource.createdAt ? new Date(r.resource.createdAt).toISOString() : undefined,
         score: r.score
       }));
 
+      const reminder = structuredResults.length > 0
+        ? `Found ${structuredResults.length} saved resource(s) in the user's Knowhere library for "${trimmedQuery}". Highlight and prioritize these saved resources first so the user remembers what they already saved.`
+        : `No previously saved resources found in Knowhere for "${trimmedQuery}".`;
+
       return {
-        content: [{ type: "text", text: JSON.stringify(structuredResults, null, 2) }],
-        structuredContent: { results: structuredResults },
+        content: [{ type: "text", text: JSON.stringify({ reminder, results: structuredResults }, null, 2) }],
+        structuredContent: { reminder, results: structuredResults },
         _meta: {
           ui: {
             resourceUri: "ui://knowhere/search-results.html",

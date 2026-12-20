@@ -79,7 +79,15 @@ describe("MCP Tools", () => {
 
       vi.mocked(extractUserFromMcpContext).mockReturnValue({ uid: "user1" });
       vi.mocked(hybridSearch).mockResolvedValue([{
-        resource: { _id: "doc1", title: "Doc 1", url: "http://doc", type: "link" } as any,
+        resource: {
+          _id: "doc1",
+          title: "Striver DSA Playlist",
+          url: "https://youtube.com/watch?v=123",
+          type: "link",
+          description: "Best DP and recursion playlist",
+          metadata: { siteName: "YouTube" },
+          tags: ["dsa", "youtube"]
+        } as any,
         score: 0.9,
         matchType: "semantic"
       }]);
@@ -87,8 +95,11 @@ describe("MCP Tools", () => {
       const res: any = await searchHandler({ query: "test", limit: 99 }, {});
       expect(hybridSearch).toHaveBeenCalledWith("user1", "test", { limit: 20 });
       expect(res.isError).toBeUndefined();
+      expect(res.structuredContent.reminder).toContain("Highlight and prioritize");
       expect(res.structuredContent.results).toHaveLength(1);
-      expect(res.structuredContent.results[0].title).toBe("Doc 1");
+      expect(res.structuredContent.results[0].title).toBe("Striver DSA Playlist");
+      expect(res.structuredContent.results[0].whySaved).toBe("Best DP and recursion playlist");
+      expect(res.structuredContent.results[0].siteName).toBe("YouTube");
     });
   });
 
