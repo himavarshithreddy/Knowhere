@@ -90,6 +90,7 @@ class ShareOverlayActivity : ComponentActivity() {
                                     hasVaultPin = dataState.profile?.hasVaultPin ?: false,
                                     sharedPayload = currentPayload,
                                     uploadProgress = dataState.uploadProgress,
+                                    maxHeightFraction = 0.75f,
                                     onDismiss = { finish() },
                                     onSaved = { message ->
                                         Toast.makeText(
