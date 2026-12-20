@@ -222,6 +222,7 @@ fun ResourceCard(
                         ResourceQuickActions(
                             resource = resource,
                             isTrashMode = isTrashMode,
+                            compact = viewMode == "grid",
                             onFavorite = onFavorite,
                             onArchive = onArchive,
                             onTrashOrRestore = onTrashOrRestore,
@@ -287,43 +288,46 @@ private fun TypeBadge(type: String, modifier: Modifier = Modifier) {
 private fun ResourceQuickActions(
     resource: ResourceDto,
     isTrashMode: Boolean,
+    compact: Boolean = false,
     onFavorite: () -> Unit,
     onArchive: () -> Unit,
     onTrashOrRestore: () -> Unit,
     onPermanentDelete: () -> Unit
 ) {
     val colors = LocalKnowhereColors.current
+    val btnSize = if (compact) 28.dp else 34.dp
+    val iconSize = if (compact) 16.dp else 18.dp
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (isTrashMode) {
-            IconButton(onClick = onTrashOrRestore, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Rounded.RestoreFromTrash, contentDescription = "Restore", tint = colors.success, modifier = Modifier.size(18.dp))
+            IconButton(onClick = onTrashOrRestore, modifier = Modifier.size(btnSize)) {
+                Icon(Icons.Rounded.RestoreFromTrash, contentDescription = "Restore", tint = colors.success, modifier = Modifier.size(iconSize))
             }
-            IconButton(onClick = onPermanentDelete, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Outlined.Delete, contentDescription = "Delete forever", tint = colors.danger, modifier = Modifier.size(18.dp))
+            IconButton(onClick = onPermanentDelete, modifier = Modifier.size(btnSize)) {
+                Icon(Icons.Outlined.Delete, contentDescription = "Delete forever", tint = colors.danger, modifier = Modifier.size(iconSize))
             }
         } else {
-            IconButton(onClick = onFavorite, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = onFavorite, modifier = Modifier.size(btnSize)) {
                 Icon(
                     imageVector = if (resource.favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
                     contentDescription = "Favorite",
                     tint = if (resource.favorite) colors.accent else colors.muted,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(iconSize)
                 )
             }
-            IconButton(onClick = onArchive, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = onArchive, modifier = Modifier.size(btnSize)) {
                 Icon(
                     imageVector = if (resource.archived) Icons.Rounded.Unarchive else Icons.Outlined.Archive,
                     contentDescription = "Archive",
                     tint = colors.muted,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(iconSize)
                 )
             }
-            IconButton(onClick = onTrashOrRestore, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = onTrashOrRestore, modifier = Modifier.size(btnSize)) {
                 Icon(
                     imageVector = Icons.Outlined.Delete,
                     contentDescription = "Move to Trash",
                     tint = colors.muted,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(iconSize)
                 )
             }
         }

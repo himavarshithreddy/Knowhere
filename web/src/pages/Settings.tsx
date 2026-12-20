@@ -263,6 +263,21 @@ export function Settings() {
         </div>
       </div>
       {pushStatus && <p className="status-message" role="status" style={{fontSize: '13px', color: 'var(--muted)', marginTop: '8px'}}>{pushStatus}</p>}
+      <details style={{marginTop: '12px', opacity: 0.72}}>
+        <summary style={{cursor: 'pointer', fontSize: '12px', color: 'var(--muted)', userSelect: 'none'}}>Diagnostics</summary>
+        <div style={{marginTop: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px'}}>
+          <span style={{fontSize: '12px', color: 'var(--muted)'}}>Send a test notification to registered web &amp; Android FCM devices.</span>
+          <button className="button secondary" style={{fontSize: '12px', padding: '6px 12px'}} onClick={async () => {
+            setPushStatus("Sending test notification...");
+            try {
+              const res = await api.sendTestPush();
+              setPushStatus(`Test notification sent! (Delivered: ${res.sentCount}, Failed: ${res.failCount || 0})`);
+            } catch (e: any) {
+              setPushStatus("Error: " + (e?.message || "Failed to send test notification."));
+            }
+          }}>Send Test Notification</button>
+        </div>
+      </details>
     </section>
     <section className="settings-section"><div className="settings-heading"><Lock /><div><h2>Vault</h2><p>Manage your classified discoveries.</p></div></div>
       <div className="setting-row"><div><strong>Reset Vault PIN</strong><span>Permanently deletes all your locked discoveries. This cannot be undone.</span></div>

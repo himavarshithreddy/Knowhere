@@ -137,14 +137,17 @@ pushRouter.post("/test", async (req, res) => {
       sub && sub.endpoint && sub.keys && sub.keys.auth && sub.keys.p256dh
     ) as any;
 
-    console.log(`[Push Test] User found. Subscriptions count: ${user.pushSubscriptions?.length || 0}`);
-    if (!user.pushSubscriptions || user.pushSubscriptions.length === 0) {
-      return res.status(400).json({ error: "No active push subscriptions found for this user." });
+    const fcmCount = Array.isArray(user.fcmTokens) ? user.fcmTokens.length : 0;
+    console.log(`[Push Test] User found. WebPush count: ${user.pushSubscriptions?.length || 0}, FCM count: ${fcmCount}`);
+    if ((!user.pushSubscriptions || user.pushSubscriptions.length === 0) && fcmCount === 0) {
+      return res.status(400).json({ error: "No active push subscriptions or FCM devices found for this user." });
     }
 
+    const title = "Test Connection";
+    const body = "This is a test push notification from Knowhere! It is working successfully.";
     const payload = JSON.stringify({
-      title: "Test Connection",
-      body: "This is a test push notification from Knowhere! It is working successfully.",
+      title,
+      body,
       url: "/dashboard"
     });
 
@@ -177,7 +180,15 @@ pushRouter.post("/test", async (req, res) => {
       await user.save();
     }
 
-    res.json({ ok: true, sentCount, failCount });
+    const fcmRes = await sendFcmToUser(user, title, body, { route: "dashboard", type: "test" });
+
+    res.json({
+      ok: true,
+      sentCount: sentCount + fcmRes.sentCount,
+      failCount: failCount + fcmRes.failCount,
+      webSent: sentCount,
+      fcmSent: fcmRes.sentCount
+    });
   } catch (err: any) {
     console.error("[Push Test] Error:", err);
     res.status(500).json({ error: err.message || "Failed to trigger test push." });

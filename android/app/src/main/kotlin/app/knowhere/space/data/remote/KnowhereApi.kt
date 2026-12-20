@@ -132,4 +132,7 @@ interface KnowhereApi {
 
     @POST("api/push/fcm-unregister")
     suspend fun unregisterFcmToken(@Body body: FcmTokenRequest): OkResponse
+
+    @POST("api/push/test")
+    suspend fun sendTestPush(): PushTestResponse
 }

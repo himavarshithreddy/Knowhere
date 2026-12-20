@@ -380,6 +380,11 @@ class DataRepository(
             .recoverCatching { throw Exception(parseErrorMessage(it)) }
     }
 
+    suspend fun sendTestPush(): Result<app.knowhere.space.data.remote.PushTestResponse> {
+        return runCatching { api.sendTestPush() }
+            .recoverCatching { throw Exception(parseErrorMessage(it)) }
+    }
+
     suspend fun deleteAccount(): Result<Unit> {
         return runCatching {
             api.deleteAccount()

@@ -2,6 +2,7 @@ package app.knowhere.space.ui.screens
 
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -75,6 +76,9 @@ fun SettingsScreen(
     var updateStatus by remember { mutableStateOf<String?>(null) }
     var availableUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
     var checkingUpdate by remember { mutableStateOf(false) }
+    var showDiagnostics by remember { mutableStateOf(false) }
+    var sendingTestPush by remember { mutableStateOf(false) }
+    var testPushStatus by remember { mutableStateOf<String?>(null) }
 
     pendingDeleteCluster?.let { cat ->
         val generalId = dataState.categories.firstOrNull { it.isDefault }?.id
@@ -173,16 +177,18 @@ fun SettingsScreen(
                                 dataRepo.clear()
                             }
                         },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(" Sign Out")
+                        Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Text(" Sign Out", maxLines = 1, softWrap = false)
                     }
                     OutlinedButton(
                         onClick = { showDeleteAccountConfirm = true },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Delete Account", color = colors.danger)
+                        Text("Delete Account", color = colors.danger, maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -381,6 +387,65 @@ fun SettingsScreen(
                             },
                             modifier = Modifier.weight(1f)
                         ) { Text("Install v${info.versionName}") }
+                    }
+                }
+            }
+        }
+        // Subtle Diagnostics (collapsed by default)
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = if (showDiagnostics) "Hide Diagnostics" else "Diagnostics",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.muted.copy(alpha = 0.65f),
+                    modifier = Modifier
+                        .clickable { showDiagnostics = !showDiagnostics }
+                        .padding(vertical = 4.dp)
+                )
+                if (showDiagnostics) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = colors.surface),
+                        border = BorderStroke(1.dp, colors.line)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                "PUSH DIAGNOSTICS (FCM)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.muted
+                            )
+                            testPushStatus?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    sendingTestPush = true
+                                    testPushStatus = "Sending via Google FCM..."
+                                    scope.launch {
+                                        dataRepo.sendTestPush()
+                                            .onSuccess { res ->
+                                                testPushStatus = "Sent (FCM: ${res.fcmSent}, Web: ${res.webSent}, Failed: ${res.failCount})"
+                                            }
+                                            .onFailure { err ->
+                                                testPushStatus = err.message ?: "Failed to send test push."
+                                            }
+                                        sendingTestPush = false
+                                    }
+                                },
+                                enabled = !sendingTestPush,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(if (sendingTestPush) "Sending..." else "Send Test Notification")
+                            }
+                        }
                     }
                 }
             }

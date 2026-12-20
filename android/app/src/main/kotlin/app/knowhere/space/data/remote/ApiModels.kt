@@ -287,3 +287,12 @@ data class ExportResponseDto(
 data class FcmTokenRequest(
     val token: String
 )
+
+@Serializable
+data class PushTestResponse(
+    val ok: Boolean = false,
+    val sentCount: Int = 0,
+    val failCount: Int = 0,
+    val webSent: Int = 0,
+    val fcmSent: Int = 0
+)
