@@ -40,7 +40,13 @@ export const registerTools = (targetServer = mcpServer) => {
     "search",
     {
       title: "Search & Recall Saved Resources",
-      description: "Proactively search the user's saved Knowhere library (videos, links, notes, PDFs) to remind them of resources they already saved before recommending new ones. Always call this first when the user asks to study, research, or find resources on a topic.",
+      description: `Search the user's personal second brain, Knowhere, for relevant previously saved information.
+
+The library contains notes, links, videos, transcripts, ideas, experiments, projects, business concepts, research, references, plans, and miscellaneous information.
+
+Use semantic search to retrieve relevant memories based on the user's current question, intent, or discussion.
+
+IMPORTANT: Proactively call this tool whenever saved knowledge could materially help answer the user. Do not restrict searches to educational or research topics. This tool should be used to help the user rediscover existing knowledge before suggesting new information.`,
       inputSchema: { 
         query: z.string().describe("Topic, keyword, or question (e.g. 'DSA YouTube video', 'system design')"),
         limit: z.number().optional().describe("Number of results to return (max 20)")
