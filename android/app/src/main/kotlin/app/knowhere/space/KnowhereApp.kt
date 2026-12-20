@@ -58,6 +58,7 @@ class KnowhereApp : Application(), SingletonImageLoader.Factory {
         )
         ReminderWorker.ensureChannel(this)
         ReminderWorker.schedulePeriodic(this)
+        ShareShortcuts.sync(this, emptyList())
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {

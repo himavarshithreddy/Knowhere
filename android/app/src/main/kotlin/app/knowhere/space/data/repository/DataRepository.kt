@@ -86,6 +86,7 @@ class DataRepository(
             val sortedCats = categories.sortedBy { it.order }
             offlineDb.replaceCategories(sortedCats)
             offlineDb.replaceResources(resources)
+            app.knowhere.space.ShareShortcuts.sync(context, sortedCats)
             _state.value = _state.value.copy(
                 profile = profile,
                 categories = sortedCats,

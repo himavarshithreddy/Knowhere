@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.content.pm.ShortcutManagerCompat
 import app.knowhere.space.data.repository.AuthState
 import app.knowhere.space.ui.components.ResourceFormSheet
 import app.knowhere.space.ui.theme.KnowhereTheme
@@ -31,10 +32,12 @@ import app.knowhere.space.ui.theme.KnowhereTheme
 class ShareOverlayActivity : ComponentActivity() {
 
     private var payload by mutableStateOf<SharedPayload?>(null)
+    private var initialCategoryId by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         payload = extractSharePayload(intent)
+        initialCategoryId = extractShortcutCategoryId(intent)
         if (payload == null) {
             finish()
             return
@@ -86,7 +89,7 @@ class ShareOverlayActivity : ComponentActivity() {
                                 ResourceFormSheet(
                                     categories = dataState.categories,
                                     existingResources = dataState.resources,
-                                    initialCategoryId = null,
+                                    initialCategoryId = initialCategoryId,
                                     hasVaultPin = dataState.profile?.hasVaultPin ?: false,
                                     sharedPayload = currentPayload,
                                     uploadProgress = dataState.uploadProgress,
@@ -115,7 +118,14 @@ class ShareOverlayActivity : ComponentActivity() {
         val next = extractSharePayload(intent)
         if (next != null) {
             payload = next
+            initialCategoryId = extractShortcutCategoryId(intent)
         }
+    }
+
+    private fun extractShortcutCategoryId(intent: Intent?): String? {
+        val shortcutId = intent?.getStringExtra(ShortcutManagerCompat.EXTRA_SHORTCUT_ID) ?: return null
+        return shortcutId.takeIf { it.startsWith(ShareShortcuts.CLUSTER_PREFIX) }
+            ?.removePrefix(ShareShortcuts.CLUSTER_PREFIX)
     }
 
     private fun extractSharePayload(intent: Intent?): SharedPayload? {
