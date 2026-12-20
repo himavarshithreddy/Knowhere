@@ -36,6 +36,7 @@ export const generateResourceEmbedding = async (resource: ResourceDoc): Promise<
   const contentToAnalyze = [
     resource.title,
     resource.description,
+    resource.noteBody,
     resource.aiDescription,
     resource.tags?.join(", "),
     resource.metadata?.siteName,

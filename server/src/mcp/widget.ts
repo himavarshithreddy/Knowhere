@@ -6,11 +6,11 @@ import fs from "node:fs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export const registerWidget = () => {
+export const registerWidget = (targetServer = mcpServer) => {
   const widgetPath = path.resolve(__dirname, "../../../mcp-widget/dist/widget.html");
   
   registerAppResource(
-    mcpServer,
+    targetServer,
     "Search Results Widget",
     "ui://knowhere/search-results.html",
     {

@@ -1,6 +1,8 @@
 import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
 import express from "express";
-import { mcpServer } from "./server.js";
+import { createMcpServer } from "./server.js";
+import { registerTools } from "./tools.js";
+import { registerWidget } from "./widget.js";
 import { mcpContextStorage } from "../middleware/oauthAuth.js";
 
 export const mcpRouter = express.Router();
@@ -10,17 +12,21 @@ const transports = new Map<string, SSEServerTransport>();
 
 mcpRouter.get(["/", "/sse"], async (req, res) => {
   const transport = new SSEServerTransport("/mcp/messages", res);
-  
+  const sessionServer = createMcpServer();
+  registerTools(sessionServer);
+  registerWidget(sessionServer);
+
   // Track transport by its unique session ID
   transports.set(transport.sessionId, transport);
-  
+
   // Clean up when client disconnects to prevent memory leaks
   res.on("close", () => {
     transports.delete(transport.sessionId);
+    sessionServer.close().catch(() => {});
   });
 
   await mcpContextStorage.run({ req }, async () => {
-    await mcpServer.server.connect(transport);
+    await sessionServer.server.connect(transport);
   });
 });
 

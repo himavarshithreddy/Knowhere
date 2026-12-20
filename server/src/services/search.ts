@@ -12,7 +12,10 @@ export interface SearchOptions {
   limit?: number;
   excludeTrashed?: boolean;
   excludeArchived?: boolean;
+  excludeLocked?: boolean;
 }
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const semanticSearch = async (userId: string, query: string, options: SearchOptions = {}): Promise<SearchResult[]> => {
   const queryVector = await generateEmbedding(query);
@@ -21,6 +24,7 @@ export const semanticSearch = async (userId: string, query: string, options: Sea
   const filter: any = { userId };
   if (options.excludeTrashed !== false) filter.deletedAt = null;
   if (options.excludeArchived !== false) filter.archived = false;
+  if (options.excludeLocked !== false) filter.locked = { $ne: true };
   if (options.type) filter.type = options.type;
 
   try {
@@ -67,14 +71,16 @@ export const keywordSearch = async (userId: string, query: string, options: Sear
   const filter: any = { userId };
   if (options.excludeTrashed !== false) filter.deletedAt = null;
   if (options.excludeArchived !== false) filter.archived = false;
+  if (options.excludeLocked !== false) filter.locked = { $ne: true };
   if (options.type) filter.type = options.type;
 
-  const terms = query.split(/\s+/).filter(Boolean);
+  const terms = query.split(/\s+/).filter(Boolean).map(escapeRegex);
   if (terms.length > 0) {
     const regex = new RegExp(terms.join("|"), "i");
     filter.$or = [
       { title: regex },
       { description: regex },
+      { noteBody: regex },
       { aiDescription: regex },
       { tags: { $in: [regex] } },
       { url: regex }

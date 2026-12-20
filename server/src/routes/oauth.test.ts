@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import express from "express";
+import crypto from "node:crypto";
 import request from "supertest";
 import { oauthRouter } from "./oauth.js";
 import { AuthCode } from "../models/OAuth.js";
@@ -51,7 +52,7 @@ describe("OAuth Routes", () => {
     });
 
     it("should redirect to login if not authenticated", async () => {
-      const res = await request(app).get("/oauth/authorize?client_id=123&redirect_uri=http://test&code_challenge=abc&code_challenge_method=S256");
+      const res = await request(app).get("/oauth/authorize?client_id=123&redirect_uri=https://test.example/cb&code_challenge=abc&code_challenge_method=S256");
       expect(res.status).toBe(302);
       expect(res.header.location).toContain("/login");
     });
@@ -60,11 +61,11 @@ describe("OAuth Routes", () => {
       const validToken = jwt.sign({ uid: "user1" }, config.jwtSecret);
       
       const res = await request(app)
-        .get("/oauth/authorize?client_id=123&redirect_uri=http://test.com&code_challenge=abc&code_challenge_method=S256&state=xyz")
+        .get("/oauth/authorize?client_id=123&redirect_uri=https://test.com/cb&code_challenge=abc&code_challenge_method=S256&state=xyz")
         .set("Cookie", `token=${validToken}`);
 
       expect(res.status).toBe(302);
-      expect(res.header.location).toContain("http://test.com");
+      expect(res.header.location).toContain("https://test.com/cb");
       expect(res.header.location).toContain("code=");
       expect(res.header.location).toContain("state=xyz");
       
@@ -88,6 +89,75 @@ describe("OAuth Routes", () => {
       });
       expect(res.status).toBe(400);
       expect(res.body.error).toBe("invalid_grant");
+    });
+
+    it("should fail if authCode is expired", async () => {
+      const verifier = "my-secret-code-verifier";
+      const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
+      const deleteOne = vi.fn().mockResolvedValue({});
+      vi.mocked(AuthCode.findOne).mockResolvedValue({
+        code: "expired-code",
+        clientId: "123",
+        codeChallenge: challenge,
+        redirectUri: "https://client.example/cb",
+        userId: "user1",
+        expiresAt: new Date(Date.now() - 60_000),
+        deleteOne
+      } as any);
+
+      const res = await request(app).post("/oauth/token").send({
+        grant_type: "authorization_code",
+        client_id: "123",
+        code: "expired-code",
+        code_verifier: verifier,
+        redirect_uri: "https://client.example/cb"
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("invalid_grant");
+      expect(deleteOne).toHaveBeenCalled();
+    });
+
+    it("should exchange valid PKCE S256 code for MCP audience JWT", async () => {
+      const verifier = "valid-pkce-verifier-string";
+      const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
+      const deleteOne = vi.fn().mockResolvedValue({});
+      vi.mocked(AuthCode.findOne).mockResolvedValue({
+        code: "good-code",
+        clientId: "123",
+        codeChallenge: challenge,
+        redirectUri: "https://client.example/cb",
+        userId: "user1",
+        expiresAt: new Date(Date.now() + 60_000),
+        deleteOne
+      } as any);
+
+      const res = await request(app).post("/oauth/token").send({
+        grant_type: "authorization_code",
+        client_id: "123",
+        code: "good-code",
+        code_verifier: verifier,
+        redirect_uri: "https://client.example/cb"
+      });
+      expect(res.status).toBe(200);
+      expect(res.body.token_type).toBe("Bearer");
+      const decoded = jwt.verify(res.body.access_token, config.jwtSecret) as any;
+      expect(decoded.sub).toBe("user1");
+      expect(decoded.aud).toBe(config.mcpResourceUrl);
+      expect(decoded.scopes).toEqual(["knowhere:read"]);
+    });
+  });
+
+  describe("GET /oauth/authorize redirect validation", () => {
+    it("should reject javascript: or non-localhost http redirect_uri", async () => {
+      const resJs = await request(app).get(
+        "/oauth/authorize?client_id=123&redirect_uri=javascript:alert(1)&code_challenge=abc&code_challenge_method=S256"
+      );
+      expect(resJs.status).toBe(400);
+
+      const resHttp = await request(app).get(
+        "/oauth/authorize?client_id=123&redirect_uri=http://evil.com/cb&code_challenge=abc&code_challenge_method=S256"
+      );
+      expect(resHttp.status).toBe(400);
     });
   });
 });

@@ -59,6 +59,7 @@ describe("Embedding Service", () => {
     const resource = new Resource({
       title: "React Guide",
       description: "How to use react hooks",
+      noteBody: "Remember useEffect cleanup",
       aiDescription: "A comprehensive guide on hooks.",
       tags: ["react", "frontend"],
       url: "https://react.dev",
@@ -75,6 +76,7 @@ describe("Embedding Service", () => {
     const callInput = mockCreate.mock.calls[0][0].input;
     expect(callInput).toContain("React Guide");
     expect(callInput).toContain("How to use react hooks");
+    expect(callInput).toContain("Remember useEffect cleanup");
     expect(callInput).toContain("A comprehensive guide");
     expect(callInput).toContain("react, frontend");
     expect(callInput).toContain("https://react.dev");

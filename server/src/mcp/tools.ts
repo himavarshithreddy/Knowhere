@@ -1,4 +1,5 @@
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
+import mongoose from "mongoose";
 import { z } from "zod";
 import { mcpServer } from "./server.js";
 import { hybridSearch } from "../services/search.js";
@@ -16,9 +17,9 @@ const authError = () => ({
   }
 });
 
-export const registerTools = () => {
+export const registerTools = (targetServer = mcpServer) => {
   registerAppTool(
-    mcpServer,
+    targetServer,
     "search",
     {
       title: "Search Knowhere",
@@ -46,7 +47,16 @@ export const registerTools = () => {
       const user = extractUserFromMcpContext(extra);
       if (!user) return authError() as any;
 
-      const results = await hybridSearch(user.uid, query, { limit: Math.min(limit, 20) });
+      const trimmedQuery = typeof query === "string" ? query.trim() : "";
+      if (!trimmedQuery) {
+        return {
+          content: [{ type: "text", text: "[]" }],
+          structuredContent: { results: [] }
+        };
+      }
+
+      const safeLimit = Math.max(1, Math.min(Number(limit) || 10, 20));
+      const results = await hybridSearch(user.uid, trimmedQuery, { limit: safeLimit });
       const structuredResults = results.map(r => ({
         id: r.resource._id.toString(),
         title: r.resource.title || r.resource.url || "Untitled",
@@ -70,7 +80,7 @@ export const registerTools = () => {
   );
 
   registerAppTool(
-    mcpServer,
+    targetServer,
     "fetch",
     {
       title: "Fetch Resource Content",
@@ -90,7 +100,16 @@ export const registerTools = () => {
       const user = extractUserFromMcpContext(extra);
       if (!user) return authError() as any;
 
-      const resource = await Resource.findOne({ _id: id, userId: user.uid });
+      if (!id || !mongoose.isValidObjectId(id)) {
+        return { isError: true, content: [{ type: "text", text: "Invalid resource ID." }] } as any;
+      }
+
+      const resource = await Resource.findOne({
+        _id: id,
+        userId: user.uid,
+        deletedAt: null,
+        locked: { $ne: true }
+      });
       if (!resource) return { isError: true, content: [{ type: "text", text: "Resource not found." }] } as any;
 
       const contentText = resource.noteBody || resource.description || resource.url || "";
@@ -108,7 +127,7 @@ export const registerTools = () => {
   );
 
   registerAppTool(
-    mcpServer,
+    targetServer,
     "list_categories",
     {
       title: "List Categories",

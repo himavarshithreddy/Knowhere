@@ -37,12 +37,23 @@ describe("Search Service", () => {
       expect(Resource.find).toHaveBeenCalled();
       const filterArg = (vi.mocked(Resource.find).mock.calls[0] as any)[0];
       expect(filterArg?.userId).toBe(mockUserId);
+      expect(filterArg?.locked).toEqual({ $ne: true });
+      expect(filterArg?.deletedAt).toBeNull();
+      expect(filterArg?.archived).toBe(false);
       expect(filterArg?.$or).toBeDefined();
       
       expect(results).toHaveLength(1);
       expect(results[0].matchType).toBe("keyword");
       expect(results[0].score).toBe(1.0);
       expect(results[0].resource).toEqual(mockDocs[0]);
+    });
+
+    it("should escape regex metacharacters in keywordSearch", async () => {
+      vi.mocked(Resource.find).mockReturnValue({
+        limit: vi.fn().mockResolvedValue([])
+      } as any);
+
+      await expect(keywordSearch(mockUserId, "[[[ (test)+")).resolves.toEqual([]);
     });
   });
 

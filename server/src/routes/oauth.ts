@@ -35,6 +35,17 @@ oauthRouter.get("/oauth/authorize", async (req, res) => {
     return res.status(400).send("Missing or invalid OAuth parameters.");
   }
 
+  let parsedRedirect: URL;
+  try {
+    parsedRedirect = new URL(String(redirect_uri));
+  } catch {
+    return res.status(400).send("Invalid redirect_uri.");
+  }
+  const isLocalhost = parsedRedirect.hostname === "localhost" || parsedRedirect.hostname === "127.0.0.1";
+  if (parsedRedirect.protocol !== "https:" && !(parsedRedirect.protocol === "http:" && isLocalhost)) {
+    return res.status(400).send("Unsupported redirect_uri protocol.");
+  }
+
   // Check authentication
   const token = req.cookies?.token;
   let uid: string | null = null;
@@ -88,6 +99,11 @@ oauthRouter.post("/oauth/token", async (req, res) => {
 
   const authCode = await AuthCode.findOne({ code, clientId: client_id });
   if (!authCode) {
+    return res.status(400).json({ error: "invalid_grant" });
+  }
+
+  if (authCode.expiresAt && authCode.expiresAt.getTime() < Date.now()) {
+    await authCode.deleteOne();
     return res.status(400).json({ error: "invalid_grant" });
   }
 
