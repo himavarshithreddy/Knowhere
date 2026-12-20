@@ -1,6 +1,16 @@
-name: Manual Deployment
+name: Deploy Server & MCP
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "server/**"
+      - "shared/**"
+      - "web/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
     inputs:
       branch:
@@ -27,9 +37,10 @@ jobs:
             cd /var/www/knowhere
             
             # Pull the latest changes (and force overwrite any local conflicts)
+            DEPLOY_BRANCH="${{ github.event.inputs.branch || 'main' }}"
             git fetch origin
-            git checkout ${{ github.event.inputs.branch }}
-            git reset --hard origin/${{ github.event.inputs.branch }}
+            git checkout "$DEPLOY_BRANCH"
+            git reset --hard "origin/$DEPLOY_BRANCH"
             
             # Install exact dependencies securely and reproducibly
             npm ci
