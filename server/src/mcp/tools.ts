@@ -3,8 +3,9 @@ import mongoose from "mongoose";
 import { z } from "zod";
 import { mcpServer } from "./server.js";
 import { hybridSearch } from "../services/search.js";
+import { generateResourceEmbedding } from "../services/embedding.js";
 import { Resource, Category } from "../models/index.js";
-import { extractUserFromMcpContext } from "../middleware/oauthAuth.js";
+import { extractUserFromMcpContext, extractScopesFromMcpContext } from "../middleware/oauthAuth.js";
 import { config } from "../config.js";
 
 const authError = () => ({
@@ -16,6 +17,22 @@ const authError = () => ({
     ]
   }
 });
+
+const requireWriteScope = (extra: any) => {
+  const scopes = extractScopesFromMcpContext(extra);
+  if (scopes.length > 0 && !scopes.includes("knowhere:write")) {
+    return {
+      isError: true,
+      content: [{ type: "text", text: "Insufficient scope: knowhere:write required." }],
+      _meta: {
+        "mcp/www_authenticate": [
+          `Bearer resource_metadata="${config.mcpResourceUrl}/.well-known/oauth-protected-resource", error="insufficient_scope", scope="knowhere:write"`
+        ]
+      }
+    };
+  }
+  return null;
+};
 
 export const registerTools = (targetServer = mcpServer) => {
   registerAppTool(
@@ -160,6 +177,243 @@ export const registerTools = (targetServer = mcpServer) => {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
         structuredContent: result
       };
+    }
+  );
+
+  registerAppTool(
+    targetServer,
+    "save_resource",
+    {
+      title: "Save Resource to Knowhere",
+      description: "Save a new link or note into the user's Knowhere knowledge base",
+      inputSchema: {
+        type: z.enum(["link", "note"]).describe("Resource type: link or note"),
+        url: z.string().optional().describe("URL when type is link"),
+        title: z.string().optional().describe("Resource title"),
+        description: z.string().optional().describe("Short summary or why it was saved"),
+        noteBody: z.string().optional().describe("Markdown/text body when type is note"),
+        categoryId: z.string().optional().describe("Cluster/category ID (defaults to General)"),
+        tags: z.array(z.string()).optional().describe("Optional tags"),
+        intentType: z.enum(["unclassified", "knowledge", "mission"]).optional().describe("Intent type")
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      _meta: {},
+      // @ts-ignore
+      securitySchemes: [{ type: "oauth2", scopes: ["knowhere:write"] }]
+    },
+    async (args: any, extra: any) => {
+      const user = extractUserFromMcpContext(extra);
+      if (!user) return authError() as any;
+      const scopeErr = requireWriteScope(extra);
+      if (scopeErr) return scopeErr as any;
+
+      const type = args.type === "note" ? "note" : "link";
+      const url = typeof args.url === "string" ? args.url.trim() : undefined;
+      const noteBody = typeof args.noteBody === "string" ? args.noteBody.trim() : undefined;
+
+      if (type === "link" && (!url || (!url.startsWith("http://") && !url.startsWith("https://")))) {
+        return { isError: true, content: [{ type: "text", text: "Valid http:// or https:// url is required for type=link." }] } as any;
+      }
+      if (type === "note" && !noteBody) {
+        return { isError: true, content: [{ type: "text", text: "noteBody is required for type=note." }] } as any;
+      }
+
+      let categoryId = typeof args.categoryId === "string" && args.categoryId.trim() ? args.categoryId.trim() : "";
+      if (!categoryId) {
+        const general = await Category.findOne({ userId: user.uid, isDefault: true });
+        categoryId = general?.categoryId || "general";
+      }
+
+      const created = await Resource.create({
+        userId: user.uid,
+        ownerId: user.uid,
+        type,
+        url,
+        title: typeof args.title === "string" ? args.title.trim() : (url || "Untitled Note"),
+        description: typeof args.description === "string" ? args.description.trim() : "",
+        noteBody,
+        categoryId,
+        tags: Array.isArray(args.tags) ? args.tags.map(String) : [],
+        intentType: args.intentType || "unclassified",
+        actionStatus: args.intentType === "mission" ? "in_progress" : "saved",
+      });
+
+      generateResourceEmbedding(created as any).then((embedding) => {
+        if (embedding) {
+          Resource.updateOne({ _id: created._id }, { $set: { embedding } }).catch(() => {});
+        }
+      }).catch(() => {});
+
+      const result = {
+        id: created._id.toString(),
+        title: created.title || "Untitled",
+        type: created.type,
+        categoryId: created.categoryId
+      };
+
+      return {
+        content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+        structuredContent: result
+      };
+    }
+  );
+
+  registerAppTool(
+    targetServer,
+    "update_resource",
+    {
+      title: "Update Resource",
+      description: "Update fields on an existing unlocked resource in Knowhere",
+      inputSchema: {
+        id: z.string().describe("Resource ID"),
+        title: z.string().optional(),
+        description: z.string().optional(),
+        noteBody: z.string().optional(),
+        tags: z.array(z.string()).optional(),
+        intentType: z.enum(["unclassified", "knowledge", "mission"]).optional(),
+        actionStatus: z.enum(["saved", "in_progress", "completed", "dormant"]).optional(),
+        favorite: z.boolean().optional(),
+        archived: z.boolean().optional()
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      _meta: {},
+      // @ts-ignore
+      securitySchemes: [{ type: "oauth2", scopes: ["knowhere:write"] }]
+    },
+    async (args: any, extra: any) => {
+      const user = extractUserFromMcpContext(extra);
+      if (!user) return authError() as any;
+      const scopeErr = requireWriteScope(extra);
+      if (scopeErr) return scopeErr as any;
+
+      if (!args.id || !mongoose.isValidObjectId(args.id)) {
+        return { isError: true, content: [{ type: "text", text: "Invalid resource ID." }] } as any;
+      }
+
+      const resource = await Resource.findOne({
+        _id: args.id,
+        userId: user.uid,
+        deletedAt: null,
+        locked: { $ne: true }
+      });
+      if (!resource) return { isError: true, content: [{ type: "text", text: "Resource not found." }] } as any;
+
+      if (typeof args.title === "string") resource.title = args.title;
+      if (typeof args.description === "string") resource.description = args.description;
+      if (typeof args.noteBody === "string") resource.noteBody = args.noteBody;
+      if (Array.isArray(args.tags)) resource.tags = args.tags.map(String);
+      if (args.intentType) resource.intentType = args.intentType;
+      if (args.actionStatus) resource.actionStatus = args.actionStatus;
+      if (typeof args.favorite === "boolean") resource.favorite = args.favorite;
+      if (typeof args.archived === "boolean") resource.archived = args.archived;
+
+      await resource.save();
+      generateResourceEmbedding(resource as any).then((embedding) => {
+        if (embedding) {
+          Resource.updateOne({ _id: resource._id }, { $set: { embedding } }).catch(() => {});
+        }
+      }).catch(() => {});
+
+      const result = {
+        id: resource._id.toString(),
+        title: resource.title || "Untitled",
+        updated: true
+      };
+      return {
+        content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+        structuredContent: result
+      };
+    }
+  );
+
+  registerAppTool(
+    targetServer,
+    "delete_resource",
+    {
+      title: "Move Resource to Trash",
+      description: "Soft-delete (move to Trash) an unlocked resource in Knowhere",
+      inputSchema: {
+        id: z.string().describe("Resource ID")
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      _meta: {},
+      // @ts-ignore
+      securitySchemes: [{ type: "oauth2", scopes: ["knowhere:write"] }]
+    },
+    async ({ id }: any, extra: any) => {
+      const user = extractUserFromMcpContext(extra);
+      if (!user) return authError() as any;
+      const scopeErr = requireWriteScope(extra);
+      if (scopeErr) return scopeErr as any;
+
+      if (!id || !mongoose.isValidObjectId(id)) {
+        return { isError: true, content: [{ type: "text", text: "Invalid resource ID." }] } as any;
+      }
+
+      const resource = await Resource.findOne({
+        _id: id,
+        userId: user.uid,
+        deletedAt: null,
+        locked: { $ne: true }
+      });
+      if (!resource) return { isError: true, content: [{ type: "text", text: "Resource not found." }] } as any;
+
+      resource.deletedAt = new Date();
+      await resource.save();
+
+      const result = { id: resource._id.toString(), trashed: true };
+      return {
+        content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+        structuredContent: result
+      };
+    }
+  );
+
+  registerAppTool(
+    targetServer,
+    "create_category",
+    {
+      title: "Create Category",
+      description: "Create a new cluster/category in Knowhere",
+      inputSchema: {
+        name: z.string().describe("Category name")
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      _meta: {},
+      // @ts-ignore
+      securitySchemes: [{ type: "oauth2", scopes: ["knowhere:write"] }]
+    },
+    async ({ name }: any, extra: any) => {
+      const user = extractUserFromMcpContext(extra);
+      if (!user) return authError() as any;
+      const scopeErr = requireWriteScope(extra);
+      if (scopeErr) return scopeErr as any;
+
+      const trimmed = typeof name === "string" ? name.trim() : "";
+      if (!trimmed) {
+        return { isError: true, content: [{ type: "text", text: "Category name is required." }] } as any;
+      }
+
+      const normalizedName = trimmed.toLowerCase().replace(/\s+/g, " ");
+      const existing = await Category.findOne({ userId: user.uid, normalizedName });
+      if (existing) {
+        const resObj = { id: existing.categoryId, name: existing.name, created: false };
+        return { content: [{ type: "text", text: JSON.stringify(resObj, null, 2) }], structuredContent: resObj };
+      }
+
+      const categoryId = `cat_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      const created = await Category.create({
+        userId: user.uid,
+        ownerId: user.uid,
+        categoryId,
+        name: trimmed,
+        normalizedName,
+        isDefault: false,
+        order: 99,
+      });
+
+      const resObj = { id: created.categoryId, name: created.name, created: true };
+      return { content: [{ type: "text", text: JSON.stringify(resObj, null, 2) }], structuredContent: resObj };
     }
   );
 };

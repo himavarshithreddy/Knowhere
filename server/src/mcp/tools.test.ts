@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { registerTools } from "./tools.js";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
-import { extractUserFromMcpContext } from "../middleware/oauthAuth.js";
+import { extractUserFromMcpContext, extractScopesFromMcpContext } from "../middleware/oauthAuth.js";
 import { hybridSearch } from "../services/search.js";
 import { Resource, Category } from "../models/index.js";
 
@@ -9,28 +9,47 @@ vi.mock("@modelcontextprotocol/ext-apps/server", () => ({
   registerAppTool: vi.fn()
 }));
 vi.mock("../middleware/oauthAuth.js", () => ({
-  extractUserFromMcpContext: vi.fn()
+  extractUserFromMcpContext: vi.fn(),
+  extractScopesFromMcpContext: vi.fn().mockReturnValue(["knowhere:read", "knowhere:write"])
 }));
 vi.mock("../services/search.js", () => ({
   hybridSearch: vi.fn()
 }));
+vi.mock("../services/embedding.js", () => ({
+  generateResourceEmbedding: vi.fn().mockResolvedValue(null)
+}));
 vi.mock("../models/index.js", () => ({
-  Resource: { findOne: vi.fn() },
-  Category: { find: vi.fn().mockReturnValue({ sort: vi.fn().mockResolvedValue([]) }) }
+  Resource: {
+    findOne: vi.fn(),
+    create: vi.fn(),
+    updateOne: vi.fn().mockResolvedValue({})
+  },
+  Category: {
+    find: vi.fn().mockReturnValue({ sort: vi.fn().mockResolvedValue([]) }),
+    findOne: vi.fn(),
+    create: vi.fn()
+  }
 }));
 
 describe("MCP Tools", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(extractScopesFromMcpContext).mockReturnValue(["knowhere:read", "knowhere:write"]);
   });
 
-  it("should register search, fetch, and list_categories tools", () => {
+  it("should register all 7 MCP tools", () => {
     registerTools();
-    expect(registerAppTool).toHaveBeenCalledTimes(3);
+    expect(registerAppTool).toHaveBeenCalledTimes(7);
     const names = vi.mocked(registerAppTool).mock.calls.map((call: any) => call[1]);
-    expect(names).toContain("search");
-    expect(names).toContain("fetch");
-    expect(names).toContain("list_categories");
+    expect(names).toEqual(expect.arrayContaining([
+      "search",
+      "fetch",
+      "list_categories",
+      "save_resource",
+      "update_resource",
+      "delete_resource",
+      "create_category"
+    ]));
   });
 
   describe("search handler", () => {
@@ -133,6 +152,61 @@ describe("MCP Tools", () => {
       const res: any = await listHandler({}, {});
       expect(Category.find).toHaveBeenCalledWith({ userId: "user1" });
       expect(res.structuredContent.categories).toEqual([{ id: "general", name: "General" }]);
+    });
+  });
+
+  describe("write tools (save, update, delete, create_category)", () => {
+    it("should reject save_resource without knowhere:write scope", async () => {
+      registerTools();
+      const saveHandler = vi.mocked(registerAppTool).mock.calls.find((c: any) => c[1] === "save_resource")![3];
+
+      vi.mocked(extractUserFromMcpContext).mockReturnValue({ uid: "user1" });
+      vi.mocked(extractScopesFromMcpContext).mockReturnValue(["knowhere:read"]);
+
+      const res: any = await saveHandler({ type: "note", noteBody: "hello" }, {});
+      expect(res.isError).toBe(true);
+      expect(Resource.create).not.toHaveBeenCalled();
+    });
+
+    it("should create a note via save_resource", async () => {
+      registerTools();
+      const saveHandler = vi.mocked(registerAppTool).mock.calls.find((c: any) => c[1] === "save_resource")![3];
+
+      vi.mocked(extractUserFromMcpContext).mockReturnValue({ uid: "user1" });
+      vi.mocked(Category.findOne).mockResolvedValue({ categoryId: "general" } as any);
+      vi.mocked(Resource.create).mockResolvedValue({
+        _id: "507f1f77bcf86cd799439012",
+        title: "MCP Note",
+        type: "note",
+        categoryId: "general"
+      } as any);
+
+      const res: any = await saveHandler({ type: "note", title: "MCP Note", noteBody: "Saved from ChatGPT" }, {});
+      expect(res.isError).toBeUndefined();
+      expect(res.structuredContent).toEqual({
+        id: "507f1f77bcf86cd799439012",
+        title: "MCP Note",
+        type: "note",
+        categoryId: "general"
+      });
+    });
+
+    it("should enforce locked: { $ne: true } on delete_resource", async () => {
+      registerTools();
+      const delHandler = vi.mocked(registerAppTool).mock.calls.find((c: any) => c[1] === "delete_resource")![3];
+
+      vi.mocked(extractUserFromMcpContext).mockReturnValue({ uid: "user1" });
+      vi.mocked(Resource.findOne).mockResolvedValue(null as any);
+
+      const validId = "507f1f77bcf86cd799439011";
+      const res: any = await delHandler({ id: validId }, {});
+      expect(Resource.findOne).toHaveBeenCalledWith({
+        _id: validId,
+        userId: "user1",
+        deletedAt: null,
+        locked: { $ne: true }
+      });
+      expect(res.isError).toBe(true);
     });
   });
 });

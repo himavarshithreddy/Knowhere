@@ -25,6 +25,7 @@ import { statsRouter } from "./routes/stats.js";
 import { vaultRouter } from "./routes/vault.js";
 import { pushRouter } from "./routes/push.js";
 import { oauthRouter } from "./routes/oauth.js";
+import { mcpRouter } from "./mcp/http.js";
 import { browserMetrics } from "./services/browser.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -45,11 +46,23 @@ async function main() {
   }
 
   const app = express();
-  app.use(compression() as never);
+  app.use(compression({
+    filter: (req, res) => {
+      if (req.path.startsWith("/mcp")) return false;
+      return compression.filter(req, res);
+    }
+  }) as never);
   app.use(cors({ origin: config.clientUrl, credentials: true }));
   app.use(express.json({ limit: "2mb" }));
   app.use(express.urlencoded({ extended: true }));
   app.use(cookieParser() as never);
+
+  // Allow external MCP hosts (ChatGPT, Claude, Inspector) to access discovery, OAuth registration/token, and /mcp
+  const mcpCors = cors({ origin: "*", methods: ["GET", "POST", "DELETE", "OPTIONS"], allowedHeaders: ["Content-Type", "Authorization", "Mcp-Session-Id"] });
+  app.use("/mcp", mcpCors);
+  app.use("/.well-known", mcpCors);
+  app.use("/oauth/register", mcpCors);
+  app.use("/oauth/token", mcpCors);
 
   app.get("/api/health", (_req, res) => res.json({ ok: true, browser: browserMetrics }));
 
@@ -67,13 +80,14 @@ async function main() {
   app.use("/api/account", accountRouter);
   app.use("/api/vault", vaultRouter);
   app.use("/api/push", pushRouter);
+  app.use("/mcp", mcpRouter);
   app.use("/", oauthRouter);
 
   if (config.nodeEnv === "production") {
     const dist = path.join(__dirname, "../../web/dist");
     app.use(express.static(dist));
     app.get("*", (req, res, next) => {
-      if (req.path.startsWith("/api")) return next();
+      if (req.path.startsWith("/api") || req.path.startsWith("/mcp") || req.path.startsWith("/oauth") || req.path.startsWith("/.well-known")) return next();
       res.sendFile(path.join(dist, "index.html"));
     });
   }

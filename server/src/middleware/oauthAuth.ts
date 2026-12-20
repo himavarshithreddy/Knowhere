@@ -6,6 +6,24 @@ import { config } from "../config.js";
 // because the MCP SDK's SSEServerTransport hides the underlying HTTP request for POST /messages.
 export const mcpContextStorage = new AsyncLocalStorage<{ req: any }>();
 
+export const extractScopesFromMcpContext = (reqOrExtra?: any): string[] => {
+  const store = mcpContextStorage.getStore();
+  const req = store?.req || reqOrExtra?.req;
+
+  const authHeader = req?.headers?.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return [];
+  }
+
+  const token = authHeader.split(" ")[1];
+  try {
+    const decoded = jwt.verify(token, config.jwtSecret) as any;
+    return Array.isArray(decoded.scopes) ? decoded.scopes : [];
+  } catch {
+    return [];
+  }
+};
+
 export const extractUserFromMcpContext = (reqOrExtra?: any): { uid: string } | null => {
   const store = mcpContextStorage.getStore();
   const req = store?.req || reqOrExtra?.req;

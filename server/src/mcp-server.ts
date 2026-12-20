@@ -5,6 +5,7 @@ import { connectDb } from "./db.js";
 import { mcpRouter } from "./mcp/http.js";
 import { registerTools } from "./mcp/tools.js";
 import { registerWidget } from "./mcp/widget.js";
+import { registerPrompts } from "./mcp/prompts.js";
 
 async function main() {
   assertAuthConfig();
@@ -16,14 +17,16 @@ async function main() {
     process.exit(1);
   }
 
-  // Register MCP tools and widget
+  // Register MCP tools, prompts, and widget
   registerTools();
   registerWidget();
+  registerPrompts();
 
   const app = express();
   
   app.use(cors());
   app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
 
   app.use("/mcp", mcpRouter);
 

@@ -3,7 +3,7 @@ import express from "express";
 import crypto from "node:crypto";
 import request from "supertest";
 import { oauthRouter } from "./oauth.js";
-import { AuthCode } from "../models/OAuth.js";
+import { AuthCode, OAuthClient, RefreshToken } from "../models/OAuth.js";
 import jwt from "jsonwebtoken";
 import { config } from "../config.js";
 
@@ -28,6 +28,14 @@ vi.mock("../models/OAuth.js", () => {
       create: vi.fn(),
       findOne: vi.fn(),
       deleteOne: vi.fn(),
+    },
+    RefreshToken: {
+      create: vi.fn(),
+      findOne: vi.fn(),
+    },
+    OAuthClient: {
+      create: vi.fn(),
+      findOne: vi.fn().mockResolvedValue(null),
     }
   };
 });
@@ -140,10 +148,53 @@ describe("OAuth Routes", () => {
       });
       expect(res.status).toBe(200);
       expect(res.body.token_type).toBe("Bearer");
+      expect(res.body.refresh_token).toBeDefined();
       const decoded = jwt.verify(res.body.access_token, config.jwtSecret) as any;
       expect(decoded.sub).toBe("user1");
       expect(decoded.aud).toBe(config.mcpResourceUrl);
-      expect(decoded.scopes).toEqual(["knowhere:read"]);
+      expect(decoded.scopes).toEqual(["knowhere:read", "knowhere:write"]);
+    });
+
+    it("should rotate refresh_token and issue new access_token", async () => {
+      const deleteOne = vi.fn().mockResolvedValue({});
+      vi.mocked(RefreshToken.findOne).mockResolvedValue({
+        clientId: "123",
+        userId: "user1",
+        scopes: ["knowhere:read", "knowhere:write"],
+        expiresAt: new Date(Date.now() + 60_000),
+        deleteOne
+      } as any);
+
+      const res = await request(app).post("/oauth/token").send({
+        grant_type: "refresh_token",
+        client_id: "123",
+        refresh_token: "raw-refresh-token"
+      });
+      expect(res.status).toBe(200);
+      expect(deleteOne).toHaveBeenCalled();
+      expect(RefreshToken.create).toHaveBeenCalled();
+      expect(res.body.access_token).toBeDefined();
+      expect(res.body.refresh_token).toBeDefined();
+    });
+  });
+
+  describe("POST /oauth/register", () => {
+    it("should register a dynamic OAuth client with valid redirect_uris", async () => {
+      const res = await request(app).post("/oauth/register").send({
+        client_name: "ChatGPT",
+        redirect_uris: ["https://chatgpt.com/connector_platform_oauth_redirect"]
+      });
+      expect(res.status).toBe(201);
+      expect(res.body.client_id).toMatch(/^kw_/);
+      expect(OAuthClient.create).toHaveBeenCalled();
+    });
+
+    it("should reject invalid redirect_uris in /oauth/register", async () => {
+      const res = await request(app).post("/oauth/register").send({
+        redirect_uris: ["http://evil.com/cb"]
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("invalid_redirect_uri");
     });
   });
 
