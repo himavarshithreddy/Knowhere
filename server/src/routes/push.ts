@@ -209,9 +209,10 @@ pushRouter.post("/trigger-daily", async (req, res) => {
       sub && sub.endpoint && sub.keys && sub.keys.auth && sub.keys.p256dh
     ) as any;
 
-    console.log(`[Push Daily] User found. Subscriptions count: ${user.pushSubscriptions?.length || 0}`);
-    if (!user.pushSubscriptions || user.pushSubscriptions.length === 0) {
-      return res.status(400).json({ error: "No active push subscriptions found." });
+    const fcmCount = Array.isArray(user.fcmTokens) ? user.fcmTokens.length : 0;
+    console.log(`[Push Daily] User found. WebPush count: ${user.pushSubscriptions?.length || 0}, FCM count: ${fcmCount}`);
+    if ((!user.pushSubscriptions || user.pushSubscriptions.length === 0) && fcmCount === 0) {
+      return res.status(400).json({ error: "No active push subscriptions or FCM devices found." });
     }
 
     console.log(`[Push Daily] Generating recommendations for user: ${user.uid}`);
@@ -224,6 +225,7 @@ pushRouter.post("/trigger-daily", async (req, res) => {
 
     let sentCount = 0;
     let failCount = 0;
+    let fcmSent = 0;
     for (const notif of toSend) {
       const payload = JSON.stringify(notif);
       for (let i = user.pushSubscriptions.length - 1; i >= 0; i--) {
@@ -246,10 +248,22 @@ pushRouter.post("/trigger-daily", async (req, res) => {
           }
         }
       }
+
+      if (fcmCount > 0) {
+        const fcmRes = await sendFcmToUser(user, notif.title, notif.body, {
+          route: notif.url || "/dashboard",
+          ...(notif.ackToken ? { ackToken: notif.ackToken } : {})
+        });
+        fcmSent += fcmRes.sentCount;
+        failCount += fcmRes.failCount;
+      }
     }
 
-    await user.save();
-    res.json({ ok: true, sentCount, failCount, sentPayloads: toSend });
+    if (user.isModified("pushSubscriptions")) {
+      await user.save();
+    }
+
+    return res.json({ ok: true, sentCount: sentCount + fcmSent, webSent: sentCount, fcmSent, failCount, sentPayloads: toSend });
   } catch (err: any) {
     console.error("[Push Daily] Error:", err);
     res.status(500).json({ error: err.message || "Failed to trigger daily push." });

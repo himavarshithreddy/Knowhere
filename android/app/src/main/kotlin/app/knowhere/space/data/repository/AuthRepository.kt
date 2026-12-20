@@ -11,6 +11,7 @@ import app.knowhere.space.data.remote.AuthMeResponse
 import app.knowhere.space.data.remote.CoordsEnterRequest
 import app.knowhere.space.data.remote.CoordsRecoverCompleteRequest
 import app.knowhere.space.data.remote.CoordsRecoverPrepareRequest
+import app.knowhere.space.data.remote.FcmTokenRequest
 import app.knowhere.space.data.remote.KnowhereApi
 import app.knowhere.space.data.remote.PersistentCookieJar
 import app.knowhere.space.data.remote.SessionRequest
@@ -189,6 +190,12 @@ class AuthRepository(
     }
 
     suspend fun logout() {
+        runCatching {
+            val fcmToken = awaitTask(com.google.firebase.messaging.FirebaseMessaging.getInstance().token)
+            if (!fcmToken.isNullOrBlank()) {
+                api.unregisterFcmToken(FcmTokenRequest(fcmToken))
+            }
+        }
         runCatching { api.logout() }
         runCatching { firebaseAuth.signOut() }
         cookieJar.clear()
