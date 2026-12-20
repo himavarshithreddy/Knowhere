@@ -81,10 +81,16 @@ fun ResourceFormSheet(
     val dataRepo = KnowhereApp.instance.dataRepository
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
+    val extractedShareUrl = remember(sharedPayload) {
+        sharedPayload?.text?.let { raw ->
+            Regex("https?://[^\\s]+").find(raw)?.value
+        }
+    }
+
     val initialType = when {
         sharedPayload?.fileUri != null && sharedPayload.mimeType == "application/pdf" -> "pdf"
         sharedPayload?.fileUri != null -> "image"
-        sharedPayload?.text?.trim()?.let { it.startsWith("http://") || it.startsWith("https://") } == true -> "link"
+        extractedShareUrl != null -> "link"
         !sharedPayload?.text.isNullOrBlank() -> "note"
         else -> "link"
     }
@@ -92,7 +98,7 @@ fun ResourceFormSheet(
     var type by remember { mutableStateOf(initialType) }
     var url by remember {
         mutableStateOf(
-            if (initialType == "link") sharedPayload?.text?.trim().orEmpty() else ""
+            if (initialType == "link") extractedShareUrl.orEmpty() else ""
         )
     }
     var title by remember { mutableStateOf("") }
