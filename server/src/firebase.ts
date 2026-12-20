@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
+import { getMessaging } from "firebase-admin/messaging";
 import { getStorage } from "firebase-admin/storage";
 import { config } from "./config.js";
 
@@ -26,5 +27,6 @@ export function initFirebase() {
 
 export const firebaseAuth = () => getAuth();
 export const firebaseDb = () => getFirestore();
+export const firebaseMessaging = () => getMessaging();
 export const firebaseStorage = () => getStorage();
 export const storageBucket = () => firebaseStorage().bucket(config.firebaseStorageBucket);

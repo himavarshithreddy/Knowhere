@@ -6,6 +6,7 @@ import { User } from "../models/index.js";
 import { NotificationLedger } from "../models/EventLog.js";
 import { generatePushPayloadsForUser } from "../services/pushCron.js";
 import { config } from "../config.js";
+import { firebaseMessaging } from "../firebase.js";
 
 // Initialize web-push with VAPID keys
 try {
@@ -243,3 +244,80 @@ pushRouter.post("/trigger-daily", async (req, res) => {
     res.status(500).json({ error: err.message || "Failed to trigger daily push." });
   }
 });
+
+pushRouter.post("/fcm-register", async (req, res) => {
+  try {
+    const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
+    if (!token) {
+      return res.status(400).json({ error: "FCM token is required." });
+    }
+
+    const user = await User.findOne({ uid: req.auth!.uid });
+    if (!user) return res.status(404).json({ error: "User not found." });
+
+    const existing = Array.isArray(user.fcmTokens) ? user.fcmTokens : [];
+    if (!existing.includes(token)) {
+      user.fcmTokens = [...existing, token].slice(-10);
+      await user.save();
+    }
+
+    res.status(201).json({ ok: true });
+  } catch (err: any) {
+    console.error("[FCM Register] Error:", err);
+    res.status(500).json({ error: err.message || "Failed to register FCM token." });
+  }
+});
+
+pushRouter.post("/fcm-unregister", async (req, res) => {
+  try {
+    const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
+    if (!token) {
+      return res.status(400).json({ error: "FCM token is required." });
+    }
+
+    const user = await User.findOne({ uid: req.auth!.uid });
+    if (!user) return res.status(404).json({ error: "User not found." });
+
+    user.fcmTokens = (user.fcmTokens || []).filter((t) => t !== token);
+    await user.save();
+    res.json({ ok: true });
+  } catch (err: any) {
+    console.error("[FCM Unregister] Error:", err);
+    res.status(500).json({ error: err.message || "Failed to unregister FCM token." });
+  }
+});
+
+export async function sendFcmToUser(
+  user: { fcmTokens?: string[]; save: () => Promise<unknown> },
+  title: string,
+  body: string,
+  data: Record<string, string> = {}
+) {
+  const tokens = user.fcmTokens || [];
+  if (tokens.length === 0) return { sentCount: 0, failCount: 0 };
+
+  const response = await firebaseMessaging().sendEachForMulticast({
+    tokens,
+    notification: { title, body },
+    data
+  });
+
+  if (response.failureCount > 0) {
+    const invalidTokens = new Set<string>();
+    response.responses.forEach((resp, idx) => {
+      const code = resp.error?.code;
+      if (
+        code === "messaging/registration-token-not-registered" ||
+        code === "messaging/invalid-registration-token"
+      ) {
+        invalidTokens.add(tokens[idx]);
+      }
+    });
+    if (invalidTokens.size > 0) {
+      user.fcmTokens = tokens.filter((t) => !invalidTokens.has(t));
+      await user.save();
+    }
+  }
+
+  return { sentCount: response.successCount, failCount: response.failureCount };
+}

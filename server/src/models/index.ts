@@ -27,7 +27,8 @@ const userSchema = new Schema({
       }
     }],
     default: []
-  }
+  },
+  fcmTokens: { type: [String], default: [] }
 }, { timestamps: true });
 
 export type UserDoc = InferSchemaType<typeof userSchema> & { _id: mongoose.Types.ObjectId; createdAt: Date; updatedAt: Date };
