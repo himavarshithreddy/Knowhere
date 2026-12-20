@@ -86,7 +86,7 @@ Help the user rediscover, connect, and reuse what they have already saved. Knowh
       annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
       // @ts-ignore
       securitySchemes: [{ type: "oauth2", scopes: ["knowhere:read"] }],
-      _meta: { ui: { resourceUri: "ui://knowhere/search-results.html" } },
+      _meta: {},
     },
     async ({ query, limit = 10 }: any, extra: any) => {
       const user = extractUserFromMcpContext(extra);
@@ -126,13 +126,7 @@ Help the user rediscover, connect, and reuse what they have already saved. Knowh
 
       return {
         content: [{ type: "text", text: JSON.stringify({ reminder, results: structuredResults }, null, 2) }],
-        structuredContent: { reminder, results: structuredResults },
-        _meta: {
-          ui: {
-            resourceUri: "ui://knowhere/search-results.html",
-            presentation: "modal"
-          }
-        }
+        structuredContent: { reminder, results: structuredResults }
       };
     }
   );
