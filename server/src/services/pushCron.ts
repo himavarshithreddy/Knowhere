@@ -3,7 +3,7 @@ import webpush from "web-push";
 import OpenAI from "openai";
 import { User, Resource } from "../models/index.js";
 import { NotificationLedger } from "../models/EventLog.js";
-import { signAckToken } from "../routes/push.js";
+import { signAckToken, sendFcmToUser } from "../routes/push.js";
 import { getDailyFallbackNotification } from "./rediscovery.js";
 import { config } from "../config.js";
 import { createChatCompletionWithDynamicTokens } from "../utils/ai.js";
@@ -175,35 +175,56 @@ export const startPushCron = () => {
     console.log("[Push Cron] Running push notification job...");
 
     try {
-      const usersWithPush = await User.find({ "pushSubscriptions.0": { $exists: true } });
+      const usersWithPush = await User.find({
+        $or: [
+          { "pushSubscriptions.0": { $exists: true } },
+          { "fcmTokens.0": { $exists: true } }
+        ]
+      });
 
       for (const user of usersWithPush) {
-        if (!user.pushSubscriptions || user.pushSubscriptions.length === 0) continue;
+        const hasWeb = Boolean(user.pushSubscriptions && user.pushSubscriptions.length > 0);
+        const hasFcm = Boolean(user.fcmTokens && user.fcmTokens.length > 0);
+        if (!hasWeb && !hasFcm) continue;
 
         const toSend = await generatePushPayloadsForUser(user.uid);
 
         for (const notif of toSend) {
-          const payload = JSON.stringify(notif);
-          
-          for (let i = user.pushSubscriptions.length - 1; i >= 0; i--) {
-            const sub = user.pushSubscriptions[i];
-            try {
-              await webpush.sendNotification(
-                { endpoint: sub.endpoint, keys: sub.keys as any },
-                payload,
-                { headers: { Urgency: "high" }, TTL: 86400 }
-              );
-            } catch (err: any) {
-              if (err.statusCode === 410 || err.statusCode === 404) {
-                user.pushSubscriptions.splice(i, 1);
-              } else {
-                console.error(`[Push Cron] Failed to send to endpoint ${sub.endpoint}:`, err);
+          if (hasWeb) {
+            const payload = JSON.stringify(notif);
+            for (let i = user.pushSubscriptions.length - 1; i >= 0; i--) {
+              const sub = user.pushSubscriptions[i];
+              try {
+                await webpush.sendNotification(
+                  { endpoint: sub.endpoint, keys: sub.keys as any },
+                  payload,
+                  { headers: { Urgency: "high" }, TTL: 86400 }
+                );
+              } catch (err: any) {
+                if (err.statusCode === 410 || err.statusCode === 404) {
+                  user.pushSubscriptions.splice(i, 1);
+                } else {
+                  console.error(`[Push Cron] Failed to send to endpoint ${sub.endpoint}:`, err);
+                }
               }
+            }
+          }
+
+          if (hasFcm) {
+            try {
+              await sendFcmToUser(user, notif.title, notif.body, {
+                route: notif.url || "/dashboard",
+                ...(notif.ackToken ? { ackToken: notif.ackToken } : {})
+              });
+            } catch (err) {
+              console.error(`[Push Cron] Failed to send FCM for user ${user.uid}:`, err);
             }
           }
         }
 
-        await user.save();
+        if (user.isModified("pushSubscriptions")) {
+          await user.save();
+        }
       }
       
       console.log("[Push Cron] Push job completed.");
@@ -227,12 +248,20 @@ export const startPushCron = () => {
       }).populate('ownerId');
 
       const userIds = [...new Set(overdueReminders.map(r => r.ownerId))];
-      const users = await User.find({ uid: { $in: userIds }, "pushSubscriptions.0": { $exists: true } });
+      const users = await User.find({
+        uid: { $in: userIds },
+        $or: [
+          { "pushSubscriptions.0": { $exists: true } },
+          { "fcmTokens.0": { $exists: true } }
+        ]
+      });
       const userMap = new Map(users.map(u => [u.uid, u]));
 
       for (const resource of overdueReminders) {
         const user = userMap.get(resource.ownerId);
-        if (!user || !user.pushSubscriptions || user.pushSubscriptions.length === 0) continue;
+        const hasWeb = Boolean(user?.pushSubscriptions && user.pushSubscriptions.length > 0);
+        const hasFcm = Boolean(user?.fcmTokens && user.fcmTokens.length > 0);
+        if (!user || (!hasWeb && !hasFcm)) continue;
 
         let ackToken: string | undefined = undefined;
         try {
@@ -249,30 +278,49 @@ export const startPushCron = () => {
 
         const title = resource.title || resource.metadata?.title || "Your Reminder";
         const shortTitle = title.length > 40 ? title.substring(0, 37) + "..." : title;
+        const reminderTitle = `Reminder: ${shortTitle}`;
+        const reminderBody = "It's time to check this out. Tap to open.";
+        const reminderUrl = `/library?resource=${resource._id}`;
 
-        const payload = JSON.stringify({
-          title: `Reminder: ${shortTitle}`,
-          body: "It's time to check this out. Tap to open.",
-          url: `/library?resource=${resource._id}`,
-          ...(ackToken ? { ackToken } : {})
-        });
+        if (hasWeb) {
+          const payload = JSON.stringify({
+            title: reminderTitle,
+            body: reminderBody,
+            url: reminderUrl,
+            ...(ackToken ? { ackToken } : {})
+          });
 
-        for (let i = user.pushSubscriptions.length - 1; i >= 0; i--) {
-          const sub = user.pushSubscriptions[i];
-          try {
-            await webpush.sendNotification(
-              { endpoint: sub.endpoint, keys: sub.keys as any },
-              payload,
-              { headers: { Urgency: "high" }, TTL: 86400 }
-            );
-          } catch (err: any) {
-            if (err.statusCode === 410 || err.statusCode === 404) {
-              user.pushSubscriptions.splice(i, 1);
+          for (let i = user.pushSubscriptions.length - 1; i >= 0; i--) {
+            const sub = user.pushSubscriptions[i];
+            try {
+              await webpush.sendNotification(
+                { endpoint: sub.endpoint, keys: sub.keys as any },
+                payload,
+                { headers: { Urgency: "high" }, TTL: 86400 }
+              );
+            } catch (err: any) {
+              if (err.statusCode === 410 || err.statusCode === 404) {
+                user.pushSubscriptions.splice(i, 1);
+              }
             }
           }
+
+          if (user.isModified("pushSubscriptions")) {
+            await user.save();
+          }
         }
-        
-        await user.save();
+
+        if (hasFcm) {
+          try {
+            await sendFcmToUser(user, reminderTitle, reminderBody, {
+              resourceId: String(resource._id),
+              route: reminderUrl,
+              ...(ackToken ? { ackToken } : {})
+            });
+          } catch (err) {
+            console.error(`[Push Cron] Failed to send reminder FCM for user ${user.uid}:`, err);
+          }
+        }
         
         resource.remindAt = null;
         await (resource as any).save();
