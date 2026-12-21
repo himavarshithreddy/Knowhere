@@ -40,6 +40,33 @@ interface KnowhereApi {
     @POST("api/auth/coords/recover/complete")
     suspend fun recoverComplete(@Body body: CoordsRecoverCompleteRequest): OkResponse
 
+    @POST("api/auth/coords/passkey/register/options")
+    suspend fun passkeyRegisterOptions(@Body body: PasskeyRegisterOptionsRequest): PasskeyChallengeResponse
+
+    @POST("api/auth/coords/passkey/register/verify")
+    suspend fun passkeyRegisterVerify(@Body body: PasskeyVerifyRequest): OkResponse
+
+    @POST("api/auth/coords/passkey/login/options")
+    suspend fun passkeyLoginOptions(@Body body: PasskeyLoginOptionsRequest): PasskeyLoginOptionsResponse
+
+    @POST("api/auth/coords/passkey/login/verify")
+    suspend fun passkeyLoginVerify(@Body body: PasskeyVerifyRequest): OkResponse
+
+    @GET("api/auth/coords/passkeys")
+    suspend fun getPasskeys(): PasskeysListResponse
+
+    @POST("api/auth/coords/passkey/add/options")
+    suspend fun addPasskeyOptions(): PasskeyChallengeResponse
+
+    @POST("api/auth/coords/passkey/add/verify")
+    suspend fun addPasskeyVerify(@Body body: PasskeyVerifyRequest): AddPasskeyResponse
+
+    @DELETE("api/auth/coords/passkeys/{credentialId}")
+    suspend fun deletePasskey(@Path("credentialId") credentialId: String): OkResponse
+
+    @POST("api/auth/coords/recovery-email")
+    suspend fun updateRecoveryEmail(@Body body: RecoveryEmailRequest): RecoveryEmailResponse
+
     // Profile
     @GET("api/me")
     suspend fun getProfile(): UserProfileDto

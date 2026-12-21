@@ -1,9 +1,10 @@
 import { useCallback, useContext, useEffect, useRef, useState, createContext, type ReactNode } from "react";
 import {
-  GoogleAuthProvider, createUserWithEmailAndPassword, isSignInWithEmailLink,
+  GoogleAuthProvider, isSignInWithEmailLink,
   onAuthStateChanged, sendSignInLinkToEmail, setPersistence, browserLocalPersistence,
   signInWithEmailLink, signInWithPopup, signOut
 } from "firebase/auth";
+import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import { api, type AuthUser } from "../lib/api";
 import { auth } from "../lib/firebase";
 
@@ -15,6 +16,9 @@ type AuthState = {
   loading: boolean;
   signInWithGoogle: () => Promise<void>;
   enterWithCoords: (coords: string, email?: string) => Promise<{ needsEmail: true } | { ok: true; created: boolean }>;
+  signInWithPasskey: (coords?: string) => Promise<{ ok: true }>;
+  registerCoordsWithPasskey: (coords: string, email?: string) => Promise<{ ok: true; created: true }>;
+  refreshUser: () => Promise<unknown>;
   requestCoordsRecovery: (email: string) => Promise<string>;
   verifyRecoveryLink: (link: string, email?: string) => Promise<string>;
   completeCoordsRecovery: (coords: string) => Promise<void>;
@@ -73,25 +77,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signInWithPopup(auth, new GoogleAuthProvider());
   };
 
+  const registerCoordsWithPasskey = async (coords: string, email?: string) => {
+    const { challengeId, options } = await api.passkeyRegisterOptions(coords, email);
+    const registrationResponse = await startRegistration({ optionsJSON: options });
+    const deviceName = navigator.userAgent.includes("Mobile") ? "Mobile Browser" : "Web Browser";
+    await api.passkeyRegisterVerify(challengeId, registrationResponse, deviceName);
+    await refreshUser();
+    return { ok: true as const, created: true as const };
+  };
+
+  const signInWithPasskey = async (coords?: string) => {
+    const optRes = await api.passkeyLoginOptions(coords);
+    if (!optRes.challengeId || !optRes.options) {
+      throw new Error("No passkey found for these Coords.");
+    }
+    const authResponse = await startAuthentication({ optionsJSON: optRes.options });
+    await api.passkeyLoginVerify(optRes.challengeId, authResponse);
+    await refreshUser();
+    return { ok: true as const };
+  };
+
   const enterWithCoords = async (coords: string, email?: string) => {
-    if (email) {
-      firebaseSessionPaused.current = true;
-      try {
-        const credential = await createUserWithEmailAndPassword(auth, email, generatedPassword());
-        const idToken = await credential.user.getIdToken();
-        const result = await api.coordsEnter(coords, email, idToken);
-        await signOut(auth);
-        await refreshUser();
-        return result;
-      } finally {
-        firebaseSessionPaused.current = false;
-      }
+    if (email !== undefined) {
+      return registerCoordsWithPasskey(coords, email || undefined);
     }
 
-    const result = await api.coordsEnter(coords);
-    if ("needsEmail" in result) return result;
+    const optRes = await api.passkeyLoginOptions(coords);
+    if (optRes.isNewCoords) {
+      return { needsEmail: true as const };
+    }
+    if (optRes.legacyNoPasskey) {
+      const result = await api.coordsEnter(coords);
+      if ("needsEmail" in result) return result;
+      await refreshUser();
+      return result;
+    }
+    if (!optRes.challengeId || !optRes.options) {
+      throw new Error("Passkey verification is required.");
+    }
+    const authResponse = await startAuthentication({ optionsJSON: optRes.options });
+    await api.passkeyLoginVerify(optRes.challengeId, authResponse);
     await refreshUser();
-    return result;
+    return { ok: true as const, created: false };
   };
 
   const requestCoordsRecovery = async (email: string) => {
@@ -139,7 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return <AuthContext.Provider value={{
-    user, loading, signInWithGoogle, enterWithCoords, requestCoordsRecovery, verifyRecoveryLink, completeCoordsRecovery, logOut
+    user, loading, signInWithGoogle, enterWithCoords, signInWithPasskey, registerCoordsWithPasskey, refreshUser, requestCoordsRecovery, verifyRecoveryLink, completeCoordsRecovery, logOut
   }}>{children}</AuthContext.Provider>;
 }
 

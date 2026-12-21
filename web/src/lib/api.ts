@@ -51,6 +51,36 @@ export const api = {
   createSession: (idToken: string) =>
     request<{ ok: boolean }>("/api/auth/session", { method: "POST", body: JSON.stringify({ idToken }) }),
   coordsEnter,
+  passkeyRegisterOptions: (coords: string, email?: string) =>
+    request<{ challengeId: string; options: any }>("/api/auth/coords/passkey/register/options", {
+      method: "POST", body: JSON.stringify({ coords, ...(email ? { email } : {}) })
+    }),
+  passkeyRegisterVerify: (challengeId: string, response: unknown, deviceName?: string) =>
+    request<{ ok: boolean; created: boolean; coords: string }>("/api/auth/coords/passkey/register/verify", {
+      method: "POST", body: JSON.stringify({ challengeId, response, deviceName })
+    }),
+  passkeyLoginOptions: (coords?: string) =>
+    request<{ challengeId?: string; options?: any; isNewCoords?: boolean; legacyNoPasskey?: boolean }>("/api/auth/coords/passkey/login/options", {
+      method: "POST", body: JSON.stringify(coords ? { coords } : {})
+    }),
+  passkeyLoginVerify: (challengeId: string, response: unknown) =>
+    request<{ ok: boolean; uid: string }>("/api/auth/coords/passkey/login/verify", {
+      method: "POST", body: JSON.stringify({ challengeId, response })
+    }),
+  getPasskeys: () =>
+    request<{ recoveryEmail: string | null; passkeys: Array<{ credentialId: string; deviceName: string; createdAt: string }> }>("/api/auth/coords/passkeys"),
+  addPasskeyOptions: () =>
+    request<{ challengeId: string; options: any }>("/api/auth/coords/passkey/add/options", { method: "POST" }),
+  addPasskeyVerify: (challengeId: string, response: unknown, deviceName?: string) =>
+    request<{ ok: boolean; passkey: { credentialId: string; deviceName: string; createdAt: string } }>("/api/auth/coords/passkey/add/verify", {
+      method: "POST", body: JSON.stringify({ challengeId, response, deviceName })
+    }),
+  deletePasskey: (credentialId: string) =>
+    request<{ ok: boolean }>(`/api/auth/coords/passkeys/${encodeURIComponent(credentialId)}`, { method: "DELETE" }),
+  updateRecoveryEmail: (email: string) =>
+    request<{ ok: boolean; recoveryEmail: string }>("/api/auth/coords/recovery-email", {
+      method: "POST", body: JSON.stringify({ email })
+    }),
   coordsRecoverPrepare: (email: string) =>
     request<{ ok: boolean; message: string }>("/api/auth/coords/recover/prepare", { method: "POST", body: JSON.stringify({ email }) }),
   coordsRecoverComplete: (coords: string, idToken: string) =>

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -79,6 +80,21 @@ fun SettingsScreen(
     var showDiagnostics by remember { mutableStateOf(false) }
     var sendingTestPush by remember { mutableStateOf(false) }
     var testPushStatus by remember { mutableStateOf<String?>(null) }
+    val isCoordsAccount = user.authProvider != "google"
+    var recoveryEmailInput by remember(user.email) { mutableStateOf(user.email) }
+    var passkeys by remember { mutableStateOf<List<app.knowhere.space.data.remote.PasskeyItemDto>>(emptyList()) }
+    var securityBusy by remember { mutableStateOf(false) }
+
+    androidx.compose.runtime.LaunchedEffect(isCoordsAccount) {
+        if (isCoordsAccount) {
+            authRepo.getPasskeys().onSuccess { res ->
+                passkeys = res.passkeys
+                if (!res.recoveryEmail.isNullOrBlank()) {
+                    recoveryEmailInput = res.recoveryEmail
+                }
+            }
+        }
+    }
 
     pendingDeleteCluster?.let { cat ->
         val generalId = dataState.categories.firstOrNull { it.isDefault }?.id
@@ -189,6 +205,104 @@ fun SettingsScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text("Delete Account", color = colors.danger, maxLines = 1, softWrap = false)
+                    }
+                }
+            }
+        }
+
+        if (isCoordsAccount) {
+            item {
+                SettingsCard("PASSKEYS & RECOVERY") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = recoveryEmailInput,
+                            onValueChange = { recoveryEmailInput = it },
+                            label = { Text("Recovery email (Optional)") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = {
+                                if (recoveryEmailInput.trim().isNotEmpty() && !securityBusy) {
+                                    securityBusy = true
+                                    scope.launch {
+                                        authRepo.updateRecoveryEmail(recoveryEmailInput)
+                                            .onSuccess { onShowMessage("Recovery email saved.") }
+                                            .onFailure { onShowMessage(it.message ?: "Failed to save email.") }
+                                        securityBusy = false
+                                    }
+                                }
+                            },
+                            enabled = !securityBusy && recoveryEmailInput.trim().isNotEmpty()
+                        ) {
+                            Text("Save")
+                        }
+                    }
+                    if (user.email.isBlank()) {
+                        Text(
+                            text = "No recovery email set. Without one, losing all passkeys means permanently losing your data.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.muted
+                        )
+                    }
+                    passkeys.forEach { pk ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(pk.deviceName, style = MaterialTheme.typography.bodyMedium, color = colors.text)
+                                Text(pk.createdAt.take(10), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                            }
+                            if (passkeys.size > 1) {
+                                TextButton(
+                                    onClick = {
+                                        if (!securityBusy) {
+                                            securityBusy = true
+                                            scope.launch {
+                                                authRepo.deletePasskey(pk.credentialId)
+                                                    .onSuccess {
+                                                        passkeys = passkeys.filterNot { it.credentialId == pk.credentialId }
+                                                        onShowMessage("Passkey removed.")
+                                                    }
+                                                    .onFailure { onShowMessage(it.message ?: "Failed to remove passkey.") }
+                                                securityBusy = false
+                                            }
+                                        }
+                                    },
+                                    enabled = !securityBusy
+                                ) {
+                                    Text("Remove", color = colors.danger)
+                                }
+                            }
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val activity = context as? android.app.Activity
+                            if (activity != null && !securityBusy) {
+                                securityBusy = true
+                                scope.launch {
+                                    authRepo.addPasskey(activity)
+                                        .onSuccess { added ->
+                                            passkeys = passkeys + added
+                                            onShowMessage("Passkey added on this device.")
+                                        }
+                                        .onFailure { onShowMessage(it.message ?: "Could not add passkey.") }
+                                    securityBusy = false
+                                }
+                            }
+                        },
+                        enabled = !securityBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(" Add passkey on this device")
                     }
                 }
             }

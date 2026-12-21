@@ -42,7 +42,7 @@ type EnterAuthProps = {
 };
 
 function EnterAuth({ placement = "hero" }: EnterAuthProps) {
-  const { signInWithGoogle, enterWithCoords, requestCoordsRecovery } =
+  const { signInWithGoogle, enterWithCoords, signInWithPasskey, requestCoordsRecovery } =
     useAuth();
   const [coords, setCoords] = useState("");
   const [email, setEmail] = useState("");
@@ -90,7 +90,7 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
       if ("needsEmail" in result) {
         setMode("email");
         setMessage(
-          "New Coords. Add a recovery email in case you forget them."
+          "New Coords. Register a passkey to protect your space."
         );
         setStatus("idle");
         return;
@@ -141,11 +141,12 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
 
   const submitEmail = (event: FormEvent) => {
     event.preventDefault();
-    if (!emailPattern.test(email)) {
+    const trimmed = email.trim();
+    if (trimmed && !emailPattern.test(trimmed)) {
       setError("Enter a valid recovery email.");
       return;
     }
-    void openWithCoords(coords, email);
+    void openWithCoords(coords, trimmed);
   };
 
   const submitRecovery = (event: FormEvent) => {
@@ -297,16 +298,19 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
                 <form className="coords-email-form" onSubmit={submitEmail}>
                   <label className="field coords-field">
                     <span>
-                      <Mail size={14} /> Recovery email
+                      <Mail size={14} /> Recovery email (Optional)
                     </span>
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
+                      placeholder="you@example.com (optional)"
                       autoFocus
                     />
                   </label>
+                  <p className="enter-hint" style={{ marginTop: "-4px", marginBottom: "12px", fontSize: "0.82rem" }}>
+                    Without an email, losing your passkeys means permanently losing your data. Editable anytime in Settings.
+                  </p>
                   <div className="enter-actions">
                     <button
                       type="button"
@@ -326,11 +330,11 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
                     >
                       {status === "loading" ? (
                         <>
-                          <LoaderCircle className="spin" size={16} /> Opening
+                          <LoaderCircle className="spin" size={16} /> Registering
                         </>
                       ) : (
                         <>
-                          Open <BrandMark />
+                          Create Passkey & Open <BrandMark />
                         </>
                       )}
                     </button>
@@ -339,18 +343,42 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
               )}
 
               {mode === "coords" && (
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => {
-                    setMode("recover");
-                    setError("");
-                    setMessage("");
-                    setEmail("");
-                  }}
-                >
-                  Forgot your Coords?
-                </button>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="text-button"
+                    disabled={status === "loading"}
+                    onClick={async () => {
+                      if (busy.current) return;
+                      busy.current = true;
+                      setStatus("loading");
+                      setError("");
+                      setMessage("");
+                      try {
+                        await signInWithPasskey();
+                      } catch (e) {
+                        setError(e instanceof Error ? e.message : "Passkey sign-in failed.");
+                        setStatus("idle");
+                      } finally {
+                        busy.current = false;
+                      }
+                    }}
+                  >
+                    Sign in with Passkey
+                  </button>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => {
+                      setMode("recover");
+                      setError("");
+                      setMessage("");
+                      setEmail("");
+                    }}
+                  >
+                    Forgot your Coords?
+                  </button>
+                </div>
               )}
             </motion.div>
           )}

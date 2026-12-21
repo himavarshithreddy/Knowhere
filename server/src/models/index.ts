@@ -6,17 +6,27 @@ const preferencesSchema = new Schema({
   lastCategoryId: String
 }, { _id: false });
 
+const passkeySchema = new Schema({
+  credentialId: { type: String, required: true },
+  publicKey: { type: String, required: true },
+  counter: { type: Number, required: true, default: 0 },
+  transports: { type: [String], default: [] },
+  deviceName: { type: String, default: "Passkey" },
+  createdAt: { type: Date, default: () => new Date() }
+}, { _id: false });
+
 const userSchema = new Schema({
   uid: { type: String, required: true, unique: true, index: true },
   authProvider: { type: String, enum: ["google", "coords", "code"], required: true, default: "google" },
   accessCodeLookup: { type: String, unique: true, sparse: true },
   accessCodeHash: { type: String, sparse: true },
   displayName: { type: String, required: true },
-  email: { type: String, required: true, index: true },
+  email: { type: String, default: "", index: true },
   firebaseUid: { type: String, sparse: true, index: true },
   photoURL: { type: String, default: null },
   onboardingComplete: { type: Boolean, default: false },
   vaultPin: { type: String, sparse: true },
+  passkeys: { type: [passkeySchema], default: [] },
   preferences: { type: preferencesSchema, default: () => ({}) },
   pushSubscriptions: {
     type: [{
@@ -30,6 +40,8 @@ const userSchema = new Schema({
   },
   fcmTokens: { type: [String], default: [] }
 }, { timestamps: true });
+
+userSchema.index({ "passkeys.credentialId": 1 }, { sparse: true });
 
 export type UserDoc = InferSchemaType<typeof userSchema> & { _id: mongoose.Types.ObjectId; createdAt: Date; updatedAt: Date };
 export const User = mongoose.model("User", userSchema);

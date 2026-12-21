@@ -115,16 +115,22 @@ fun EnterScreen(
 
     fun submitCoords(targetCoords: String, recoveryEmail: String? = null) {
         if (busy) return
+        val activity = context as? android.app.Activity
         busy = true
         errorMessage = null
         statusMessage = null
         scope.launch {
-            authRepo.enterWithCoords(targetCoords, recoveryEmail)
+            val call = if (activity != null) {
+                authRepo.enterWithCoords(activity, targetCoords, recoveryEmail)
+            } else {
+                authRepo.enterWithCoords(targetCoords, recoveryEmail)
+            }
+            call
                 .onSuccess { outcome ->
                     when (outcome) {
                         CoordsEnterOutcome.NeedsEmail -> {
                             mode = EnterMode.EMAIL
-                            statusMessage = "New Coords. Add a recovery email in case you forget them."
+                            statusMessage = "New Coords. Register a passkey to protect your space."
                         }
                         is CoordsEnterOutcome.Success -> {
                             statusMessage = if (outcome.created) {
@@ -365,11 +371,26 @@ fun EnterScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     TextButton(onClick = {
+                                        val activity = context as? android.app.Activity
+                                        if (activity != null && !busy) {
+                                            busy = true
+                                            errorMessage = null
+                                            statusMessage = null
+                                            scope.launch {
+                                                authRepo.signInWithPasskey(activity)
+                                                    .onFailure { errorMessage = it.message ?: "Passkey sign-in failed." }
+                                                busy = false
+                                            }
+                                        }
+                                    }) {
+                                        Text("Use Passkey", color = colors.accent)
+                                    }
+                                    TextButton(onClick = {
                                         mode = EnterMode.RECOVER
                                         errorMessage = null
                                         statusMessage = null
                                     }) {
-                                        Text("Forgot your Coords?", color = colors.muted)
+                                        Text("Forgot Coords?", color = colors.muted)
                                     }
                                     Button(
                                         onClick = { submitCoords(coords) },
@@ -386,14 +407,19 @@ fun EnterScreen(
                                 OutlinedTextField(
                                     value = email,
                                     onValueChange = { email = it; errorMessage = null },
-                                    label = { Text("Recovery email") },
-                                    placeholder = { Text("you@example.com") },
+                                    label = { Text("Recovery email (Optional)") },
+                                    placeholder = { Text("you@example.com (optional)") },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(
                                         keyboardType = KeyboardType.Email,
                                         imeAction = ImeAction.Done
                                     ),
                                     modifier = Modifier.fillMaxWidth()
+                                )
+                                Text(
+                                    text = "Without an email, losing your passkeys means permanently losing your data. Editable anytime in Settings.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.muted
                                 )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -412,16 +438,17 @@ fun EnterScreen(
                                     }
                                     Button(
                                         onClick = {
-                                            if (!EMAIL_REGEX.matches(email.trim())) {
+                                            val trimmed = email.trim()
+                                            if (trimmed.isNotEmpty() && !EMAIL_REGEX.matches(trimmed)) {
                                                 errorMessage = "Enter a valid recovery email."
                                             } else {
-                                                submitCoords(coords, email.trim())
+                                                submitCoords(coords, trimmed)
                                             }
                                         },
                                         enabled = !busy,
                                         modifier = Modifier.weight(1f)
                                     ) {
-                                        Text("Open")
+                                        Text("Create Passkey")
                                     }
                                 }
                             }

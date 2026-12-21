@@ -2,10 +2,15 @@ package app.knowhere.space.data.repository
 
 import android.app.Activity
 import android.content.Context
+import android.os.Build
 import android.util.Base64
+import androidx.credentials.CreatePublicKeyCredentialRequest
+import androidx.credentials.CreatePublicKeyCredentialResponse
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetPublicKeyCredentialOption
+import androidx.credentials.PublicKeyCredential
 import app.knowhere.space.data.remote.ApiErrorResponse
 import app.knowhere.space.data.remote.AuthMeResponse
 import app.knowhere.space.data.remote.CoordsEnterRequest
@@ -13,7 +18,13 @@ import app.knowhere.space.data.remote.CoordsRecoverCompleteRequest
 import app.knowhere.space.data.remote.CoordsRecoverPrepareRequest
 import app.knowhere.space.data.remote.FcmTokenRequest
 import app.knowhere.space.data.remote.KnowhereApi
+import app.knowhere.space.data.remote.PasskeyItemDto
+import app.knowhere.space.data.remote.PasskeyLoginOptionsRequest
+import app.knowhere.space.data.remote.PasskeyRegisterOptionsRequest
+import app.knowhere.space.data.remote.PasskeyVerifyRequest
+import app.knowhere.space.data.remote.PasskeysListResponse
 import app.knowhere.space.data.remote.PersistentCookieJar
+import app.knowhere.space.data.remote.RecoveryEmailRequest
 import app.knowhere.space.data.remote.SessionRequest
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -25,6 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import retrofit2.HttpException
 import java.security.SecureRandom
 import kotlin.coroutines.resume
@@ -99,6 +111,148 @@ class AuthRepository(
     suspend fun getCoordsSuggestions(count: Int = 4): Result<List<String>> {
         return runCatching { api.getCoordsSuggestions(count).suggestions }
             .recoverCatching { throw parseApiError(it) }
+    }
+
+    suspend fun registerCoordsWithPasskey(
+        activity: Activity,
+        coords: String,
+        email: String? = null
+    ): Result<CoordsEnterOutcome.Success> {
+        return runCatching {
+            val normalizedEmail = email?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            val optRes = api.passkeyRegisterOptions(
+                PasskeyRegisterOptionsRequest(coords = coords, email = normalizedEmail)
+            )
+            val credentialManager = CredentialManager.create(activity)
+            val request = CreatePublicKeyCredentialRequest(requestJson = optRes.options.toString())
+            val created = credentialManager.createCredential(activity, request)
+            val responseJsonStr = (created as? CreatePublicKeyCredentialResponse)?.registrationResponseJson
+                ?: throw IllegalStateException("Unexpected passkey registration response.")
+            val responseJson = json.parseToJsonElement(responseJsonStr).jsonObject
+            val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".trim().ifEmpty { "Android" }
+            val verified = api.passkeyRegisterVerify(
+                PasskeyVerifyRequest(
+                    challengeId = optRes.challengeId,
+                    response = responseJson,
+                    deviceName = deviceName
+                )
+            )
+            val me = api.getMe()
+            _authState.value = AuthState.Authenticated(me)
+            CoordsEnterOutcome.Success(created = verified.created == true)
+        }.recoverCatching { throw parseApiError(it) }
+    }
+
+    suspend fun signInWithPasskey(
+        activity: Activity,
+        coords: String? = null
+    ): Result<CoordsEnterOutcome.Success> {
+        return runCatching {
+            val optRes = api.passkeyLoginOptions(PasskeyLoginOptionsRequest(coords = coords))
+            val challengeId = optRes.challengeId ?: throw IllegalStateException("No passkey found for these Coords.")
+            val options = optRes.options ?: throw IllegalStateException("Passkey options unavailable.")
+            val credentialManager = CredentialManager.create(activity)
+            val getOption = GetPublicKeyCredentialOption(requestJson = options.toString())
+            val result = credentialManager.getCredential(
+                activity,
+                GetCredentialRequest.Builder().addCredentialOption(getOption).build()
+            )
+            val cred = result.credential as? PublicKeyCredential
+                ?: throw IllegalStateException("Unexpected passkey sign-in response.")
+            val responseJson = json.parseToJsonElement(cred.authenticationResponseJson).jsonObject
+            api.passkeyLoginVerify(
+                PasskeyVerifyRequest(challengeId = challengeId, response = responseJson)
+            )
+            val me = api.getMe()
+            _authState.value = AuthState.Authenticated(me)
+            CoordsEnterOutcome.Success(created = false)
+        }.recoverCatching { throw parseApiError(it) }
+    }
+
+    suspend fun enterWithCoords(
+        activity: Activity,
+        coords: String,
+        email: String? = null
+    ): Result<CoordsEnterOutcome> {
+        if (email != null) {
+            return registerCoordsWithPasskey(activity, coords, email)
+        }
+        return runCatching {
+            val optRes = api.passkeyLoginOptions(PasskeyLoginOptionsRequest(coords = coords))
+            when {
+                optRes.isNewCoords -> CoordsEnterOutcome.NeedsEmail
+                optRes.legacyNoPasskey -> {
+                    val res = api.enterWithCoords(CoordsEnterRequest(coords = coords))
+                    if (res.needsEmail == true) {
+                        CoordsEnterOutcome.NeedsEmail
+                    } else {
+                        val me = api.getMe()
+                        _authState.value = AuthState.Authenticated(me)
+                        CoordsEnterOutcome.Success(created = res.created == true)
+                    }
+                }
+                else -> {
+                    val challengeId = optRes.challengeId ?: throw IllegalStateException("Passkey challenge missing.")
+                    val options = optRes.options ?: throw IllegalStateException("Passkey options missing.")
+                    val credentialManager = CredentialManager.create(activity)
+                    val getOption = GetPublicKeyCredentialOption(requestJson = options.toString())
+                    val result = credentialManager.getCredential(
+                        activity,
+                        GetCredentialRequest.Builder().addCredentialOption(getOption).build()
+                    )
+                    val cred = result.credential as? PublicKeyCredential
+                        ?: throw IllegalStateException("Unexpected passkey sign-in response.")
+                    val responseJson = json.parseToJsonElement(cred.authenticationResponseJson).jsonObject
+                    api.passkeyLoginVerify(
+                        PasskeyVerifyRequest(challengeId = challengeId, response = responseJson)
+                    )
+                    val me = api.getMe()
+                    _authState.value = AuthState.Authenticated(me)
+                    CoordsEnterOutcome.Success(created = false)
+                }
+            }
+        }.recoverCatching { throw parseApiError(it) }
+    }
+
+    suspend fun getPasskeys(): Result<PasskeysListResponse> {
+        return runCatching { api.getPasskeys() }.recoverCatching { throw parseApiError(it) }
+    }
+
+    suspend fun addPasskey(activity: Activity): Result<PasskeyItemDto> {
+        return runCatching {
+            val optRes = api.addPasskeyOptions()
+            val credentialManager = CredentialManager.create(activity)
+            val request = CreatePublicKeyCredentialRequest(requestJson = optRes.options.toString())
+            val created = credentialManager.createCredential(activity, request)
+            val responseJsonStr = (created as? CreatePublicKeyCredentialResponse)?.registrationResponseJson
+                ?: throw IllegalStateException("Unexpected passkey registration response.")
+            val responseJson = json.parseToJsonElement(responseJsonStr).jsonObject
+            val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".trim().ifEmpty { "Android" }
+            val res = api.addPasskeyVerify(
+                PasskeyVerifyRequest(
+                    challengeId = optRes.challengeId,
+                    response = responseJson,
+                    deviceName = deviceName
+                )
+            )
+            res.passkey ?: throw IllegalStateException("Could not add passkey.")
+        }.recoverCatching { throw parseApiError(it) }
+    }
+
+    suspend fun deletePasskey(credentialId: String): Result<Unit> {
+        return runCatching {
+            api.deletePasskey(credentialId)
+            Unit
+        }.recoverCatching { throw parseApiError(it) }
+    }
+
+    suspend fun updateRecoveryEmail(email: String): Result<String> {
+        return runCatching {
+            val res = api.updateRecoveryEmail(RecoveryEmailRequest(email = email.trim().lowercase()))
+            val me = api.getMe()
+            _authState.value = AuthState.Authenticated(me)
+            res.recoveryEmail
+        }.recoverCatching { throw parseApiError(it) }
     }
 
     suspend fun enterWithCoords(

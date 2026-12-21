@@ -12,6 +12,7 @@
   "dependencies": {
     "@hookform/resolvers": "^4.1.0",
     "@knowhere/shared": "1.0.0",
+    "@simplewebauthn/browser": "^14.2.0",
     "@types/three": "^0.184.1",
     "firebase": "^12.14.0",
     "framer-motion": "^12.4.3",

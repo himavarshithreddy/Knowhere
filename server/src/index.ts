@@ -67,6 +67,27 @@ async function main() {
 
   app.get("/api/health", (_req, res) => res.json({ ok: true, browser: browserMetrics }));
 
+  // Digital Asset Links for sharing WebAuthn Passkeys between theknowhere.space and app.knowhere.space
+  app.get("/.well-known/assetlinks.json", (_req, res) => {
+    const fingerprints = (process.env.ANDROID_SHA256_FINGERPRINTS ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    res.json([
+      {
+        relation: [
+          "delegate_permission/common.handle_all_urls",
+          "delegate_permission/common.get_login_creds",
+        ],
+        target: {
+          namespace: "android_app",
+          package_name: "app.knowhere.space",
+          sha256_cert_fingerprints: fingerprints,
+        },
+      },
+    ]);
+  });
+
   app.use("/api/auth", authRouter);
   app.use("/api/auth/coords", coordsAuthRouter);
   app.use("/api/me", meRouter);

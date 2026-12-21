@@ -52,6 +52,68 @@ data class CoordsRecoverCompleteRequest(
 )
 
 @Serializable
+data class PasskeyRegisterOptionsRequest(
+    val coords: String,
+    val email: String? = null
+)
+
+@Serializable
+data class PasskeyChallengeResponse(
+    val challengeId: String,
+    val options: JsonObject
+)
+
+@Serializable
+data class PasskeyVerifyRequest(
+    val challengeId: String,
+    val response: JsonObject,
+    val deviceName: String? = null
+)
+
+@Serializable
+data class PasskeyLoginOptionsRequest(
+    val coords: String? = null
+)
+
+@Serializable
+data class PasskeyLoginOptionsResponse(
+    val challengeId: String? = null,
+    val options: JsonObject? = null,
+    val isNewCoords: Boolean = false,
+    val legacyNoPasskey: Boolean = false
+)
+
+@Serializable
+data class PasskeyItemDto(
+    val credentialId: String,
+    val deviceName: String = "Passkey",
+    val createdAt: String = ""
+)
+
+@Serializable
+data class PasskeysListResponse(
+    val recoveryEmail: String? = null,
+    val passkeys: List<PasskeyItemDto> = emptyList()
+)
+
+@Serializable
+data class AddPasskeyResponse(
+    val ok: Boolean = false,
+    val passkey: PasskeyItemDto? = null
+)
+
+@Serializable
+data class RecoveryEmailRequest(
+    val email: String
+)
+
+@Serializable
+data class RecoveryEmailResponse(
+    val ok: Boolean = false,
+    val recoveryEmail: String = ""
+)
+
+@Serializable
 data class UserPreferencesDto(
     val density: String = "comfortable",
     val view: String = "grid",

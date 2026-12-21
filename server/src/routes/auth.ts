@@ -35,6 +35,7 @@ authRouter.get("/me", requireAuth, async (req, res) => {
     email: user.email,
     photoURL: user.photoURL,
     authProvider: user.authProvider,
+    passkeyCount: user.passkeys?.length ?? 0,
     profile: userToProfile(user)
   });
 });

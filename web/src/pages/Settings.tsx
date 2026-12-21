@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Archive, BellRing, Download, GripVertical, Lock, Moon, Plus, Trash2, UserRound } from "lucide-react";
+import { Archive, BellRing, Download, GripVertical, KeyRound, Lock, Moon, Plus, Trash2, UserRound } from "lucide-react";
+import { startRegistration } from "@simplewebauthn/browser";
 import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
 import { useData } from "../contexts/DataContext";
@@ -13,7 +14,8 @@ import { usePageSeo } from "../hooks/usePageSeo";
 import { SEO } from "../lib/seo";
 
 export function Settings() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
+  const isCoordsAccount = user?.authProvider === "coords" || user?.authProvider === "code";
   const { theme } = useTheme();
   const { profile, categories, resources, addCategory, renameCategory, reorderCategories, removeCategory, refresh } = useData();
   const [newCategory, setNewCategory] = useState("");
@@ -26,6 +28,19 @@ export function Settings() {
 
   const [pushEnabled, setPushEnabled] = useState(false);
   const [pushStatus, setPushStatus] = useState("");
+  const [recoveryEmailInput, setRecoveryEmailInput] = useState("");
+  const [passkeys, setPasskeys] = useState<Array<{ credentialId: string; deviceName: string; createdAt: string }>>([]);
+  const [securityBusy, setSecurityBusy] = useState(false);
+
+  useEffect(() => {
+    if (!isCoordsAccount) return;
+    api.getPasskeys()
+      .then((res) => {
+        setPasskeys(res.passkeys);
+        setRecoveryEmailInput(res.recoveryEmail ?? "");
+      })
+      .catch(() => {});
+  }, [isCoordsAccount]);
 
   useEffect(() => {
     console.log("[Push Settings] Checking service worker and push manager support...");
@@ -158,6 +173,106 @@ export function Settings() {
           });
         }}><Trash2 /> Delete account</button></div>
     </section>
+    {isCoordsAccount && (
+      <section className="settings-section">
+        <div className="settings-heading">
+          <KeyRound />
+          <div>
+            <h2>Passkeys &amp; Recovery</h2>
+            <p>Protect your Coords with passkeys and add a recovery email.</p>
+          </div>
+        </div>
+        <form
+          className="inline-form"
+          style={{ marginBottom: "14px" }}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!recoveryEmailInput.trim()) return;
+            setSecurityBusy(true);
+            setMessage("");
+            try {
+              const res = await api.updateRecoveryEmail(recoveryEmailInput.trim());
+              setRecoveryEmailInput(res.recoveryEmail);
+              await refreshUser();
+              setMessage("Recovery email saved.");
+            } catch (err) {
+              setMessage(err instanceof Error ? err.message : "Could not save recovery email.");
+            } finally {
+              setSecurityBusy(false);
+            }
+          }}
+        >
+          <input
+            type="email"
+            value={recoveryEmailInput}
+            onChange={(e) => setRecoveryEmailInput(e.target.value)}
+            placeholder="Recovery email (optional)"
+          />
+          <button className="button secondary" type="submit" disabled={securityBusy}>
+            Save email
+          </button>
+        </form>
+        {!user?.email && (
+          <p className="enter-hint" style={{ marginTop: "-6px", marginBottom: "12px" }}>
+            No recovery email set. Without one, losing all passkeys means permanently losing access to your data.
+          </p>
+        )}
+        <div className="settings-actions" style={{ flexDirection: "column", alignItems: "stretch", gap: "8px" }}>
+          {passkeys.map((pk) => (
+            <div key={pk.credentialId} className="account-row" style={{ justifyContent: "space-between" }}>
+              <div>
+                <strong>{pk.deviceName}</strong>
+                <span>Added {new Date(pk.createdAt).toLocaleDateString()}</span>
+              </div>
+              {passkeys.length > 1 && (
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={securityBusy}
+                  onClick={async () => {
+                    setSecurityBusy(true);
+                    try {
+                      await api.deletePasskey(pk.credentialId);
+                      setPasskeys((prev) => prev.filter((item) => item.credentialId !== pk.credentialId));
+                      setMessage("Passkey removed.");
+                    } catch (err) {
+                      setMessage(err instanceof Error ? err.message : "Could not remove passkey.");
+                    } finally {
+                      setSecurityBusy(false);
+                    }
+                  }}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          ))}
+          <button
+            type="button"
+            className="button secondary"
+            disabled={securityBusy}
+            onClick={async () => {
+              setSecurityBusy(true);
+              setMessage("");
+              try {
+                const { challengeId, options } = await api.addPasskeyOptions();
+                const reg = await startRegistration({ optionsJSON: options });
+                const deviceName = navigator.userAgent.includes("Mobile") ? "Mobile Browser" : "Web Browser";
+                const added = await api.addPasskeyVerify(challengeId, reg, deviceName);
+                setPasskeys((prev) => [...prev, added.passkey]);
+                setMessage("Passkey added to this device.");
+              } catch (err) {
+                setMessage(err instanceof Error ? err.message : "Could not add passkey.");
+              } finally {
+                setSecurityBusy(false);
+              }
+            }}
+          >
+            <Plus /> Add passkey on this device
+          </button>
+        </div>
+      </section>
+    )}
     <section className="settings-section"><div className="settings-heading"><GripVertical /><div><h2>Clusters</h2><p>Create, rename, reorder, and manage your clusters.</p></div></div>
       <div className="category-create"><input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="New cluster name" />
         <button className="button primary" onClick={async () => { if (newCategory.trim()) { await addCategory(newCategory); setNewCategory(""); } }}><Plus /> Create</button></div>

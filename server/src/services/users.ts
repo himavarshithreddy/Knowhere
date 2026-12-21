@@ -40,26 +40,41 @@ export async function bootstrapGoogleUser(token: DecodedIdToken) {
   return user;
 }
 
-export async function createCoordsUser(coords: string, email: string, firebaseUid: string) {
-  const normalizedEmail = email.trim().toLowerCase();
+export async function createCoordsUser(
+  coords: string,
+  email?: string | null,
+  firebaseUid?: string | null,
+  initialPasskey?: {
+    credentialId: string;
+    publicKey: string;
+    counter: number;
+    transports: string[];
+    deviceName: string;
+    createdAt: Date;
+  }
+) {
+  const normalizedEmail = email ? email.trim().toLowerCase() : "";
   const lookup = coordsLookup(coords);
   const existingCoords = await User.findOne({ accessCodeLookup: lookup });
   if (existingCoords) throw new Error("Those Coords are already claimed. Try another pair.");
 
-  const existingEmail = await User.findOne({ email: normalizedEmail, authProvider: { $in: coordsProviders } });
-  if (existingEmail) throw new Error("An account with this email already exists. Recover your Coords instead.");
+  if (normalizedEmail) {
+    const existingEmail = await User.findOne({ email: normalizedEmail, authProvider: { $in: coordsProviders } });
+    if (existingEmail) throw new Error("An account with this email already exists. Recover your Coords instead.");
+  }
 
   const uid = createCoordsUserId();
   const user = await User.create({
     uid,
     authProvider: "coords",
-    firebaseUid,
+    ...(firebaseUid ? { firebaseUid } : {}),
     accessCodeLookup: lookup,
     accessCodeHash: await hashCoords(coords),
     displayName: coords,
     email: normalizedEmail,
     photoURL: null,
     onboardingComplete: false,
+    passkeys: initialPasskey ? [initialPasskey] : [],
     preferences: { density: "comfortable", view: "grid", lastCategoryId: "general" }
   });
 
