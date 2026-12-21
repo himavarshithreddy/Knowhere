@@ -1,9 +1,0 @@
-﻿HEALTH | GET /api/health | HTTP 200 | 219ms | {"ok":true,"browser":{"activeContexts":0,"activePages":0,"browserAlive":false,"requestsHandled":0,"restarts":0}}
-SUGGESTIONS | GET /api/auth/coords/suggestions?count=4 | HTTP 200 | 115ms | {"suggestions":["VM-6211","QE-4910","DQ-9731","ZE-0451"]}
-UNAUTH_ME | GET /api/auth/me | HTTP 401 | 61ms | The remote server returned an error: (401) Unauthorized.
-UNAUTH_RESOURCES | GET /api/resources | HTTP 401 | 24ms | The remote server returned an error: (401) Unauthorized.
-UNAUTH_CATEGORIES | GET /api/categories | HTTP 401 | 28ms | The remote server returned an error: (401) Unauthorized.
-UNAUTH_DASHBOARD | GET /api/rediscovery/dashboard | HTTP 401 | 30ms | The remote server returned an error: (401) Unauthorized.
-UNAUTH_VAULT | POST /api/vault/verify | HTTP 401 | 105ms | The remote server returned an error: (401) Unauthorized.
-INVALID_COORDS | POST /api/auth/coords/enter | HTTP 400 | 99ms | The remote server returned an error: (400) Bad Request.
-OAUTH_META | GET /.well-known/oauth-protected-resource | HTTP 200 | 34ms | {"resource":"https://theknowhere.space","authorization_servers":["https://theknowhere.space"],"scopes_supported":["knowh

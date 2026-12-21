@@ -50,11 +50,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,7 +93,8 @@ fun EnterScreen(
     val isDark by KnowhereApp.instance.themePreferences.isDarkTheme.collectAsState(initial = true)
 
     var mode by remember { mutableStateOf(EnterMode.COORDS) }
-    var coords by remember { mutableStateOf("") }
+    var coordsValue by remember { mutableStateOf(TextFieldValue("")) }
+    val coords = coordsValue.text
     var email by remember { mutableStateOf("") }
     var suggestions by remember { mutableStateOf<List<String>>(emptyList()) }
     var suggestionsLoading by remember { mutableStateOf(true) }
@@ -136,7 +139,7 @@ fun EnterScreen(
                     errorMessage = err.message ?: "Failed to enter."
                     lastAutoAttempt = ""
                     if (err.message?.contains("claimed", ignoreCase = true) == true) {
-                        coords = ""
+                        coordsValue = TextFieldValue("")
                         loadSuggestions()
                     }
                 }
@@ -221,10 +224,21 @@ fun EnterScreen(
                     when (mode) {
                         EnterMode.COORDS, EnterMode.EMAIL -> {
                             OutlinedTextField(
-                                value = coords,
-                                onValueChange = { next ->
-                                    val formatted = formatCoordsInput(next)
-                                    coords = formatted
+                                value = coordsValue,
+                                onValueChange = { nextValue ->
+                                    val formatted = formatCoordsInput(nextValue.text)
+                                    val cleanBeforeCursor = nextValue.text
+                                        .take(nextValue.selection.end.coerceIn(0, nextValue.text.length))
+                                        .uppercase()
+                                        .replace(Regex("[^A-Z0-9]"), "")
+                                        .length
+                                        .coerceAtMost(6)
+                                    val newCursor = (if (cleanBeforeCursor > 2) cleanBeforeCursor + 1 else cleanBeforeCursor)
+                                        .coerceIn(0, formatted.length)
+                                    coordsValue = TextFieldValue(
+                                        text = formatted,
+                                        selection = TextRange(newCursor)
+                                    )
                                     errorMessage = null
                                 },
                                 label = { Text("COORDS (E.G. AB-1234)") },
@@ -309,7 +323,10 @@ fun EnterScreen(
                                                 selected = coords == suggestion,
                                                 onClick = {
                                                     lastAutoAttempt = ""
-                                                    coords = suggestion
+                                                    coordsValue = TextFieldValue(
+                                                        text = suggestion,
+                                                        selection = TextRange(suggestion.length)
+                                                    )
                                                 },
                                                 label = {
                                                     Text(
