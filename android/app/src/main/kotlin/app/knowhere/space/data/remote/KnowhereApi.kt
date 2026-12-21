@@ -43,6 +43,9 @@ interface KnowhereApi {
     @POST("api/auth/coords/recover/prepare")
     suspend fun recoverPrepare(@Body body: CoordsRecoverPrepareRequest): OkResponse
 
+    @POST("api/auth/coords/recover/identify")
+    suspend fun recoverIdentify(@Body body: SessionRequest): RecoverIdentifyResponse
+
     @POST("api/auth/coords/recover/complete")
     suspend fun recoverComplete(@Body body: CoordsRecoverCompleteRequest): OkResponse
 

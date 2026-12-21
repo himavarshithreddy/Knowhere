@@ -24,6 +24,7 @@ import app.knowhere.space.data.remote.PasskeyRegisterOptionsRequest
 import app.knowhere.space.data.remote.PasskeyVerifyRequest
 import app.knowhere.space.data.remote.PasskeysListResponse
 import app.knowhere.space.data.remote.PersistentCookieJar
+import app.knowhere.space.data.remote.RecoverIdentifyResponse
 import app.knowhere.space.data.remote.RecoveryEmailRequest
 import app.knowhere.space.data.remote.SessionRequest
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -351,18 +352,20 @@ class AuthRepository(
 
     fun storedRecoveryEmail(): String? = authPrefs.getString(RECOVERY_EMAIL_KEY, null)
 
-    suspend fun verifyRecoveryLink(link: String, emailHint: String? = null): Result<String> {
+    suspend fun verifyRecoveryLink(link: String, emailHint: String? = null): Result<RecoverIdentifyResponse> {
         return runCatching {
             val email = (emailHint?.trim()?.lowercase()?.takeIf { it.isNotBlank() }
                 ?: authPrefs.getString(RECOVERY_EMAIL_KEY, null)
                 ?: throw IllegalStateException("Enter the recovery email address."))
-            awaitTask(firebaseAuth.signInWithEmailLink(email, link))
+            val authResult = awaitTask(firebaseAuth.signInWithEmailLink(email, link))
             authPrefs.edit().remove(RECOVERY_EMAIL_KEY).apply()
-            email
+            val idToken = authResult.user?.let { awaitTask(it.getIdToken(false)).token }
+                ?: throw IllegalStateException("Could not verify recovery link.")
+            api.recoverIdentify(SessionRequest(idToken))
         }.recoverCatching { throw parseApiError(it) }
     }
 
-    suspend fun completeCoordsRecovery(coords: String, revokePasskeys: Boolean = false): Result<Unit> {
+    suspend fun completeCoordsRecovery(coords: String? = null, revokePasskeys: Boolean = false): Result<Unit> {
         return runCatching {
             val currentUser = firebaseAuth.currentUser
                 ?: throw IllegalStateException("Recovery session expired.")

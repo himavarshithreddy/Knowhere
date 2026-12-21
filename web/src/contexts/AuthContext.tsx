@@ -20,8 +20,8 @@ type AuthState = {
   registerCoordsWithPasskey: (coords: string, email?: string) => Promise<{ ok: true; created: true }>;
   refreshUser: () => Promise<unknown>;
   requestCoordsRecovery: (email: string) => Promise<string>;
-  verifyRecoveryLink: (link: string, email?: string) => Promise<string>;
-  completeCoordsRecovery: (coords: string, revokePasskeys?: boolean) => Promise<void>;
+  verifyRecoveryLink: (link: string, email?: string) => Promise<{ email: string; coords: string; hasPasskeys: boolean }>;
+  completeCoordsRecovery: (coords?: string, revokePasskeys?: boolean) => Promise<void>;
   linkGoogleAccount: () => Promise<void>;
   unlinkGoogleAccount: () => Promise<void>;
   logOut: () => Promise<void>;
@@ -148,10 +148,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     firebaseSessionPaused.current = true;
     const result = await signInWithEmailLink(auth, email, link);
     window.localStorage.removeItem(RECOVERY_EMAIL_KEY);
-    return result.user.email ?? email;
+    const idToken = await result.user.getIdToken();
+    const identified = await api.coordsRecoverIdentify(idToken);
+    return {
+      email: result.user.email ?? email,
+      coords: identified.coords,
+      hasPasskeys: identified.hasPasskeys,
+    };
   };
 
-  const completeCoordsRecovery = async (coords: string, revokePasskeys?: boolean) => {
+  const completeCoordsRecovery = async (coords?: string, revokePasskeys?: boolean) => {
     if (!auth.currentUser) throw new Error("Recovery verification is required.");
     try {
       const idToken = await auth.currentUser.getIdToken();

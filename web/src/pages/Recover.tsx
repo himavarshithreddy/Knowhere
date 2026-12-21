@@ -30,6 +30,8 @@ export function Recover() {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(true);
   const [revokePasskeys, setRevokePasskeys] = useState(false);
+  const [recoveredCoords, setRecoveredCoords] = useState("");
+  const [hasPasskeys, setHasPasskeys] = useState(false);
   const busy = useRef(false);
   const lastCoordsAttempt = useRef("");
   const link = window.location.href;
@@ -61,7 +63,9 @@ export function Recover() {
     if (stored) {
       void verifyRecoveryLink(link, stored)
         .then((verified) => {
-          setEmail(verified);
+          setEmail(verified.email);
+          setRecoveredCoords(verified.coords);
+          setHasPasskeys(verified.hasPasskeys);
           setStatus("ready");
         })
         .catch((e) => {
@@ -82,7 +86,9 @@ export function Recover() {
     setStatus("checking");
     try {
       const verified = await verifyRecoveryLink(link, emailHint.trim());
-      setEmail(verified);
+      setEmail(verified.email);
+      setRecoveredCoords(verified.coords);
+      setHasPasskeys(verified.hasPasskeys);
       setStatus("ready");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not verify recovery link.");
@@ -109,10 +115,25 @@ export function Recover() {
     }
   };
 
+  const confirmExistingCoords = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setStatus("loading");
+    setError("");
+    try {
+      await completeCoordsRecovery(undefined, revokePasskeys);
+      navigate("/library", { replace: true });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not sign in.");
+      setStatus("ready");
+    } finally {
+      busy.current = false;
+    }
+  };
+
   const submitCoords = (event: FormEvent) => {
     event.preventDefault();
-    if (coords.length !== 7 || busy.current) return;
-    void saveCoords(coords);
+    void confirmExistingCoords();
   };
 
   useEffect(() => {
@@ -196,65 +217,31 @@ export function Recover() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
             >
-              <label className="field coords-field">
-                <span>New Coords</span>
-                <div className="coords-input-wrap">
-                  <input
-                    className="coords-input"
-                    value={coords}
-                    onChange={(e) => setCoords(formatCoordsInput(e.target.value))}
-                    placeholder="XY-9876"
-                    inputMode="text"
-                    autoComplete="off"
-                    spellCheck={false}
-                    maxLength={7}
-                    autoFocus
-                    aria-label="New Coords"
-                  />
-                  {status === "loading" && <LoaderCircle className="spin coords-spinner" size={20} aria-hidden="true" />}
+              <div className="account-row" style={{ justifyContent: "space-between", marginBottom: "10px" }}>
+                <div>
+                  <span style={{ fontSize: "0.78rem", color: "var(--muted)", display: "block" }}>Your Coords</span>
+                  <strong style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "1.4rem", letterSpacing: "0.08em" }}>
+                    {recoveredCoords}
+                  </strong>
                 </div>
-              </label>
-
-              <div className="coords-suggestions">
-                <div className="coords-suggestions-head">
-                  <span className="coords-suggestions-label">Open Coords</span>
-                  <button type="button" className="text-button" onClick={() => void loadSuggestions()} disabled={status === "loading" || suggestionsLoading}>
-                    {suggestionsLoading ? "Loading…" : "Rescan"}
-                  </button>
-                </div>
-                <div className="coords-suggestions-list" role="listbox" aria-label="Suggested Coords">
-                  {suggestionsLoading ? <p className="enter-hint">Scanning for open Coords…</p> : suggestions.map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      type="button"
-                      className={`coords-chip${coords === suggestion ? " active" : ""}`}
-                      onClick={() => {
-                        lastCoordsAttempt.current = "";
-                        setCoords(suggestion);
-                      }}
-                      disabled={status === "loading"}
-                      role="option"
-                      aria-selected={coords === suggestion}
-                    >
-                      {suggestion}
-                    </button>
-                  ))}
-                </div>
+                <span className="verified coords">Is this yours?</span>
               </div>
-              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", color: "var(--muted)", marginTop: "6px", cursor: "pointer" }}>
-                <input
-                  type="checkbox"
-                  checked={revokePasskeys}
-                  onChange={(e) => setRevokePasskeys(e.target.checked)}
-                />
-                Revoke old passkeys from lost devices
-              </label>
+              {hasPasskeys && (
+                <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", color: "var(--muted)", marginTop: "6px", cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={revokePasskeys}
+                    onChange={(e) => setRevokePasskeys(e.target.checked)}
+                  />
+                  Revoke old passkeys from lost devices
+                </label>
+              )}
 
-              <p className="enter-hint">Complete your new Coords and the airlock opens.</p>
+              <p className="enter-hint">Confirm these are your Coords to sign right back into your space.</p>
 
               <div className="enter-actions">
-                <button type="submit" className="button primary" disabled={status === "loading" || coords.length !== 7}>
-                  {status === "loading" ? <><LoaderCircle className="spin" size={16} /> Saving</> : <>Save &amp; enter <BrandMark /></>}
+                <button type="submit" className="button primary" disabled={status === "loading"}>
+                  {status === "loading" ? <><LoaderCircle className="spin" size={16} /> Entering</> : <>Yes, that&apos;s mine — Sign in <BrandMark /></>}
                 </button>
               </div>
               {error && <p className="form-error" role="alert">{error}</p>}

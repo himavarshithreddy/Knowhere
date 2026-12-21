@@ -101,11 +101,9 @@ coordsAuthRouter.post("/recover/prepare", rateLimit("coords-recover", 5, 60_000)
   res.json({ ok: true, message: recoveryMessage });
 });
 
-coordsAuthRouter.post("/recover/complete", rateLimit("coords-recover-complete", 10, 60_000), async (req, res) => {
+coordsAuthRouter.post("/recover/identify", rateLimit("coords-recover-identify", 10, 60_000), async (req, res) => {
   const idToken = String(req.body.idToken ?? "");
-  const coords = parseCoords(String(req.body.coords ?? ""));
   if (!idToken) return res.status(400).json({ error: "Recovery verification is required." });
-  if (!coords) return res.status(400).json({ error: "Coords look like AB-1234 — two letters and four numbers." });
 
   try {
     const decoded = await firebaseAuth().verifyIdToken(idToken);
@@ -118,13 +116,43 @@ coordsAuthRouter.post("/recover/complete", rateLimit("coords-recover-complete", 
       return res.status(403).json({ error: "Recovery verification failed." });
     }
 
-    const lookup = coordsLookup(coords);
-    const taken = await User.findOne({ accessCodeLookup: lookup, uid: { $ne: user.uid } });
-    if (taken) return res.status(400).json({ error: "Those Coords are already claimed. Try another pair." });
+    res.json({
+      ok: true,
+      coords: user.displayName,
+      hasPasskeys: (user.passkeys?.length ?? 0) > 0,
+    });
+  } catch {
+    res.status(401).json({ error: "Invalid or expired recovery link. Request a new one." });
+  }
+});
 
-    user.accessCodeLookup = lookup;
-    user.accessCodeHash = await hashCoords(coords);
-    user.displayName = coords;
+coordsAuthRouter.post("/recover/complete", rateLimit("coords-recover-complete", 10, 60_000), async (req, res) => {
+  const idToken = String(req.body.idToken ?? "");
+  const rawCoords = String(req.body.coords ?? "").trim();
+  const coords = rawCoords ? parseCoords(rawCoords) : null;
+  if (!idToken) return res.status(400).json({ error: "Recovery verification is required." });
+  if (rawCoords && !coords) return res.status(400).json({ error: "Coords look like AB-1234 — two letters and four numbers." });
+
+  try {
+    const decoded = await firebaseAuth().verifyIdToken(idToken);
+    const email = decoded.email?.trim().toLowerCase();
+    if (!email) return res.status(401).json({ error: "Recovery verification failed." });
+
+    const user = await User.findOne({ email, authProvider: { $in: coordsProviders } });
+    if (!user) return res.status(404).json({ error: "No Coords account found for this email." });
+    if (user.firebaseUid && user.firebaseUid !== decoded.uid) {
+      return res.status(403).json({ error: "Recovery verification failed." });
+    }
+
+    if (coords) {
+      const lookup = coordsLookup(coords);
+      const taken = await User.findOne({ accessCodeLookup: lookup, uid: { $ne: user.uid } });
+      if (taken) return res.status(400).json({ error: "Those Coords are already claimed. Try another pair." });
+      user.accessCodeLookup = lookup;
+      user.accessCodeHash = await hashCoords(coords);
+      user.displayName = coords;
+    }
+
     if (!user.firebaseUid) user.firebaseUid = decoded.uid;
     if (req.body.revokePasskeys === true) {
       user.passkeys = [] as any;
@@ -132,7 +160,7 @@ coordsAuthRouter.post("/recover/complete", rateLimit("coords-recover-complete", 
     await user.save();
 
     setAuthCookie(res, user.uid);
-    res.json({ ok: true, coords, passkeysRevoked: req.body.revokePasskeys === true });
+    res.json({ ok: true, coords: user.displayName, passkeysRevoked: req.body.revokePasskeys === true });
   } catch {
     res.status(401).json({ error: "Invalid or expired recovery link. Request a new one." });
   }

@@ -84,9 +84,18 @@ export const api = {
     }),
   coordsRecoverPrepare: (email: string) =>
     request<{ ok: boolean; message: string }>("/api/auth/coords/recover/prepare", { method: "POST", body: JSON.stringify({ email }) }),
-  coordsRecoverComplete: (coords: string, idToken: string, revokePasskeys?: boolean) =>
+  coordsRecoverIdentify: (idToken: string) =>
+    request<{ ok: boolean; coords: string; hasPasskeys: boolean }>("/api/auth/coords/recover/identify", {
+      method: "POST", body: JSON.stringify({ idToken })
+    }),
+  coordsRecoverComplete: (coords?: string, idToken?: string, revokePasskeys?: boolean) =>
     request<{ ok: boolean; coords: string; passkeysRevoked?: boolean }>("/api/auth/coords/recover/complete", {
-      method: "POST", body: JSON.stringify({ coords, idToken, ...(revokePasskeys !== undefined ? { revokePasskeys } : {}) })
+      method: "POST",
+      body: JSON.stringify({
+        ...(coords ? { coords } : {}),
+        idToken,
+        ...(revokePasskeys !== undefined ? { revokePasskeys } : {})
+      })
     }),
   linkGoogle: (idToken: string) =>
     request<{ ok: boolean; linkedGoogleEmail: string | null; email: string }>("/api/auth/link-google", {

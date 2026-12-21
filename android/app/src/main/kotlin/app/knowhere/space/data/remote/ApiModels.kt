@@ -48,8 +48,15 @@ data class CoordsRecoverPrepareRequest(
 @Serializable
 data class CoordsRecoverCompleteRequest(
     val idToken: String,
-    val coords: String,
+    val coords: String? = null,
     val revokePasskeys: Boolean? = null
+)
+
+@Serializable
+data class RecoverIdentifyResponse(
+    val ok: Boolean = false,
+    val coords: String = "",
+    val hasPasskeys: Boolean = false
 )
 
 @Serializable

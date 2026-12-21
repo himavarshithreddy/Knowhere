@@ -40,7 +40,8 @@ fun RecoverScreen(
 
     var status by remember { mutableStateOf(if (recoveryLink != null) "checking" else "invalid") }
     var emailHint by remember { mutableStateOf(authRepo.storedRecoveryEmail().orEmpty()) }
-    var newCoords by remember { mutableStateOf("") }
+    var recoveredCoords by remember { mutableStateOf("") }
+    var hasPasskeys by remember { mutableStateOf(false) }
     var revokePasskeys by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -50,7 +51,11 @@ fun RecoverScreen(
         val stored = authRepo.storedRecoveryEmail()
         if (!stored.isNullOrBlank()) {
             authRepo.verifyRecoveryLink(recoveryLink, stored)
-                .onSuccess { status = "ready" }
+                .onSuccess { info ->
+                    recoveredCoords = info.coords
+                    hasPasskeys = info.hasPasskeys
+                    status = "ready"
+                }
                 .onFailure { err ->
                     error = err.message
                     status = "invalid"
@@ -70,7 +75,7 @@ fun RecoverScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text("ACCOUNT RECOVERY", style = MaterialTheme.typography.labelSmall, color = colors.accent)
-            Text("Create new Coords.", style = MaterialTheme.typography.headlineMedium, color = colors.text)
+            Text("Confirm your Coords.", style = MaterialTheme.typography.headlineMedium, color = colors.text)
 
             when (status) {
                 "checking" -> {
@@ -91,7 +96,11 @@ fun RecoverScreen(
                                 busy = true
                                 scope.launch {
                                     authRepo.verifyRecoveryLink(recoveryLink, emailHint)
-                                        .onSuccess { status = "ready" }
+                                        .onSuccess { info ->
+                                            recoveredCoords = info.coords
+                                            hasPasskeys = info.hasPasskeys
+                                            status = "ready"
+                                        }
                                         .onFailure { error = it.message }
                                     busy = false
                                 }
@@ -102,44 +111,50 @@ fun RecoverScreen(
                     ) { Text("Continue") }
                 }
                 "ready" -> {
-                    OutlinedTextField(
-                        value = newCoords,
-                        onValueChange = { raw ->
-                            val clean = raw.uppercase().replace(Regex("[^A-Z0-9]"), "").take(6)
-                            newCoords = if (clean.length > 2) "${clean.substring(0, 2)}-${clean.substring(2)}" else clean
-                        },
-                        label = { Text("New Coords (AB-1234)") },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.headlineMedium.copy(fontFamily = KnowhereMonoFont),
-                        modifier = Modifier.fillMaxWidth()
+                    Text(
+                        text = "Your Coords",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.muted
                     )
-                    androidx.compose.foundation.layout.Row(
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        androidx.compose.material3.Checkbox(
-                            checked = revokePasskeys,
-                            onCheckedChange = { revokePasskeys = it }
-                        )
-                        Text(
-                            text = "Revoke old passkeys from lost devices",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.muted
-                        )
+                    Text(
+                        text = recoveredCoords,
+                        style = MaterialTheme.typography.headlineMedium.copy(fontFamily = KnowhereMonoFont),
+                        color = colors.accent
+                    )
+                    Text(
+                        text = "Is this yours? Confirm to sign right back into your space.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.muted
+                    )
+                    if (hasPasskeys) {
+                        androidx.compose.foundation.layout.Row(
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            androidx.compose.material3.Checkbox(
+                                checked = revokePasskeys,
+                                onCheckedChange = { revokePasskeys = it }
+                            )
+                            Text(
+                                text = "Revoke old passkeys from lost devices",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.muted
+                            )
+                        }
                     }
                     Button(
                         onClick = {
                             busy = true
                             scope.launch {
-                                authRepo.completeCoordsRecovery(newCoords, revokePasskeys)
+                                authRepo.completeCoordsRecovery(null, revokePasskeys)
                                     .onSuccess { onConsumeRecoveryLink() }
                                     .onFailure { error = it.message }
                                 busy = false
                             }
                         },
-                        enabled = !busy && newCoords.length == 7,
+                        enabled = !busy,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Save & Enter") }
+                    ) { Text("Yes, that's mine — Sign in") }
                 }
                 else -> {
                     Text(
