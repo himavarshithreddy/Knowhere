@@ -353,7 +353,7 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
                     setEmail("");
                   }}
                 >
-                  Forgot Coords or lost passkey?
+                  {coords.length === 7 ? "Lost your passkey? Recover via email" : "Forgot your Coords?"}
                 </button>
               )}
             </motion.div>
