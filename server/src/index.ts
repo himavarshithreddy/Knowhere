@@ -10,6 +10,7 @@ import { initFirebase } from "./firebase.js";
 import { startPurgeTrashJob } from "./jobs/purgeTrash.js";
 import { startAgingJob } from "./jobs/aging.js";
 import { startTranscriptionRetryJob } from "./jobs/transcriptionRetry.js";
+import { startEmbeddingBackfillJob } from "./jobs/embeddingBackfill.js";
 import { startPushCron } from "./services/pushCron.js";
 import { accountRouter } from "./routes/account.js";
 import { authRouter } from "./routes/auth.js";
@@ -117,6 +118,7 @@ async function main() {
   startPurgeTrashJob();
   startAgingJob();
   startTranscriptionRetryJob();
+  startEmbeddingBackfillJob();
   startPushCron();
   
   app.listen(config.port, () => {

@@ -4,7 +4,9 @@ import { z } from "zod";
 import { mcpServer } from "./server.js";
 import { contextualRecall } from "../services/recall.js";
 import { generateResourceEmbedding } from "../services/embedding.js";
-import { Resource, Category, SearchEvent } from "../models/index.js";
+import { classifyResource } from "../services/classifier.js";
+import { enqueueResourceTranscription, isTranscribableUrl } from "../services/transcription.js";
+import { Resource, Category, SearchEvent, InteractionEvent } from "../models/index.js";
 import { extractUserFromMcpContext, extractScopesFromMcpContext } from "../middleware/oauthAuth.js";
 import { config } from "../config.js";
 
@@ -210,6 +212,16 @@ Use this after search when a saved item is relevant and its full notes or contex
         ? contentSections.join("\n\n")
         : "No additional content is available for this resource.";
 
+      if (typeof (InteractionEvent as any)?.create === "function") {
+        (InteractionEvent as any).create({ userId: user.uid, resourceId: resource._id, type: "open" }).catch(() => {});
+      }
+      if (typeof (Resource as any).updateOne === "function") {
+        (Resource as any).updateOne(
+          { _id: resource._id },
+          { $set: { lastViewedAt: new Date() }, $inc: { viewCount: 1 } }
+        ).catch(() => {});
+      }
+
       const result = {
         id: resource._id.toString(),
         title: resource.title || "Untitled",
@@ -318,11 +330,50 @@ Use this after search when a saved item is relevant and its full notes or contex
         actionStatus: args.intentType === "mission" ? "in_progress" : "saved",
       });
 
-      generateResourceEmbedding(created as any).then((embedding) => {
-        if (embedding) {
-          Resource.updateOne({ _id: created._id }, { $set: { embedding } }).catch(() => {});
-        }
-      }).catch(() => {});
+      if (typeof (InteractionEvent as any)?.create === "function") {
+        (InteractionEvent as any).create({ userId: user.uid, resourceId: created._id, type: "save" }).catch(() => {});
+      }
+
+      (async () => {
+        try {
+          const classification = await classifyResource(
+            created.title || "",
+            created.description || "",
+            url,
+            undefined
+          );
+          const patch: any = {};
+          if ((!created.tags || created.tags.length === 0) && classification.tags?.length) {
+            patch.tags = classification.tags;
+          }
+          if (classification.aiDescription) {
+            patch.aiDescription = classification.aiDescription;
+            if (!created.description) patch.description = classification.aiDescription;
+          }
+          if ((!args.intentType || args.intentType === "unclassified") && classification.intentType) {
+            patch.intentType = classification.intentType;
+          }
+          if (Object.keys(patch).length > 0) {
+            await Resource.updateOne({ _id: created._id }, { $set: patch });
+          }
+
+          const refreshed = typeof (Resource as any).findById === "function"
+            ? await (Resource as any).findById(created._id)
+            : created;
+          const embedding = await generateResourceEmbedding((refreshed || created) as any);
+          if (embedding) {
+            await Resource.updateOne({ _id: created._id }, { $set: { embedding } });
+          }
+
+          if (type === "link" && url && isTranscribableUrl(url)) {
+            await Resource.updateOne(
+              { _id: created._id },
+              { $set: { transcriptionStatus: "pending", transcriptionNextRetryAt: new Date() } }
+            );
+            enqueueResourceTranscription(created._id.toString());
+          }
+        } catch { /* non-blocking enrichment */ }
+      })();
 
       const result = {
         id: created._id.toString(),
@@ -440,6 +491,16 @@ Use this after search when a saved item is relevant and its full notes or contex
 
       resource.deletedAt = new Date();
       await resource.save();
+
+      if (typeof (InteractionEvent as any)?.create === "function") {
+        (InteractionEvent as any).create({ userId: user.uid, resourceId: resource._id, type: "open" }).catch(() => {});
+      }
+      if (typeof (Resource as any).updateOne === "function") {
+        (Resource as any).updateOne(
+          { _id: resource._id },
+          { $set: { lastViewedAt: new Date() }, $inc: { viewCount: 1 } }
+        ).catch(() => {});
+      }
 
       const result = { id: resource._id.toString(), trashed: true };
       return {

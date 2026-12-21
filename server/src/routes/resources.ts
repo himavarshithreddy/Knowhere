@@ -145,6 +145,13 @@ resourcesRouter.post("/:id/upload", upload.single("file") as never, async (req, 
     resource.fileSize = req.file.size;
     resource.contentType = req.file.mimetype;
     await resource.save();
+
+    generateResourceEmbedding(resource).then((embedding) => {
+      if (embedding) {
+        Resource.updateOne({ _id: resource._id }, { $set: { embedding } }).catch(() => {});
+      }
+    }).catch(() => {});
+
     res.json(resourceToApi(resource));
   } catch (error) {
     res.status(400).json({ error: error instanceof Error ? error.message : "Upload failed." });

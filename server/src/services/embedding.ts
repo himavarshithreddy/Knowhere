@@ -15,19 +15,30 @@ if (config.openRouterKey) {
 // Queue to handle rate limits gracefully
 const queue = new PQueue({ concurrency: 5 });
 
+const EMBEDDING_TIMEOUT_MS = 5000;
+
 export const generateEmbedding = async (text: string): Promise<number[] | null> => {
   if (!ai || !text.trim()) return null;
   
   return queue.add(async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const response = await ai.embeddings.create({
-        model: config.embeddingModel,
-        input: text,
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Embedding request timed out")), EMBEDDING_TIMEOUT_MS);
       });
+      const response = await Promise.race([
+        ai.embeddings.create({
+          model: config.embeddingModel,
+          input: text,
+        }),
+        timeoutPromise,
+      ]);
       return response.data[0]?.embedding || null;
     } catch (err) {
       console.warn("Failed to generate embedding:", err);
       return null;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }) as Promise<number[] | null>;
 };

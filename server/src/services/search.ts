@@ -19,50 +19,68 @@ export interface SearchOptions {
   minKeywordScore?: number;
 }
 
-const DEFAULT_MIN_SEMANTIC_SCORE = 0.45;
+const DEFAULT_MIN_SEMANTIC_SCORE = 0.77;
 const DEFAULT_MIN_KEYWORD_SCORE = 0.25;
 
 const STOPWORDS = new Set([
-  "a", "an", "and", "are", "as", "at", "be", "best", "by", "can", "could", "did", "do",
+  "&", "a", "an", "and", "are", "as", "at", "be", "best", "by", "can", "could", "did", "do",
   "does", "find", "for", "from", "give", "good", "help", "how", "i", "in", "into", "is",
   "it", "knowhere", "looking", "me", "my", "need", "of", "on", "or", "resource", "resources",
-  "saved", "search", "should", "show", "some", "stuff", "that", "the", "things", "this",
+  "save", "saved", "search", "should", "show", "some", "stuff", "that", "the", "things", "this",
   "to", "want", "was", "we", "were", "what", "when", "where", "which", "who", "why",
   "with", "would", "you", "your", "about"
 ]);
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const stripEdgePunctuation = (token: string): string =>
+  token.replace(/^[("'\[{<¡¿.,:;!?]+|[)"'\]}>.,:;!?]+$/g, "");
+
 export const extractSearchTerms = (query: string): string[] => {
-  const rawTokens = query.trim().split(/\s+/).filter(Boolean);
+  const rawTokens = query
+    .trim()
+    .split(/\s+/)
+    .map(stripEdgePunctuation)
+    .filter(Boolean);
   const meaningful = rawTokens.filter((t) => !STOPWORDS.has(t.toLowerCase()));
-  return meaningful.length > 0 ? meaningful : rawTokens;
+  return Array.from(new Set(meaningful.length > 0 ? meaningful : rawTokens));
 };
 
-const computeKeywordScore = (doc: any, terms: string[]): number => {
-  if (terms.length === 0) return 0;
-  const searchable = [
+const computeKeywordScore = (doc: any, terms: string[]): { ratio: number; weighted: number } => {
+  if (terms.length === 0) return { ratio: 0, weighted: 0 };
+
+  const titleAndTags = [
     doc.title,
+    Array.isArray(doc.tags) ? doc.tags.join(" ") : "",
+  ].filter(Boolean).join(" ").toLowerCase();
+
+  const bodyText = [
     doc.description,
     doc.noteBody,
     doc.aiDescription,
     doc.metadata?.siteName,
-    Array.isArray(doc.tags) ? doc.tags.join(" ") : "",
-    doc.url
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
+    doc.url,
+  ].filter(Boolean).join(" ").toLowerCase();
 
-  if (!searchable) return 1.0;
+  const searchable = `${titleAndTags} ${bodyText}`.trim();
+  if (!searchable) return { ratio: 1.0, weighted: 1.0 };
 
   let matched = 0;
+  let weightedSum = 0;
   for (const term of terms) {
-    if (searchable.includes(term.toLowerCase())) {
+    const lower = term.toLowerCase();
+    if (titleAndTags.includes(lower)) {
       matched++;
+      weightedSum += 1.0;
+    } else if (bodyText.includes(lower)) {
+      matched++;
+      weightedSum += 0.7;
     }
   }
-  return matched / terms.length;
+  return {
+    ratio: matched / terms.length,
+    weighted: weightedSum / terms.length,
+  };
 };
 
 export const semanticSearch = async (userId: string, query: string, options: SearchOptions = {}): Promise<SearchResult[]> => {
@@ -84,7 +102,7 @@ export const semanticSearch = async (userId: string, query: string, options: Sea
           path: "embedding",
           queryVector,
           numCandidates: 100,
-          limit: Math.min(limit * 2, 50),
+          limit: Math.min(Math.max(limit * 3, 30), 100),
           filter: { userId },
         }
       },
@@ -139,19 +157,26 @@ export const keywordSearch = async (userId: string, query: string, options: Sear
     ];
   }
 
-  const docs = await Resource.find(filter).limit(options.limit || 20);
+  const requestedLimit = options.limit || 20;
+  const candidatePoolLimit = Math.max(requestedLimit * 4, 80);
+  const cursor: any = Resource.find(filter);
+  const sortedCursor = typeof cursor.sort === "function" ? cursor.sort({ createdAt: -1 }) : cursor;
+  const docs = await sortedCursor.limit(candidatePoolLimit);
   
   return docs
-    .map(doc => {
-      const kwScore = rawTerms.length > 0 ? computeKeywordScore(doc, rawTerms) : 1.0;
+    .map((doc: any) => {
+      const scored = rawTerms.length > 0 ? computeKeywordScore(doc, rawTerms) : { ratio: 1.0, weighted: 1.0 };
       return {
         resource: doc as any,
-        score: kwScore,
-        keywordScore: kwScore,
+        score: scored.ratio,
+        keywordScore: scored.ratio,
+        _sortWeight: scored.weighted,
         matchType: "keyword" as const
       };
     })
-    .sort((a, b) => b.score - a.score);
+    .sort((a: any, b: any) => (b._sortWeight - a._sortWeight) || (b.score - a.score))
+    .slice(0, requestedLimit)
+    .map(({ _sortWeight, ...rest }: any) => rest as SearchResult);
 };
 
 export const hybridSearch = async (userId: string, query: string, options: SearchOptions = {}): Promise<SearchResult[]> => {
@@ -161,8 +186,14 @@ export const hybridSearch = async (userId: string, query: string, options: Searc
   const meaningfulTermCount = extractSearchTerms(query).length;
   
   const [semanticResults, keywordResults] = await Promise.all([
-    semanticSearch(userId, query, { ...options, limit: limit * 2 }),
-    keywordSearch(userId, query, { ...options, limit: limit * 2 })
+    semanticSearch(userId, query, { ...options, limit: limit * 2 }).catch((err) => {
+      console.warn("semanticSearch failed unexpectedly:", err);
+      return [] as SearchResult[];
+    }),
+    keywordSearch(userId, query, { ...options, limit: limit * 2 }).catch((err) => {
+      console.warn("keywordSearch failed unexpectedly:", err);
+      return [] as SearchResult[];
+    })
   ]);
   
   // Reciprocal Rank Fusion (RRF)

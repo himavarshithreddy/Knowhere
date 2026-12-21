@@ -18,9 +18,17 @@ vi.mock("../services/recall.js", () => ({
 vi.mock("../services/embedding.js", () => ({
   generateResourceEmbedding: vi.fn().mockResolvedValue(null)
 }));
+vi.mock("../services/classifier.js", () => ({
+  classifyResource: vi.fn().mockResolvedValue({ intentType: "knowledge", tags: [], aiDescription: "" })
+}));
+vi.mock("../services/transcription.js", () => ({
+  enqueueResourceTranscription: vi.fn(),
+  isTranscribableUrl: vi.fn().mockReturnValue(false)
+}));
 vi.mock("../models/index.js", () => ({
   Resource: {
     findOne: vi.fn(),
+    findById: vi.fn().mockResolvedValue(null),
     create: vi.fn(),
     updateOne: vi.fn().mockResolvedValue({}),
     updateMany: vi.fn().mockResolvedValue({})
@@ -31,6 +39,9 @@ vi.mock("../models/index.js", () => ({
     create: vi.fn()
   },
   SearchEvent: {
+    create: vi.fn().mockResolvedValue({})
+  },
+  InteractionEvent: {
     create: vi.fn().mockResolvedValue({})
   }
 }));

@@ -180,8 +180,8 @@ describe("Rediscovery Service", () => {
     } as any);
 
     vi.mocked(searchModule.semanticSearch).mockResolvedValue([
-      { resource: k8sDoc, score: 0.78, semanticScore: 0.78, matchType: "semantic" },
-      { resource: weakDoc, score: 0.35, semanticScore: 0.35, matchType: "semantic" },
+      { resource: k8sDoc, score: 0.84, semanticScore: 0.84, matchType: "semantic" },
+      { resource: weakDoc, score: 0.75, semanticScore: 0.75, matchType: "semantic" },
     ]);
 
     const results = await getTieredRecommendations(userId);

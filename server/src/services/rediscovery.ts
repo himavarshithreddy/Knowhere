@@ -123,7 +123,7 @@ export const getTieredRecommendations = async (userId: string): Promise<Rediscov
       )
     );
 
-    const MIN_REDISCOVERY_SEMANTIC_SCORE = 0.62;
+    const MIN_REDISCOVERY_SEMANTIC_SCORE = 0.79;
     for (const { query, hits } of semanticBatches) {
       for (const hit of hits) {
         const sim = hit.semanticScore ?? hit.score;

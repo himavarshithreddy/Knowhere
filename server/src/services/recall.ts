@@ -22,11 +22,15 @@ const RERANK_TIMEOUT_MS = 4500;
  * Expands longer natural-language queries into 1-2 focused search queries
  * so conversational questions match saved notes/videos even without exact wording.
  */
-export async function rewriteQueryForRecall(query: string, client: OpenAI | null = ai): Promise<string[]> {
+export async function rewriteQueryForRecall(
+  query: string,
+  client: OpenAI | null = ai,
+  forceExpand = false
+): Promise<string[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
   const wordCount = trimmed.split(/\s+/).filter(Boolean).length;
-  if (!client || wordCount < 5) {
+  if (!client || (!forceExpand && wordCount < 5)) {
     return [trimmed];
   }
 
@@ -84,10 +88,13 @@ export async function rerankAndFilterResults(
     id: item.resource._id.toString(),
     title: item.resource.title || item.resource.url || "Untitled",
     type: item.resource.type,
+    siteName: item.resource.metadata?.siteName,
+    url: item.resource.url,
     intentType: item.resource.intentType || "unclassified",
-    whySaved: item.resource.description ? item.resource.description.slice(0, 160) : undefined,
-    summary: item.resource.aiDescription ? item.resource.aiDescription.slice(0, 220) : undefined,
-    tags: Array.isArray(item.resource.tags) ? item.resource.tags.slice(0, 6) : [],
+    whySaved: item.resource.description ? item.resource.description.slice(0, 220) : undefined,
+    summary: item.resource.aiDescription ? item.resource.aiDescription.slice(0, 450) : undefined,
+    noteSnippet: item.resource.noteBody ? item.resource.noteBody.slice(0, 400) : undefined,
+    tags: Array.isArray(item.resource.tags) ? item.resource.tags.slice(0, 8) : [],
   }));
 
   try {
@@ -132,6 +139,19 @@ Candidates: ${JSON.stringify(compactCandidates)}`,
           filtered.push(match);
         }
       }
+      // Guardrail: never drop strong keyword-confirmed anchors or very high semantic hits (>= 0.84)
+      for (const c of candidates) {
+        const cid = c.resource._id.toString();
+        if (seen.has(cid)) continue;
+        const strongAnchor =
+          c.matchType === "hybrid" ||
+          (c.semanticScore ?? 0) >= 0.84 ||
+          (c.keywordScore ?? 0) >= 0.85;
+        if (strongAnchor) {
+          seen.add(cid);
+          filtered.push(c);
+        }
+      }
       return filtered.slice(0, limit);
     } finally {
       clearTimeout(timer);
@@ -156,9 +176,22 @@ export async function contextualRecall(
   const queries = options.skipRewrite ? [trimmed] : await rewriteQueryForRecall(trimmed);
   const perQueryLimit = Math.min(Math.max(limit * 2, 10), 25);
 
-  const searchBatches = await Promise.all(
+  let searchBatches = await Promise.all(
     queries.map((q) => hybridSearch(userId, q, { ...options, limit: perQueryLimit }))
   );
+
+  // Fallback: if a short (<5 words) query returned 0 hits (e.g. typo/synonym/multilingual), expand once and retry
+  const initialTotal = searchBatches.reduce((sum, b) => sum + b.length, 0);
+  if (initialTotal === 0 && !options.skipRewrite && queries.length === 1) {
+    const expanded = await rewriteQueryForRecall(trimmed, ai, true);
+    const extraQueries = expanded.filter((q) => q !== trimmed);
+    if (extraQueries.length > 0) {
+      const extraBatches = await Promise.all(
+        extraQueries.map((q) => hybridSearch(userId, q, { ...options, limit: perQueryLimit }))
+      );
+      searchBatches = [...searchBatches, ...extraBatches];
+    }
+  }
 
   const mergedMap = new Map<string, SearchResult>();
   for (const batch of searchBatches) {
