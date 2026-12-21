@@ -27,6 +27,7 @@ export const config = {
   groqApiKey: process.env.GROQ_API_KEY ?? "",
   ytDlpPath: process.env.YT_DLP_PATH ?? "yt-dlp",
   igCookiesPath: process.env.IG_COOKIES_PATH ?? "",
+  ytCookiesPath: process.env.YT_COOKIES_PATH ?? "",
   mcpPort: Number(process.env.MCP_PORT ?? 3001),
   mcpResourceUrl: process.env.MCP_RESOURCE_URL ?? "https://mcp.knowhere.app",
   oauthIssuerUrl: process.env.OAUTH_ISSUER_URL ?? "http://localhost:3000",

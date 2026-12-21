@@ -90,6 +90,12 @@ function buildYtDlpBaseArgs(url: string): string[] {
     "--retries", "1",
     "--user-agent", REALISTIC_UA,
   ];
+  if (isYouTubeUrl(url)) {
+    args.push("--extractor-args", "youtube:player_client=android,ios,web");
+    if (config.ytCookiesPath && fs.existsSync(config.ytCookiesPath)) {
+      args.push("--cookies", config.ytCookiesPath);
+    }
+  }
   if (isInstagramReelUrl(url) && config.igCookiesPath && fs.existsSync(config.igCookiesPath)) {
     args.push("--cookies", config.igCookiesPath);
   }
