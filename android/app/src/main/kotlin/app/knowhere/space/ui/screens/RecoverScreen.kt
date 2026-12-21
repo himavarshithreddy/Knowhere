@@ -41,7 +41,7 @@ fun RecoverScreen(
     var status by remember { mutableStateOf(if (recoveryLink != null) "checking" else "invalid") }
     var emailHint by remember { mutableStateOf(authRepo.storedRecoveryEmail().orEmpty()) }
     var newCoords by remember { mutableStateOf("") }
-    var revokePasskeys by remember { mutableStateOf(true) }
+    var revokePasskeys by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 

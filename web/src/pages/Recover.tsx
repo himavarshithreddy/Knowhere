@@ -29,7 +29,7 @@ export function Recover() {
   const [error, setError] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(true);
-  const [revokePasskeys, setRevokePasskeys] = useState(true);
+  const [revokePasskeys, setRevokePasskeys] = useState(false);
   const busy = useRef(false);
   const lastCoordsAttempt = useRef("");
   const link = window.location.href;

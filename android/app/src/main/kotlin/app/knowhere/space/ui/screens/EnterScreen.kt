@@ -375,7 +375,7 @@ fun EnterScreen(
                                         errorMessage = null
                                         statusMessage = null
                                     }) {
-                                        Text("Forgot your Coords?", color = colors.muted)
+                                        Text("Forgot Coords / lost passkey?", color = colors.muted)
                                     }
                                     Button(
                                         onClick = { submitCoords(coords) },

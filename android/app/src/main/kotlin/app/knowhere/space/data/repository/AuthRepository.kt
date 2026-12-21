@@ -362,7 +362,7 @@ class AuthRepository(
         }.recoverCatching { throw parseApiError(it) }
     }
 
-    suspend fun completeCoordsRecovery(coords: String, revokePasskeys: Boolean = true): Result<Unit> {
+    suspend fun completeCoordsRecovery(coords: String, revokePasskeys: Boolean = false): Result<Unit> {
         return runCatching {
             val currentUser = firebaseAuth.currentUser
                 ?: throw IllegalStateException("Recovery session expired.")
