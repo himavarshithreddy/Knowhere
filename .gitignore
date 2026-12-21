@@ -25,6 +25,7 @@ coverage
 /testing
 /docs
 *.md
+*cookies*.txt
 android/app/google-services.json
 # nyc test coverage
 .nyc_output
