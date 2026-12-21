@@ -87,6 +87,11 @@ const resourceSchema = new Schema({
   targetDate: { type: Date, default: null },
   remindAt: { type: Date, default: null },
   milestones: { type: [{ id: String, text: String, completed: { type: Boolean, default: false } }], default: [] },
+  transcript: { type: String, select: false },
+  transcriptionStatus: { type: String, enum: ["none", "pending", "processing", "completed", "failed"], default: "none" },
+  transcriptionAttempts: { type: Number, default: 0 },
+  transcriptionNextRetryAt: { type: Date, default: null },
+  transcriptionError: { type: String, default: null },
   deletedAt: { type: Date, default: null }
 }, { timestamps: true });
 
@@ -97,6 +102,7 @@ resourceSchema.index({ userId: 1, actionStatus: 1 });
 resourceSchema.index({ userId: 1, lastViewedAt: 1 });
 resourceSchema.index({ userId: 1, tags: 1 });
 resourceSchema.index({ remindAt: 1 });
+resourceSchema.index({ transcriptionStatus: 1, transcriptionNextRetryAt: 1 });
 
 export type ResourceDoc = InferSchemaType<typeof resourceSchema> & { _id: mongoose.Types.ObjectId; createdAt: Date; updatedAt: Date };
 export const Resource = mongoose.model("Resource", resourceSchema);

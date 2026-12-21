@@ -7,6 +7,7 @@ import { deleteStoredFile, saveUploadedFile } from "../services/storage.js";
 import { resourceToApi } from "../utils/serialize.js";
 import { classifyResource } from "../services/classifier.js";
 import { generateResourceEmbedding } from "../services/embedding.js";
+import { enqueueResourceTranscription, isTranscribableUrl } from "../services/transcription.js";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -102,6 +103,15 @@ resourcesRouter.post("/", async (req, res) => {
         if (embedding) {
           await Resource.updateOne({ _id: resource._id }, { $set: { embedding } });
         }
+      }
+
+      // Queue background transcription for YouTube / Instagram Reels
+      if (type === "link" && isTranscribableUrl(url)) {
+        await Resource.updateOne(
+          { _id: resource._id },
+          { $set: { transcriptionStatus: "pending", transcriptionNextRetryAt: new Date() } }
+        );
+        enqueueResourceTranscription(resource._id.toString());
       }
     } catch (err) {
       console.error("Background classification or embedding failed:", err);

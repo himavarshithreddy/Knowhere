@@ -22,7 +22,8 @@ export const classifyResource = async (
   title: string,
   description: string,
   url?: string,
-  metadata?: ExtractedMetadata
+  metadata?: ExtractedMetadata,
+  transcript?: string
 ): Promise<ClassificationResult> => {
   const contentToAnalyze = [
     title,
@@ -33,7 +34,8 @@ export const classifyResource = async (
     metadata?.caption,
     metadata?.content,
     metadata?.tags ? `Tags: ${metadata.tags.join(', ')}` : '',
-    metadata?.siteName
+    metadata?.siteName,
+    transcript ? `Spoken Video/Reel Transcript:\n${transcript.slice(0, 6000)}` : ''
   ].filter(Boolean).join("\n\n");
 
   // If Gemini is available, use it for intelligent classification
@@ -105,7 +107,11 @@ Task 3: Generate a short, 1-2 sentence description summarizing what this resourc
   }
 
   // Fallback to keyword heuristics if Gemini is unavailable or fails
-  return fallbackClassification(contentToAnalyze, url);
+  const fallback = fallbackClassification(contentToAnalyze, url);
+  if (!fallback.aiDescription && transcript) {
+    fallback.aiDescription = transcript.replace(/\s+/g, " ").trim().slice(0, 280);
+  }
+  return fallback;
 };
 
 const fallbackClassification = (content: string, url?: string): ClassificationResult => {
