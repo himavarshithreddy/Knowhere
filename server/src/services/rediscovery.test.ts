@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { getTieredRecommendations } from "./rediscovery.js";
 import { Resource, InteractionEvent, SearchEvent } from "../models/index.js";
+import * as searchModule from "./search.js";
 
 vi.mock("../models/index.js", () => ({
   Resource: {
@@ -19,6 +20,14 @@ vi.mock("../models/EventLog.js", () => ({
     find: vi.fn().mockReturnValue({ sort: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }) }),
   },
 }));
+
+vi.mock("./search.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./search.js")>();
+  return {
+    ...actual,
+    semanticSearch: vi.fn().mockResolvedValue([]),
+  };
+});
 
 describe("Rediscovery Service", () => {
   const userId = "user1";
@@ -138,5 +147,48 @@ describe("Rediscovery Service", () => {
 
     const results = await getTieredRecommendations(userId);
     expect(results.some((r) => String(r.resource._id) === "d1" && r.reason.includes("never opened"))).toBe(true);
+  });
+
+  it("uses Semantic Search Intelligence to surface conceptually related saves without keyword overlap", async () => {
+    const k8sDoc: any = {
+      _id: "k1",
+      title: "Kubernetes Pods & Services Explained",
+      intentType: "knowledge",
+      tags: ["kubernetes"],
+      type: "link",
+      createdAt: new Date(now - 40 * dayMs),
+    };
+    const weakDoc: any = {
+      _id: "w1",
+      title: "Pasta Recipe",
+      intentType: "knowledge",
+      tags: ["cooking"],
+      type: "note",
+      createdAt: new Date(now - 40 * dayMs),
+    };
+
+    vi.mocked(Resource.find).mockReturnValue({ lean: vi.fn().mockResolvedValue([k8sDoc, weakDoc]) } as any);
+    vi.mocked(InteractionEvent.find).mockReturnValue({ lean: vi.fn().mockResolvedValue([]) } as any);
+    vi.mocked(SearchEvent.find).mockReturnValue({
+      sort: vi.fn().mockReturnValue({
+        limit: vi.fn().mockReturnValue({
+          lean: vi.fn().mockResolvedValue([
+            { query: "container orchestration", createdAt: new Date(now - 1 * dayMs) },
+          ]),
+        }),
+      }),
+    } as any);
+
+    vi.mocked(searchModule.semanticSearch).mockResolvedValue([
+      { resource: k8sDoc, score: 0.78, semanticScore: 0.78, matchType: "semantic" },
+      { resource: weakDoc, score: 0.35, semanticScore: 0.35, matchType: "semantic" },
+    ]);
+
+    const results = await getTieredRecommendations(userId);
+    const k8sPick = results.find((r) => String(r.resource._id) === "k1");
+    expect(k8sPick).toBeDefined();
+    expect(k8sPick?.tier).toBe(1);
+    expect(k8sPick?.reason).toContain('Conceptually related to your recent search: "container orchestration"');
+    expect(results.some((r) => String(r.resource._id) === "w1")).toBe(false);
   });
 });

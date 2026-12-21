@@ -1,7 +1,7 @@
 import { Resource, InteractionEvent, SearchEvent, type ResourceDoc } from "../models/index.js";
 import { NotificationLedger } from "../models/EventLog.js";
 import { config } from "../config.js";
-import { extractSearchTerms } from "./search.js";
+import { extractSearchTerms, semanticSearch } from "./search.js";
 
 export interface RediscoverySuggestion {
   resource: ResourceDoc;
@@ -102,6 +102,40 @@ export const getTieredRecommendations = async (userId: string): Promise<Rediscov
         reason: `Matches "${term}" from your recent searches (${count}× this week).`,
         tier: 1
       });
+    }
+  }
+
+  // TIER 1C: Semantic Search Intelligence (conceptually related saves for top recent queries)
+  const uniqueRecentQueries = Array.from(
+    new Set(
+      recentSearches
+        .map((s) => s.query.trim())
+        .filter((q) => q.length >= 3)
+    )
+  ).slice(0, 3);
+
+  if (uniqueRecentQueries.length > 0) {
+    const semanticBatches = await Promise.all(
+      uniqueRecentQueries.map((q) =>
+        semanticSearch(userId, q, { limit: 4, excludeLocked: true })
+          .then((hits) => ({ query: q, hits }))
+          .catch(() => ({ query: q, hits: [] as any[] }))
+      )
+    );
+
+    const MIN_REDISCOVERY_SEMANTIC_SCORE = 0.62;
+    for (const { query, hits } of semanticBatches) {
+      for (const hit of hits) {
+        const sim = hit.semanticScore ?? hit.score;
+        if (sim < MIN_REDISCOVERY_SEMANTIC_SCORE) continue;
+        const rid = String(hit.resource._id);
+        if (suggestions.some((x) => String(x.resource._id) === rid)) continue;
+        suggestions.push({
+          resource: hit.resource,
+          reason: `Conceptually related to your recent search: "${query}".`,
+          tier: 1,
+        });
+      }
     }
   }
 
