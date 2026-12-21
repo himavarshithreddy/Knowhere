@@ -91,9 +91,11 @@ function buildYtDlpBaseArgs(url: string): string[] {
     "--user-agent", REALISTIC_UA,
   ];
   if (isYouTubeUrl(url)) {
-    args.push("--extractor-args", "youtube:player_client=android,ios,web");
+    args.push("--js-runtimes", "node", "--remote-components", "ejs:github");
     if (config.ytCookiesPath && fs.existsSync(config.ytCookiesPath)) {
       args.push("--cookies", config.ytCookiesPath);
+    } else {
+      args.push("--extractor-args", "youtube:player_client=android,ios,web");
     }
   }
   if (isInstagramReelUrl(url) && config.igCookiesPath && fs.existsSync(config.igCookiesPath)) {
