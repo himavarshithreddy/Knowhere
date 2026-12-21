@@ -20,13 +20,15 @@ export interface SearchOptions {
 }
 
 const DEFAULT_MIN_SEMANTIC_SCORE = 0.45;
-const DEFAULT_MIN_KEYWORD_SCORE = 0.35;
+const DEFAULT_MIN_KEYWORD_SCORE = 0.25;
 
 const STOPWORDS = new Set([
-  "a", "an", "and", "are", "as", "at", "be", "by", "can", "could", "did", "do",
-  "does", "for", "from", "how", "i", "in", "into", "is", "it", "me", "my", "of",
-  "on", "or", "should", "that", "the", "this", "to", "was", "we", "were", "what",
-  "when", "where", "which", "who", "why", "with", "would", "you", "your", "about"
+  "a", "an", "and", "are", "as", "at", "be", "best", "by", "can", "could", "did", "do",
+  "does", "find", "for", "from", "give", "good", "help", "how", "i", "in", "into", "is",
+  "it", "knowhere", "looking", "me", "my", "need", "of", "on", "or", "resource", "resources",
+  "saved", "search", "should", "show", "some", "stuff", "that", "the", "things", "this",
+  "to", "want", "was", "we", "were", "what", "when", "where", "which", "who", "why",
+  "with", "would", "you", "your", "about"
 ]);
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -67,11 +69,12 @@ export const semanticSearch = async (userId: string, query: string, options: Sea
   const queryVector = await generateEmbedding(query);
   if (!queryVector) return [];
 
-  const filter: any = { userId };
-  if (options.excludeTrashed !== false) filter.deletedAt = null;
-  if (options.excludeArchived !== false) filter.archived = false;
-  if (options.excludeLocked !== false) filter.locked = { $ne: true };
-  if (options.type) filter.type = options.type;
+  const limit = options.limit || 20;
+  const postFilter: any = { userId };
+  if (options.excludeTrashed !== false) postFilter.deletedAt = null;
+  if (options.excludeArchived !== false) postFilter.archived = false;
+  if (options.excludeLocked !== false) postFilter.locked = { $ne: true };
+  if (options.type) postFilter.type = options.type;
 
   try {
     const results = await Resource.aggregate([
@@ -81,8 +84,8 @@ export const semanticSearch = async (userId: string, query: string, options: Sea
           path: "embedding",
           queryVector,
           numCandidates: 100,
-          limit: options.limit || 20,
-          filter,
+          limit: Math.min(limit * 2, 50),
+          filter: { userId },
         }
       },
       {
@@ -93,8 +96,8 @@ export const semanticSearch = async (userId: string, query: string, options: Sea
       }
     ]);
     
-    // Hydrate to full ResourceDoc
-    const docs = await Resource.find({ _id: { $in: results.map(r => r._id) } });
+    // Hydrate to full ResourceDoc with post-filtering so Atlas index doesn't require every boolean field
+    const docs = await Resource.find({ ...postFilter, _id: { $in: results.map(r => r._id) } });
     
     const filtered = results.map(r => {
       const doc = docs.find(d => d._id.equals(r._id));
@@ -107,7 +110,7 @@ export const semanticSearch = async (userId: string, query: string, options: Sea
       };
     }).filter(r => r !== null);
     
-    return filtered as any as SearchResult[];
+    return (filtered as any as SearchResult[]).slice(0, limit);
   } catch (error) {
     console.warn("Atlas Vector Search failed (perhaps index not created?), falling back to empty semantic results.", error);
     return [];
