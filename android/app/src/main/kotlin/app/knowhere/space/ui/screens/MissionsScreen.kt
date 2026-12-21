@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import app.knowhere.space.KnowhereApp
 import app.knowhere.space.data.remote.ResourceDto
 import app.knowhere.space.data.repository.WorkspaceDataState
+import app.knowhere.space.ui.components.KnowhereFilterPill
 import app.knowhere.space.ui.components.resourceDisplayTitle
 import app.knowhere.space.ui.theme.LocalKnowhereColors
 import kotlinx.coroutines.launch
@@ -102,10 +103,11 @@ fun MissionsScreen(
                     MissionTab.DORMANT -> dormant.size
                     MissionTab.ALL -> missions.size
                 }
-                FilterChip(
+                KnowhereFilterPill(
+                    label = item.label,
+                    count = count,
                     selected = tab == item,
-                    onClick = { tab = item },
-                    label = { Text("${item.label} ($count)") }
+                    onClick = { tab = item }
                 )
             }
         }

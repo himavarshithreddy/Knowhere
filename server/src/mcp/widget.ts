@@ -7,8 +7,12 @@ import fs from "node:fs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const registerWidget = (targetServer = mcpServer) => {
-  const widgetPath = path.resolve(__dirname, "../../../mcp-widget/dist/widget.html");
-  
+  const candidates = [
+    path.resolve(__dirname, "../../mcp-widget/dist/widget.html"),
+    path.resolve(__dirname, "../../../mcp-widget/dist/widget.html"),
+  ];
+  const widgetPath = candidates.find((p) => fs.existsSync(p)) ?? candidates[0];
+
   registerAppResource(
     targetServer,
     "Search Results Widget",
@@ -17,7 +21,9 @@ export const registerWidget = (targetServer = mcpServer) => {
       description: "Interactive UI for Knowhere search results"
     },
     async () => {
-      const content = fs.readFileSync(widgetPath, "utf-8");
+      const content = fs.existsSync(widgetPath)
+        ? fs.readFileSync(widgetPath, "utf-8")
+        : "<!DOCTYPE html><html><body><div id='app'>Knowhere Search Results</div></body></html>";
       return {
         contents: [{
           uri: "ui://knowhere/search-results.html",

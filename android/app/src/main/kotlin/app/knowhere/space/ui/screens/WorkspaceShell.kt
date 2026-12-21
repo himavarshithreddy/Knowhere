@@ -1,22 +1,20 @@
 package app.knowhere.space.ui.screens
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Book
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TrackChanges
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -26,8 +24,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,7 +46,6 @@ import kotlinx.coroutines.launch
 
 private enum class WorkspaceTab { HOME, MISSIONS, LIBRARY, FAVORITES, SETTINGS, ARCHIVE, TRASH }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkspaceShell(
     user: AuthMeResponse,
@@ -139,52 +134,35 @@ fun WorkspaceShell(
     Scaffold(
         containerColor = colors.bg,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Knowhere",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.text
+        bottomBar = {
+            Column {
+                HorizontalDivider(color = colors.line)
+                NavigationBar(
+                    containerColor = colors.surface,
+                    tonalElevation = androidx.compose.ui.unit.Dp.Hairline
+                ) {
+                    val items = listOf(
+                        Triple(WorkspaceTab.HOME, "Home", Icons.Rounded.Explore),
+                        Triple(WorkspaceTab.MISSIONS, "Missions", Icons.Rounded.TrackChanges),
+                        Triple(WorkspaceTab.LIBRARY, "Library", Icons.Rounded.Book),
+                        Triple(WorkspaceTab.FAVORITES, "Favorites", Icons.Rounded.Favorite),
+                        Triple(WorkspaceTab.SETTINGS, "Settings", Icons.Rounded.Settings)
                     )
-                },
-                actions = {
-                    IconButton(onClick = {
-                        scope.launch { KnowhereApp.instance.themePreferences.setDarkTheme(!isDark) }
-                    }) {
-                        Icon(
-                            imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                            contentDescription = "Toggle theme",
-                            tint = colors.accent
+                    items.forEach { (tab, label, icon) ->
+                        NavigationBarItem(
+                            selected = activeTab == tab,
+                            onClick = { activeTab = tab },
+                            icon = { Icon(icon, contentDescription = label) },
+                            label = { Text(label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = colors.accent,
+                                selectedTextColor = colors.accent,
+                                unselectedIconColor = colors.muted,
+                                unselectedTextColor = colors.muted,
+                                indicatorColor = colors.accent.copy(alpha = 0.14f)
+                            )
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.bg)
-            )
-        },
-        bottomBar = {
-            NavigationBar(containerColor = colors.surface) {
-                val items = listOf(
-                    Triple(WorkspaceTab.HOME, "Home", Icons.Rounded.Explore),
-                    Triple(WorkspaceTab.MISSIONS, "Missions", Icons.Rounded.TrackChanges),
-                    Triple(WorkspaceTab.LIBRARY, "Library", Icons.Rounded.Book),
-                    Triple(WorkspaceTab.FAVORITES, "Favorites", Icons.Rounded.Favorite),
-                    Triple(WorkspaceTab.SETTINGS, "Settings", Icons.Rounded.Settings)
-                )
-                items.forEach { (tab, label, icon) ->
-                    NavigationBarItem(
-                        selected = activeTab == tab,
-                        onClick = { activeTab = tab },
-                        icon = { Icon(icon, contentDescription = label) },
-                        label = { Text(label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = colors.accent,
-                            selectedTextColor = colors.accent,
-                            unselectedIconColor = colors.muted,
-                            unselectedTextColor = colors.muted,
-                            indicatorColor = colors.surface2
-                        )
-                    )
                 }
             }
         },
@@ -206,6 +184,7 @@ fun WorkspaceShell(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .padding(innerPadding)
         ) {
             when (activeTab) {

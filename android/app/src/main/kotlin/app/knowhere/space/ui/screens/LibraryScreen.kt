@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -43,6 +44,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,6 +62,9 @@ import app.knowhere.space.KnowhereApp
 import app.knowhere.space.data.remote.CategoryDto
 import app.knowhere.space.data.remote.ResourceDto
 import app.knowhere.space.data.repository.WorkspaceDataState
+import app.knowhere.space.ui.components.KnowhereFilterPill
+import app.knowhere.space.ui.components.KnowhereSearchBar
+import app.knowhere.space.ui.components.KnowhereSegmentedBar
 import app.knowhere.space.ui.components.ResourceCard
 import app.knowhere.space.ui.components.resourceDisplayTitle
 import app.knowhere.space.ui.theme.LocalKnowhereColors
@@ -253,75 +258,73 @@ fun LibraryScreen(
                         Text(" Empty", color = colors.danger)
                     }
                 }
-                IconButton(onClick = {
-                    val next = when (viewMode) {
-                        "grid" -> "list"
-                        "list" -> if (showingCategories) "grid" else "detail"
-                        else -> "grid"
+                Surface(
+                    color = colors.surface,
+                    border = BorderStroke(1.dp, colors.line),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    IconButton(onClick = {
+                        val next = when (viewMode) {
+                            "grid" -> "list"
+                            "list" -> if (showingCategories) "grid" else "detail"
+                            else -> "grid"
+                        }
+                        scope.launch { dataRepo.updatePreferences(view = next) }
+                    }) {
+                        val icon = when (viewMode) {
+                            "list" -> Icons.AutoMirrored.Rounded.ViewList
+                            "detail" -> Icons.Rounded.ViewAgenda
+                            else -> Icons.Rounded.GridView
+                        }
+                        Icon(icon, contentDescription = "Switch view", tint = colors.accent)
                     }
-                    scope.launch { dataRepo.updatePreferences(view = next) }
-                }) {
-                    val icon = when (viewMode) {
-                        "list" -> Icons.AutoMirrored.Rounded.ViewList
-                        "detail" -> Icons.Rounded.ViewAgenda
-                        else -> Icons.Rounded.GridView
-                    }
-                    Icon(icon, contentDescription = "Switch view", tint = colors.text)
                 }
             }
         }
 
-        // Search
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text("Scan for signals...") },
-            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.muted) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
+        // Modern Search Toolbar
+        KnowhereSearchBar(
+            query = query,
+            onQueryChange = { query = it }
         )
 
-        // Browse toggle & filters
+        // Modern Segmented Switch & Filters
         if (mode == LibraryMode.LIBRARY) {
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                SegmentedButton(
-                    selected = browseMode == "categories" && selectedCategoryId == null,
-                    onClick = { browseMode = "categories"; selectedCategoryId = null },
-                    shape = SegmentedButtonDefaults.itemShape(0, 2)
-                ) { Text("Clusters") }
-                SegmentedButton(
-                    selected = browseMode == "resources" || selectedCategoryId != null,
-                    onClick = { browseMode = "resources"; selectedCategoryId = null },
-                    shape = SegmentedButtonDefaults.itemShape(1, 2)
-                ) { Text("All discoveries") }
-            }
+            KnowhereSegmentedBar(
+                options = listOf("Clusters", "All discoveries"),
+                selectedIndex = if (browseMode == "categories" && selectedCategoryId == null) 0 else 1,
+                onSelect = { idx ->
+                    browseMode = if (idx == 0) "categories" else "resources"
+                    selectedCategoryId = null
+                }
+            )
         }
 
         if (!showingCategories) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 if (selectedTag != null) {
-                    FilterChip(
+                    KnowhereFilterPill(
+                        label = "#$selectedTag ×",
                         selected = true,
-                        onClick = { selectedTag = null },
-                        label = { Text("#$selectedTag ×") }
+                        onClick = { selectedTag = null }
                     )
                 }
                 listOf("all" to "All intents", "knowledge" to "Knowledge", "mission" to "Mission").forEach { (key, label) ->
-                    FilterChip(
+                    KnowhereFilterPill(
+                        label = label,
                         selected = intentFilter == key,
-                        onClick = { intentFilter = key },
-                        label = { Text(label) }
+                        onClick = { intentFilter = key }
                     )
                 }
                 listOf("newest" to "Newest", "oldest" to "Oldest", "az" to "A-Z").forEach { (key, label) ->
-                    FilterChip(
+                    KnowhereFilterPill(
+                        label = label,
                         selected = sortOrder == key,
-                        onClick = { sortOrder = key },
-                        label = { Text(label) }
+                        onClick = { sortOrder = key }
                     )
                 }
             }
