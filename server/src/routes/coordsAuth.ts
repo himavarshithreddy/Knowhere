@@ -126,10 +126,13 @@ coordsAuthRouter.post("/recover/complete", rateLimit("coords-recover-complete", 
     user.accessCodeHash = await hashCoords(coords);
     user.displayName = coords;
     if (!user.firebaseUid) user.firebaseUid = decoded.uid;
+    if (req.body.revokePasskeys === true) {
+      user.passkeys = [] as any;
+    }
     await user.save();
 
     setAuthCookie(res, user.uid);
-    res.json({ ok: true, coords });
+    res.json({ ok: true, coords, passkeysRevoked: req.body.revokePasskeys === true });
   } catch {
     res.status(401).json({ error: "Invalid or expired recovery link. Request a new one." });
   }

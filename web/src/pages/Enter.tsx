@@ -366,9 +366,24 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
           </p>
         )}
         {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
+          <div className="form-error" role="alert">
+            <span>{error}</span>
+            {mode === "coords" && error.toLowerCase().includes("passkey") && (
+              <div style={{ marginTop: "6px" }}>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => {
+                    setMode("recover");
+                    setError("");
+                    setMessage("");
+                  }}
+                >
+                  Lost your passkey? Recover via email →
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </div>
 

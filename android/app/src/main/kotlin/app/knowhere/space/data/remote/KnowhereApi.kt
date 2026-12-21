@@ -22,6 +22,12 @@ interface KnowhereApi {
     @POST("api/auth/session")
     suspend fun createSession(@Body body: SessionRequest): OkResponse
 
+    @POST("api/auth/link-google")
+    suspend fun linkGoogle(@Body body: SessionRequest): LinkGoogleResponse
+
+    @DELETE("api/auth/link-google")
+    suspend fun unlinkGoogle(): OkResponse
+
     @POST("api/auth/logout")
     suspend fun logout(): OkResponse
 

@@ -304,6 +304,57 @@ fun SettingsScreen(
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(" Add passkey on this device")
                     }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Google Account", style = MaterialTheme.typography.bodyMedium, color = colors.text)
+                            Text(
+                                text = user.linkedGoogleEmail?.let { "Connected: $it" }
+                                    ?: "Link Google so Continue with Google opens this Coords space.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.muted
+                            )
+                        }
+                        if (!user.linkedGoogleEmail.isNullOrBlank()) {
+                            TextButton(
+                                onClick = {
+                                    if (!securityBusy) {
+                                        securityBusy = true
+                                        scope.launch {
+                                            authRepo.unlinkGoogleAccount()
+                                                .onSuccess { onShowMessage("Google account disconnected.") }
+                                                .onFailure { onShowMessage(it.message ?: "Failed to disconnect Google.") }
+                                            securityBusy = false
+                                        }
+                                    }
+                                },
+                                enabled = !securityBusy
+                            ) {
+                                Text("Disconnect", color = colors.danger)
+                            }
+                        } else {
+                            OutlinedButton(
+                                onClick = {
+                                    val activity = context as? android.app.Activity
+                                    if (activity != null && !securityBusy) {
+                                        securityBusy = true
+                                        scope.launch {
+                                            authRepo.linkGoogleAccount(activity)
+                                                .onSuccess { onShowMessage("Google account connected.") }
+                                                .onFailure { onShowMessage(it.message ?: "Could not connect Google.") }
+                                            securityBusy = false
+                                        }
+                                    }
+                                },
+                                enabled = !securityBusy
+                            ) {
+                                Text("Connect")
+                            }
+                        }
+                    }
                 }
             }
         }

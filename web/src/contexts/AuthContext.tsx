@@ -21,7 +21,9 @@ type AuthState = {
   refreshUser: () => Promise<unknown>;
   requestCoordsRecovery: (email: string) => Promise<string>;
   verifyRecoveryLink: (link: string, email?: string) => Promise<string>;
-  completeCoordsRecovery: (coords: string) => Promise<void>;
+  completeCoordsRecovery: (coords: string, revokePasskeys?: boolean) => Promise<void>;
+  linkGoogleAccount: () => Promise<void>;
+  unlinkGoogleAccount: () => Promise<void>;
   logOut: () => Promise<void>;
 };
 
@@ -32,7 +34,8 @@ const toAuthUser = (session: Awaited<ReturnType<typeof api.getMe>>): AuthUser =>
   displayName: session.displayName,
   email: session.email,
   photoURL: session.photoURL,
-  authProvider: session.authProvider
+  authProvider: session.authProvider,
+  linkedGoogleEmail: session.linkedGoogleEmail ?? null,
 });
 
 function generatedPassword() {
@@ -148,16 +151,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result.user.email ?? email;
   };
 
-  const completeCoordsRecovery = async (coords: string) => {
+  const completeCoordsRecovery = async (coords: string, revokePasskeys?: boolean) => {
     if (!auth.currentUser) throw new Error("Recovery verification is required.");
     try {
       const idToken = await auth.currentUser.getIdToken();
-      await api.coordsRecoverComplete(coords, idToken);
+      await api.coordsRecoverComplete(coords, idToken, revokePasskeys);
       await signOut(auth);
       await refreshUser();
     } finally {
       firebaseSessionPaused.current = false;
     }
+  };
+
+  const linkGoogleAccount = async () => {
+    firebaseSessionPaused.current = true;
+    try {
+      await setPersistence(auth, browserLocalPersistence);
+      const cred = await signInWithPopup(auth, new GoogleAuthProvider());
+      const idToken = await cred.user.getIdToken();
+      await api.linkGoogle(idToken);
+      await signOut(auth);
+      await refreshUser();
+    } finally {
+      firebaseSessionPaused.current = false;
+    }
+  };
+
+  const unlinkGoogleAccount = async () => {
+    await api.unlinkGoogle();
+    await refreshUser();
   };
 
   const logOut = async () => {
@@ -167,7 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return <AuthContext.Provider value={{
-    user, loading, signInWithGoogle, enterWithCoords, signInWithPasskey, registerCoordsWithPasskey, refreshUser, requestCoordsRecovery, verifyRecoveryLink, completeCoordsRecovery, logOut
+    user, loading, signInWithGoogle, enterWithCoords, signInWithPasskey, registerCoordsWithPasskey, refreshUser, requestCoordsRecovery, verifyRecoveryLink, completeCoordsRecovery, linkGoogleAccount, unlinkGoogleAccount, logOut
   }}>{children}</AuthContext.Provider>;
 }
 

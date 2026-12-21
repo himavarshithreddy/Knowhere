@@ -23,6 +23,7 @@ const userSchema = new Schema({
   displayName: { type: String, required: true },
   email: { type: String, default: "", index: true },
   firebaseUid: { type: String, sparse: true, index: true },
+  linkedGoogleEmail: { type: String, default: null },
   photoURL: { type: String, default: null },
   onboardingComplete: { type: Boolean, default: false },
   vaultPin: { type: String, sparse: true },

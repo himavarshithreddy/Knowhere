@@ -29,6 +29,7 @@ export function Recover() {
   const [error, setError] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(true);
+  const [revokePasskeys, setRevokePasskeys] = useState(true);
   const busy = useRef(false);
   const lastCoordsAttempt = useRef("");
   const link = window.location.href;
@@ -97,7 +98,7 @@ export function Recover() {
     setStatus("loading");
     setError("");
     try {
-      await completeCoordsRecovery(nextCoords);
+      await completeCoordsRecovery(nextCoords, revokePasskeys);
       navigate("/library", { replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update your Coords.");
@@ -240,6 +241,14 @@ export function Recover() {
                   ))}
                 </div>
               </div>
+              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", color: "var(--muted)", marginTop: "6px", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={revokePasskeys}
+                  onChange={(e) => setRevokePasskeys(e.target.checked)}
+                />
+                Revoke old passkeys from lost devices
+              </label>
 
               <p className="enter-hint">Complete your new Coords and the airlock opens.</p>
 

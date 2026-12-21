@@ -41,6 +41,7 @@ fun RecoverScreen(
     var status by remember { mutableStateOf(if (recoveryLink != null) "checking" else "invalid") }
     var emailHint by remember { mutableStateOf(authRepo.storedRecoveryEmail().orEmpty()) }
     var newCoords by remember { mutableStateOf("") }
+    var revokePasskeys by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -112,11 +113,25 @@ fun RecoverScreen(
                         textStyle = MaterialTheme.typography.headlineMedium.copy(fontFamily = KnowhereMonoFont),
                         modifier = Modifier.fillMaxWidth()
                     )
+                    androidx.compose.foundation.layout.Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        androidx.compose.material3.Checkbox(
+                            checked = revokePasskeys,
+                            onCheckedChange = { revokePasskeys = it }
+                        )
+                        Text(
+                            text = "Revoke old passkeys from lost devices",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.muted
+                        )
+                    }
                     Button(
                         onClick = {
                             busy = true
                             scope.launch {
-                                authRepo.completeCoordsRecovery(newCoords)
+                                authRepo.completeCoordsRecovery(newCoords, revokePasskeys)
                                     .onSuccess { onConsumeRecoveryLink() }
                                     .onFailure { error = it.message }
                                 busy = false

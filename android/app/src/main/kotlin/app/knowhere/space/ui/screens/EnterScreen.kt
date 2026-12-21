@@ -508,11 +508,24 @@ fun EnterScreen(
 
                     AnimatedVisibility(visible = errorMessage != null) {
                         errorMessage?.let {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.danger
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = it,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.danger
+                                )
+                                if (mode == EnterMode.COORDS && it.contains("passkey", ignoreCase = true)) {
+                                    TextButton(
+                                        onClick = {
+                                            mode = EnterMode.RECOVER
+                                            errorMessage = null
+                                            statusMessage = null
+                                        }
+                                    ) {
+                                        Text("Lost your passkey? Recover via email", color = colors.accent)
+                                    }
+                                }
+                            }
                         }
                     }
 

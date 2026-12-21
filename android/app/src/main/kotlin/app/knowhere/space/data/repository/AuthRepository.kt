@@ -362,18 +362,75 @@ class AuthRepository(
         }.recoverCatching { throw parseApiError(it) }
     }
 
-    suspend fun completeCoordsRecovery(coords: String): Result<Unit> {
+    suspend fun completeCoordsRecovery(coords: String, revokePasskeys: Boolean = true): Result<Unit> {
         return runCatching {
             val currentUser = firebaseAuth.currentUser
                 ?: throw IllegalStateException("Recovery session expired.")
             val idToken = awaitTask(currentUser.getIdToken(false)).token
                 ?: throw IllegalStateException("Could not verify recovery session.")
-            api.recoverComplete(CoordsRecoverCompleteRequest(idToken = idToken, coords = coords))
+            api.recoverComplete(
+                CoordsRecoverCompleteRequest(
+                    idToken = idToken,
+                    coords = coords,
+                    revokePasskeys = revokePasskeys
+                )
+            )
             firebaseAuth.signOut()
             val me = api.getMe()
-            authPrefs.edit().putBoolean("device_passkey_${me.uid}", true).apply()
+            if (revokePasskeys) {
+                authPrefs.edit()
+                    .remove("device_passkey_${me.uid}")
+                    .remove("device_passkey_dismissed_${me.uid}")
+                    .apply()
+            }
             _authState.value = AuthState.Authenticated(me)
             Unit
+        }.recoverCatching { throw parseApiError(it) }
+    }
+
+    suspend fun linkGoogleAccount(activity: Activity): Result<AuthMeResponse> {
+        return runCatching {
+            val credentialManager = CredentialManager.create(activity)
+            val googleIdOption = GetGoogleIdOption.Builder()
+                .setFilterByAuthorizedAccounts(false)
+                .setServerClientId(WEB_CLIENT_ID)
+                .setAutoSelectEnabled(false)
+                .build()
+            val request = GetCredentialRequest.Builder()
+                .addCredentialOption(googleIdOption)
+                .build()
+
+            val result = credentialManager.getCredential(activity, request)
+            val credential = result.credential
+            if (credential !is CustomCredential ||
+                credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+            ) {
+                throw IllegalStateException("Unexpected Google credential type.")
+            }
+            val googleIdToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+            val firebaseCred = GoogleAuthProvider.getCredential(googleIdToken, null)
+            val authResult = awaitTask(firebaseAuth.signInWithCredential(firebaseCred))
+            val firebaseUser = authResult.user ?: throw IllegalStateException("Firebase sign-in failed.")
+            val idToken = awaitTask(firebaseUser.getIdToken(false)).token
+                ?: throw IllegalStateException("Could not obtain Firebase ID token.")
+
+            api.linkGoogle(SessionRequest(idToken))
+            firebaseAuth.signOut()
+            val me = api.getMe()
+            _authState.value = AuthState.Authenticated(me)
+            me
+        }.recoverCatching {
+            firebaseAuth.signOut()
+            throw parseApiError(it)
+        }
+    }
+
+    suspend fun unlinkGoogleAccount(): Result<AuthMeResponse> {
+        return runCatching {
+            api.unlinkGoogle()
+            val me = api.getMe()
+            _authState.value = AuthState.Authenticated(me)
+            me
         }.recoverCatching { throw parseApiError(it) }
     }
 

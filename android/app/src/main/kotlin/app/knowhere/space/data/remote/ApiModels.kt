@@ -48,7 +48,15 @@ data class CoordsRecoverPrepareRequest(
 @Serializable
 data class CoordsRecoverCompleteRequest(
     val idToken: String,
-    val coords: String
+    val coords: String,
+    val revokePasskeys: Boolean? = null
+)
+
+@Serializable
+data class LinkGoogleResponse(
+    val ok: Boolean = false,
+    val linkedGoogleEmail: String? = null,
+    val email: String = ""
 )
 
 @Serializable
@@ -153,6 +161,7 @@ data class AuthMeResponse(
     val email: String,
     val photoURL: String? = null,
     val authProvider: String = "google",
+    val linkedGoogleEmail: String? = null,
     val profile: UserProfileDto? = null
 )
 

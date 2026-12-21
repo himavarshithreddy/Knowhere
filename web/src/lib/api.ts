@@ -8,6 +8,7 @@ export type AuthUser = {
   email: string | null;
   photoURL: string | null;
   authProvider: AuthProvider;
+  linkedGoogleEmail?: string | null;
 };
 
 type ResourceInput = {
@@ -83,13 +84,19 @@ export const api = {
     }),
   coordsRecoverPrepare: (email: string) =>
     request<{ ok: boolean; message: string }>("/api/auth/coords/recover/prepare", { method: "POST", body: JSON.stringify({ email }) }),
-  coordsRecoverComplete: (coords: string, idToken: string) =>
-    request<{ ok: boolean; coords: string }>("/api/auth/coords/recover/complete", {
-      method: "POST", body: JSON.stringify({ coords, idToken })
+  coordsRecoverComplete: (coords: string, idToken: string, revokePasskeys?: boolean) =>
+    request<{ ok: boolean; coords: string; passkeysRevoked?: boolean }>("/api/auth/coords/recover/complete", {
+      method: "POST", body: JSON.stringify({ coords, idToken, ...(revokePasskeys !== undefined ? { revokePasskeys } : {}) })
     }),
+  linkGoogle: (idToken: string) =>
+    request<{ ok: boolean; linkedGoogleEmail: string | null; email: string }>("/api/auth/link-google", {
+      method: "POST", body: JSON.stringify({ idToken })
+    }),
+  unlinkGoogle: () =>
+    request<{ ok: boolean }>("/api/auth/link-google", { method: "DELETE" }),
   coordsSuggestions: (count = 4) =>
     request<{ suggestions: string[] }>(`/api/auth/coords/suggestions?count=${count}`),
-  getMe: () => request<{ uid: string; displayName: string; email: string; photoURL: string | null; authProvider: AuthProvider; profile: UserProfile }>("/api/auth/me"),
+  getMe: () => request<{ uid: string; displayName: string; email: string; photoURL: string | null; authProvider: AuthProvider; linkedGoogleEmail?: string | null; profile: UserProfile }>("/api/auth/me"),
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
 
   getProfile: () => request<UserProfile>("/api/me"),

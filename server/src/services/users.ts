@@ -17,8 +17,26 @@ export async function createDefaultCategories(userId: string) {
 
 export async function bootstrapGoogleUser(token: DecodedIdToken) {
   const uid = token.uid;
-  const existing = await User.findOne({ uid });
+  const existing = await User.findOne({
+    $or: [
+      { uid },
+      { firebaseUid: uid, authProvider: { $in: coordsProviders } },
+    ],
+  });
   if (existing) {
+    if (coordsProviders.includes(existing.authProvider as any)) {
+      // Linked Coords account: preserve Coords identity & displayName
+      existing.linkedGoogleEmail = token.email ?? existing.linkedGoogleEmail;
+      if (!existing.email && token.email) {
+        existing.email = token.email.trim().toLowerCase();
+      }
+      if (!existing.photoURL && token.picture) {
+        existing.photoURL = token.picture;
+      }
+      await existing.save();
+      return existing;
+    }
+
     existing.displayName = token.name ?? existing.displayName;
     existing.email = token.email ?? existing.email;
     existing.photoURL = token.picture ?? existing.photoURL;

@@ -14,7 +14,7 @@ import { usePageSeo } from "../hooks/usePageSeo";
 import { SEO } from "../lib/seo";
 
 export function Settings() {
-  const { user, refreshUser } = useAuth();
+  const { user, refreshUser, linkGoogleAccount, unlinkGoogleAccount } = useAuth();
   const isCoordsAccount = user?.authProvider === "coords" || user?.authProvider === "code";
   const { theme } = useTheme();
   const { profile, categories, resources, addCategory, renameCategory, reorderCategories, removeCategory, refresh } = useData();
@@ -271,6 +271,57 @@ export function Settings() {
           >
             <Plus /> Add passkey on this device
           </button>
+          <div className="account-row" style={{ justifyContent: "space-between", marginTop: "6px" }}>
+            <div>
+              <strong>Google Account</strong>
+              <span>
+                {user?.linkedGoogleEmail
+                  ? `Connected: ${user.linkedGoogleEmail}`
+                  : "Link Google so Continue with Google opens this same Coords space."}
+              </span>
+            </div>
+            {user?.linkedGoogleEmail ? (
+              <button
+                type="button"
+                className="button secondary"
+                disabled={securityBusy}
+                onClick={async () => {
+                  setSecurityBusy(true);
+                  setMessage("");
+                  try {
+                    await unlinkGoogleAccount();
+                    setMessage("Google account disconnected.");
+                  } catch (err) {
+                    setMessage(err instanceof Error ? err.message : "Could not disconnect Google.");
+                  } finally {
+                    setSecurityBusy(false);
+                  }
+                }}
+              >
+                Disconnect
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="button secondary"
+                disabled={securityBusy}
+                onClick={async () => {
+                  setSecurityBusy(true);
+                  setMessage("");
+                  try {
+                    await linkGoogleAccount();
+                    setMessage("Google account connected to this Coords space.");
+                  } catch (err) {
+                    setMessage(err instanceof Error ? err.message : "Could not connect Google.");
+                  } finally {
+                    setSecurityBusy(false);
+                  }
+                }}
+              >
+                Connect Google
+              </button>
+            )}
+          </div>
         </div>
       </section>
     )}
