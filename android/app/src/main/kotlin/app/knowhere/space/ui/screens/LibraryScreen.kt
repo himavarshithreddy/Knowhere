@@ -1,8 +1,8 @@
 package app.knowhere.space.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,33 +20,32 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.ViewAgenda
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,7 +73,7 @@ import java.time.Instant
 
 enum class LibraryMode { LIBRARY, FAVORITES, ARCHIVE, TRASH }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     mode: LibraryMode,
@@ -94,14 +93,15 @@ fun LibraryScreen(
     var browseMode by remember(mode) { mutableStateOf("categories") }
     var selectedCategoryId by remember(mode) { mutableStateOf<String?>(null) }
     var intentFilter by remember { mutableStateOf("all") }
-    var selectedTag by remember { mutableStateOf<String?>(null) }
+    var selectedTags by remember { mutableStateOf<Set<String>>(emptySet()) }
     var sortOrder by remember { mutableStateOf("newest") }
+    var showFiltersSheet by remember { mutableStateOf(false) }
     var showEmptyTrashConfirm by remember { mutableStateOf(false) }
     var pendingPermanentDelete by remember { mutableStateOf<ResourceDto?>(null) }
 
     LaunchedEffect(initialTagFilter) {
         if (!initialTagFilter.isNullOrBlank()) {
-            selectedTag = initialTagFilter
+            selectedTags = setOf(initialTagFilter)
             browseMode = "resources"
             onClearInitialTag()
         }
@@ -121,7 +121,16 @@ fun LibraryScreen(
         }
     }
 
-    val isSearching = query.isNotBlank() || selectedTag != null || intentFilter != "all"
+    val availableTags = remember(baseResources) {
+        baseResources.flatMap { it.tags }.map { it.trim() }.filter { it.isNotEmpty() }.distinct().sorted()
+    }
+
+    val hasActiveFilters = selectedCategoryId != null ||
+        intentFilter != "all" ||
+        selectedTags.isNotEmpty() ||
+        sortOrder != "newest"
+
+    val isSearching = query.isNotBlank() || selectedTags.isNotEmpty() || intentFilter != "all"
     val showingCategories = mode == LibraryMode.LIBRARY &&
         browseMode == "categories" &&
         selectedCategoryId == null &&
@@ -131,7 +140,7 @@ fun LibraryScreen(
         baseResources,
         selectedCategoryId,
         intentFilter,
-        selectedTag,
+        selectedTags,
         query,
         sortOrder,
         categoriesById
@@ -143,8 +152,8 @@ fun LibraryScreen(
         if (intentFilter != "all") {
             list = list.filter { it.intentType == intentFilter }
         }
-        if (selectedTag != null) {
-            list = list.filter { it.tags.contains(selectedTag) }
+        if (selectedTags.isNotEmpty()) {
+            list = list.filter { r -> r.tags.any { it in selectedTags } }
         }
         if (query.isNotBlank()) {
             val q = query.trim().lowercase()
@@ -259,24 +268,27 @@ fun LibraryScreen(
                     }
                 }
                 Surface(
-                    color = colors.surface,
-                    border = BorderStroke(1.dp, colors.line),
+                    color = if (hasActiveFilters) colors.accent.copy(alpha = 0.14f) else colors.surface,
+                    border = BorderStroke(1.dp, if (hasActiveFilters) colors.accent else colors.line),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    IconButton(onClick = {
-                        val next = when (viewMode) {
-                            "grid" -> "list"
-                            "list" -> if (showingCategories) "grid" else "detail"
-                            else -> "grid"
+                    Box {
+                        IconButton(onClick = { showFiltersSheet = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Tune,
+                                contentDescription = "Filter, sort, and layout",
+                                tint = colors.accent
+                            )
                         }
-                        scope.launch { dataRepo.updatePreferences(view = next) }
-                    }) {
-                        val icon = when (viewMode) {
-                            "list" -> Icons.AutoMirrored.Rounded.ViewList
-                            "detail" -> Icons.Rounded.ViewAgenda
-                            else -> Icons.Rounded.GridView
+                        if (hasActiveFilters) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(8.dp)
+                                    .size(7.dp)
+                                    .background(colors.accent, CircleShape)
+                            )
                         }
-                        Icon(icon, contentDescription = "Switch view", tint = colors.accent)
                     }
                 }
             }
@@ -288,7 +300,7 @@ fun LibraryScreen(
             onQueryChange = { query = it }
         )
 
-        // Modern Segmented Switch & Filters
+        // Modern Segmented Switch (Clusters / All discoveries)
         if (mode == LibraryMode.LIBRARY) {
             KnowhereSegmentedBar(
                 options = listOf("Clusters", "All discoveries"),
@@ -300,31 +312,39 @@ fun LibraryScreen(
             )
         }
 
-        if (!showingCategories) {
+        if (hasActiveFilters) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                if (selectedTag != null) {
+                selectedCategoryId?.let { catId ->
                     KnowhereFilterPill(
-                        label = "#$selectedTag ×",
+                        label = "${categoriesById[catId]?.name ?: "Cluster"} ×",
                         selected = true,
-                        onClick = { selectedTag = null }
+                        onClick = { selectedCategoryId = null }
                     )
                 }
-                listOf("all" to "All intents", "knowledge" to "Knowledge", "mission" to "Mission").forEach { (key, label) ->
+                if (intentFilter != "all") {
                     KnowhereFilterPill(
-                        label = label,
-                        selected = intentFilter == key,
-                        onClick = { intentFilter = key }
+                        label = "${intentFilter.replaceFirstChar { it.uppercase() }} ×",
+                        selected = true,
+                        onClick = { intentFilter = "all" }
                     )
                 }
-                listOf("newest" to "Newest", "oldest" to "Oldest", "az" to "A-Z").forEach { (key, label) ->
+                if (sortOrder != "newest") {
+                    val sortLabel = if (sortOrder == "oldest") "Oldest" else "A-Z"
                     KnowhereFilterPill(
-                        label = label,
-                        selected = sortOrder == key,
-                        onClick = { sortOrder = key }
+                        label = "$sortLabel ×",
+                        selected = true,
+                        onClick = { sortOrder = "newest" }
+                    )
+                }
+                selectedTags.forEach { tag ->
+                    KnowhereFilterPill(
+                        label = "#$tag ×",
+                        selected = true,
+                        onClick = { selectedTags = selectedTags - tag }
                     )
                 }
             }
@@ -342,20 +362,37 @@ fun LibraryScreen(
                     if (sortOrder == "az") dataState.categories.sortedBy { it.name.lowercase() }
                     else dataState.categories.sortedBy { it.order }
                 }
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    contentPadding = PaddingValues(bottom = 96.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    items(sortedCategories, key = { it.id }) { cat ->
-                        val count = baseResources.count { it.categoryId == cat.id }
-                        CategoryGridCard(
-                            category = cat,
-                            count = count,
-                            onClick = { selectedCategoryId = cat.id }
-                        )
+                if (viewMode == "list") {
+                    LazyColumn(
+                        contentPadding = PaddingValues(bottom = 96.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        items(sortedCategories, key = { it.id }) { cat ->
+                            val count = baseResources.count { it.categoryId == cat.id }
+                            CategoryListRow(
+                                category = cat,
+                                count = count,
+                                onClick = { selectedCategoryId = cat.id }
+                            )
+                        }
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        contentPadding = PaddingValues(bottom = 96.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        items(sortedCategories, key = { it.id }) { cat ->
+                            val count = baseResources.count { it.categoryId == cat.id }
+                            CategoryGridCard(
+                                category = cat,
+                                count = count,
+                                onClick = { selectedCategoryId = cat.id }
+                            )
+                        }
                     }
                 }
             }
@@ -440,6 +477,197 @@ fun LibraryScreen(
                     }
                 }
             }
+        }
+    }
+
+    if (showFiltersSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showFiltersSheet = false },
+            sheetState = sheetState,
+            containerColor = colors.surface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text("Filters & Layout", style = MaterialTheme.typography.headlineSmall, color = colors.text)
+
+                // Layout
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("LAYOUT", style = MaterialTheme.typography.labelSmall, color = colors.muted)
+                    val layoutOptions = if (showingCategories) {
+                        listOf("grid" to "Grid", "list" to "List")
+                    } else {
+                        listOf("grid" to "Grid", "list" to "List", "detail" to "Detail")
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        layoutOptions.forEach { (key, label) ->
+                            val isSelected = if (showingCategories && viewMode == "detail") key == "grid" else viewMode == key
+                            KnowhereFilterPill(
+                                label = label,
+                                selected = isSelected,
+                                onClick = { scope.launch { dataRepo.updatePreferences(view = key) } }
+                            )
+                        }
+                    }
+                }
+
+                // Cluster
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("CLUSTER", style = MaterialTheme.typography.labelSmall, color = colors.muted)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        KnowhereFilterPill(
+                            label = "All clusters",
+                            selected = selectedCategoryId == null,
+                            onClick = { selectedCategoryId = null }
+                        )
+                        dataState.categories.forEach { cat ->
+                            KnowhereFilterPill(
+                                label = cat.name,
+                                selected = selectedCategoryId == cat.id,
+                                onClick = {
+                                    selectedCategoryId = cat.id
+                                    if (mode == LibraryMode.LIBRARY) browseMode = "resources"
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // Intent
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("INTENT", style = MaterialTheme.typography.labelSmall, color = colors.muted)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("all" to "All intents", "knowledge" to "Knowledge", "mission" to "Mission").forEach { (key, label) ->
+                            KnowhereFilterPill(
+                                label = label,
+                                selected = intentFilter == key,
+                                onClick = { intentFilter = key }
+                            )
+                        }
+                    }
+                }
+
+                // Sort
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("SORT BY", style = MaterialTheme.typography.labelSmall, color = colors.muted)
+                    val sortOptions = if (showingCategories) {
+                        listOf("newest" to "Default order", "az" to "A-Z")
+                    } else {
+                        listOf("newest" to "Newest", "oldest" to "Oldest", "az" to "A-Z")
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        sortOptions.forEach { (key, label) ->
+                            KnowhereFilterPill(
+                                label = label,
+                                selected = sortOrder == key,
+                                onClick = { sortOrder = key }
+                            )
+                        }
+                    }
+                }
+
+                // Tags
+                if (availableTags.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("TAGS", style = MaterialTheme.typography.labelSmall, color = colors.muted)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            availableTags.forEach { tag ->
+                                val selected = tag in selectedTags
+                                KnowhereFilterPill(
+                                    label = "#$tag",
+                                    selected = selected,
+                                    onClick = {
+                                        selectedTags = if (selected) selectedTags - tag else selectedTags + tag
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            selectedCategoryId = null
+                            intentFilter = "all"
+                            selectedTags = emptySet()
+                            sortOrder = "newest"
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Reset all")
+                    }
+                    Button(
+                        onClick = { showFiltersSheet = false },
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Done")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryListRow(
+    category: CategoryDto,
+    count: Int,
+    onClick: () -> Unit
+) {
+    val colors = LocalKnowhereColors.current
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.line)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(Icons.Rounded.Folder, contentDescription = null, tint = colors.accent)
+            Text(
+                text = category.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "$count discoveries",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.muted
+            )
         }
     }
 }
