@@ -119,6 +119,30 @@ describe("Search Service", () => {
       expect(results[0].matchType).toBe("hybrid");
       expect(results[1].resource.title).toBe("doc2");
       expect(results[1].matchType).toBe("keyword");
+      expect(results[0].semanticScore).toBe(0.9);
+    });
+
+    it("should filter out low-similarity semantic-only results below threshold", async () => {
+      vi.mocked(embeddingModule.generateEmbedding).mockResolvedValue([0.1, 0.2]);
+      vi.mocked(Resource.aggregate).mockResolvedValue([
+        { _id: "docHigh", score: 0.82 },
+        { _id: "docLow", score: 0.22 }
+      ]);
+
+      const docHigh = { _id: { toString: () => "docHigh", equals: (id: string) => id === "docHigh" }, title: "Redis caching" };
+      const docLow = { _id: { toString: () => "docLow", equals: (id: string) => id === "docLow" }, title: "Unrelated cooking note" };
+
+      vi.mocked(Resource.find).mockImplementation(((filter: any) => {
+        if (filter._id && filter._id.$in) {
+          return Promise.resolve([docHigh, docLow]) as any;
+        }
+        return { limit: vi.fn().mockResolvedValue([]) } as any;
+      }) as any);
+
+      const results = await hybridSearch(mockUserId, "redis architecture");
+      expect(results).toHaveLength(1);
+      expect(results[0].resource.title).toBe("Redis caching");
+      expect(results[0].semanticScore).toBe(0.82);
     });
   });
 });

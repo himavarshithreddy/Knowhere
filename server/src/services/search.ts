@@ -5,6 +5,8 @@ export interface SearchResult {
   resource: ResourceDoc;
   score: number;
   matchType: "semantic" | "keyword" | "hybrid";
+  semanticScore?: number;
+  keywordScore?: number;
 }
 
 export interface SearchOptions {
@@ -13,9 +15,53 @@ export interface SearchOptions {
   excludeTrashed?: boolean;
   excludeArchived?: boolean;
   excludeLocked?: boolean;
+  minSemanticScore?: number;
+  minKeywordScore?: number;
 }
 
+const DEFAULT_MIN_SEMANTIC_SCORE = 0.45;
+const DEFAULT_MIN_KEYWORD_SCORE = 0.35;
+
+const STOPWORDS = new Set([
+  "a", "an", "and", "are", "as", "at", "be", "by", "can", "could", "did", "do",
+  "does", "for", "from", "how", "i", "in", "into", "is", "it", "me", "my", "of",
+  "on", "or", "should", "that", "the", "this", "to", "was", "we", "were", "what",
+  "when", "where", "which", "who", "why", "with", "would", "you", "your", "about"
+]);
+
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export const extractSearchTerms = (query: string): string[] => {
+  const rawTokens = query.trim().split(/\s+/).filter(Boolean);
+  const meaningful = rawTokens.filter((t) => !STOPWORDS.has(t.toLowerCase()));
+  return meaningful.length > 0 ? meaningful : rawTokens;
+};
+
+const computeKeywordScore = (doc: any, terms: string[]): number => {
+  if (terms.length === 0) return 0;
+  const searchable = [
+    doc.title,
+    doc.description,
+    doc.noteBody,
+    doc.aiDescription,
+    doc.metadata?.siteName,
+    Array.isArray(doc.tags) ? doc.tags.join(" ") : "",
+    doc.url
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  if (!searchable) return 1.0;
+
+  let matched = 0;
+  for (const term of terms) {
+    if (searchable.includes(term.toLowerCase())) {
+      matched++;
+    }
+  }
+  return matched / terms.length;
+};
 
 export const semanticSearch = async (userId: string, query: string, options: SearchOptions = {}): Promise<SearchResult[]> => {
   const queryVector = await generateEmbedding(query);
@@ -56,6 +102,7 @@ export const semanticSearch = async (userId: string, query: string, options: Sea
       return {
         resource: doc as any,
         score: r.score as number,
+        semanticScore: r.score as number,
         matchType: "semantic" as const
       };
     }).filter(r => r !== null);
@@ -74,7 +121,8 @@ export const keywordSearch = async (userId: string, query: string, options: Sear
   if (options.excludeLocked !== false) filter.locked = { $ne: true };
   if (options.type) filter.type = options.type;
 
-  const terms = query.split(/\s+/).filter(Boolean).map(escapeRegex);
+  const rawTerms = extractSearchTerms(query);
+  const terms = rawTerms.map(escapeRegex);
   if (terms.length > 0) {
     const regex = new RegExp(terms.join("|"), "i");
     filter.$or = [
@@ -90,15 +138,24 @@ export const keywordSearch = async (userId: string, query: string, options: Sear
 
   const docs = await Resource.find(filter).limit(options.limit || 20);
   
-  return docs.map(doc => ({
-    resource: doc as any,
-    score: 1.0,
-    matchType: "keyword" as const
-  }));
+  return docs
+    .map(doc => {
+      const kwScore = rawTerms.length > 0 ? computeKeywordScore(doc, rawTerms) : 1.0;
+      return {
+        resource: doc as any,
+        score: kwScore,
+        keywordScore: kwScore,
+        matchType: "keyword" as const
+      };
+    })
+    .sort((a, b) => b.score - a.score);
 };
 
 export const hybridSearch = async (userId: string, query: string, options: SearchOptions = {}): Promise<SearchResult[]> => {
   const limit = options.limit || 10;
+  const minSemanticScore = options.minSemanticScore ?? DEFAULT_MIN_SEMANTIC_SCORE;
+  const minKeywordScore = options.minKeywordScore ?? DEFAULT_MIN_KEYWORD_SCORE;
+  const meaningfulTermCount = extractSearchTerms(query).length;
   
   const [semanticResults, keywordResults] = await Promise.all([
     semanticSearch(userId, query, { ...options, limit: limit * 2 }),
@@ -114,6 +171,7 @@ export const hybridSearch = async (userId: string, query: string, options: Searc
     scores.set(id, {
       resource: r.resource,
       score: 1 / (K + rank + 1),
+      semanticScore: r.semanticScore ?? r.score,
       matchType: "semantic"
     });
   });
@@ -123,16 +181,30 @@ export const hybridSearch = async (userId: string, query: string, options: Searc
     const existing = scores.get(id);
     if (existing) {
       existing.score += 1 / (K + rank + 1);
+      existing.keywordScore = r.keywordScore ?? r.score;
       existing.matchType = "hybrid";
     } else {
       scores.set(id, {
         resource: r.resource,
         score: 1 / (K + rank + 1),
+        keywordScore: r.keywordScore ?? r.score,
         matchType: "keyword"
       });
     }
   });
   
-  const merged = Array.from(scores.values()).sort((a, b) => b.score - a.score);
+  const merged = Array.from(scores.values())
+    .filter((item) => {
+      if (item.matchType === "hybrid") return true;
+      if (item.matchType === "semantic") {
+        return (item.semanticScore ?? 0) >= minSemanticScore;
+      }
+      // For keyword-only matches on multi-term queries (3+ meaningful terms), drop weak single-word incidental hits
+      if (meaningfulTermCount >= 3) {
+        return (item.keywordScore ?? 0) >= minKeywordScore;
+      }
+      return true;
+    })
+    .sort((a, b) => b.score - a.score);
   return merged.slice(0, limit);
 };

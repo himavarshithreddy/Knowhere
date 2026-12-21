@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { registerTools } from "./tools.js";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { extractUserFromMcpContext, extractScopesFromMcpContext } from "../middleware/oauthAuth.js";
-import { hybridSearch } from "../services/search.js";
+import { contextualRecall } from "../services/recall.js";
 import { Resource, Category } from "../models/index.js";
 
 vi.mock("@modelcontextprotocol/ext-apps/server", () => ({
@@ -12,8 +12,8 @@ vi.mock("../middleware/oauthAuth.js", () => ({
   extractUserFromMcpContext: vi.fn(),
   extractScopesFromMcpContext: vi.fn().mockReturnValue(["knowhere:read", "knowhere:write"])
 }));
-vi.mock("../services/search.js", () => ({
-  hybridSearch: vi.fn()
+vi.mock("../services/recall.js", () => ({
+  contextualRecall: vi.fn()
 }));
 vi.mock("../services/embedding.js", () => ({
   generateResourceEmbedding: vi.fn().mockResolvedValue(null)
@@ -22,7 +22,8 @@ vi.mock("../models/index.js", () => ({
   Resource: {
     findOne: vi.fn(),
     create: vi.fn(),
-    updateOne: vi.fn().mockResolvedValue({})
+    updateOne: vi.fn().mockResolvedValue({}),
+    updateMany: vi.fn().mockResolvedValue({})
   },
   Category: {
     find: vi.fn().mockReturnValue({ sort: vi.fn().mockResolvedValue([]) }),
@@ -69,7 +70,7 @@ describe("MCP Tools", () => {
 
       vi.mocked(extractUserFromMcpContext).mockReturnValue({ uid: "user1" });
       const res: any = await searchHandler({ query: "   " }, {});
-      expect(hybridSearch).not.toHaveBeenCalled();
+      expect(contextualRecall).not.toHaveBeenCalled();
       expect(res.structuredContent.results).toEqual([]);
     });
 
@@ -78,7 +79,7 @@ describe("MCP Tools", () => {
       const searchHandler = vi.mocked(registerAppTool).mock.calls.find((c: any) => c[1] === "search")![3];
 
       vi.mocked(extractUserFromMcpContext).mockReturnValue({ uid: "user1" });
-      vi.mocked(hybridSearch).mockResolvedValue([{
+      vi.mocked(contextualRecall).mockResolvedValue([{
         resource: {
           _id: "doc1",
           title: "Striver DSA Playlist",
@@ -89,17 +90,20 @@ describe("MCP Tools", () => {
           tags: ["dsa", "youtube"]
         } as any,
         score: 0.9,
+        semanticScore: 0.9,
         matchType: "semantic"
       }]);
 
       const res: any = await searchHandler({ query: "test", limit: 99 }, {});
-      expect(hybridSearch).toHaveBeenCalledWith("user1", "test", { limit: 20 });
+      expect(contextualRecall).toHaveBeenCalledWith("user1", "test", { limit: 20 });
       expect(res.isError).toBeUndefined();
       expect(res.structuredContent.reminder).toContain("Highlight and prioritize");
       expect(res.structuredContent.results).toHaveLength(1);
       expect(res.structuredContent.results[0].title).toBe("Striver DSA Playlist");
       expect(res.structuredContent.results[0].whySaved).toBe("Best DP and recursion playlist");
       expect(res.structuredContent.results[0].siteName).toBe("YouTube");
+      expect(res.structuredContent.results[0].score).toBe(0.9);
+      expect(Resource.updateMany).toHaveBeenCalled();
     });
   });
 

@@ -2,7 +2,7 @@ import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { mcpServer } from "./server.js";
-import { hybridSearch } from "../services/search.js";
+import { contextualRecall } from "../services/recall.js";
 import { generateResourceEmbedding } from "../services/embedding.js";
 import { Resource, Category } from "../models/index.js";
 import { extractUserFromMcpContext, extractScopesFromMcpContext } from "../middleware/oauthAuth.js";
@@ -82,6 +82,7 @@ Help the user rediscover relevant existing knowledge at the right moment without
           whySaved: z.string().optional(),
           aiDescription: z.string().optional(),
           tags: z.array(z.string()).optional(),
+          intentType: z.string().optional(),
           savedAt: z.string().optional(),
           score: z.number()
         }))
@@ -109,7 +110,7 @@ Help the user rediscover relevant existing knowledge at the right moment without
       }
 
       const safeLimit = Math.max(1, Math.min(Number(limit) || 10, 20));
-      const results = await hybridSearch(user.uid, trimmedQuery, { limit: safeLimit });
+      const results = await contextualRecall(user.uid, trimmedQuery, { limit: safeLimit });
       const structuredResults = results.map(r => ({
         id: r.resource._id.toString(),
         title: r.resource.title || r.resource.url || "Untitled",
@@ -119,9 +120,17 @@ Help the user rediscover relevant existing knowledge at the right moment without
         whySaved: r.resource.description || undefined,
         aiDescription: r.resource.aiDescription,
         tags: r.resource.tags || [],
+        intentType: r.resource.intentType || "unclassified",
         savedAt: r.resource.createdAt ? new Date(r.resource.createdAt).toISOString() : undefined,
-        score: r.score
+        score: r.semanticScore ?? r.score
       }));
+
+      if (structuredResults.length > 0 && typeof (Resource as any).updateMany === "function") {
+        (Resource as any).updateMany(
+          { _id: { $in: structuredResults.map((r) => r.id) }, userId: user.uid },
+          { $set: { lastViewedAt: new Date() }, $inc: { viewCount: 1 } }
+        ).catch(() => {});
+      }
 
       const reminder = structuredResults.length > 0
         ? `Found ${structuredResults.length} saved resource(s) in the user's Knowhere library for "${trimmedQuery}". Highlight and prioritize these saved resources first so the user remembers what they already saved.`
