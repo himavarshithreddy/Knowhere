@@ -113,31 +113,44 @@ body { margin: 0; min-width: 272px; min-height: 100dvh; background: var(--bg); c
   pointer-events: none;
 }
 .toast {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--line);
-  padding: 16px 20px;
-  border-radius: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
   display: flex;
-  align-items: center;
-  gap: 16px;
-  box-shadow: var(--shadow);
+  align-items: flex-start;
+  gap: 12px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
   pointer-events: auto;
   min-width: 300px;
   max-width: 400px;
 }
-.toast.success { border-left: 4px solid var(--brand); }
-.toast.error { border-left: 4px solid var(--danger); }
-.toast.info { border-left: 4px solid var(--primary); }
+.toast.success { border-left: 3px solid var(--brand); }
+.toast.error { border-left: 3px solid var(--danger); }
+.toast.info { border-left: 3px solid var(--accent); }
 .toast-content {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
+}
+.toast-content-stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.toast-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 .toast-content p {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
   color: var(--text);
 }
 .toast-action {
@@ -148,7 +161,24 @@ body { margin: 0; min-width: 272px; min-height: 100dvh; background: var(--bg); c
   cursor: pointer;
   padding: 0;
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+}
+.toast-action-primary {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 5px 11px;
+  border-radius: 6px;
+  transition: background .15s ease;
+}
+.toast-action-primary:hover {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  text-decoration: none;
+}
+.toast-action-muted {
+  color: var(--muted);
+  font-weight: 500;
+}
+.toast-action-muted:hover {
+  color: var(--text);
 }
 .toast-action:hover {
   text-decoration: underline;

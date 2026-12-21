@@ -64,30 +64,33 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
               className={`toast ${toast.type || "info"}`}
             >
-              <div className="toast-content">
+              <div className={`toast-content${toast.secondaryAction ? " toast-content-stacked" : ""}`}>
                 <p>{toast.message}</p>
-                {toast.action && (
-                  <button
-                    className="toast-action"
-                    onClick={() => {
-                      toast.action!.onClick();
-                      removeToast(toast.id);
-                    }}
-                  >
-                    {toast.action.label}
-                  </button>
-                )}
-                {toast.secondaryAction && (
-                  <button
-                    className="toast-action"
-                    style={{ opacity: 0.75 }}
-                    onClick={() => {
-                      toast.secondaryAction!.onClick();
-                      removeToast(toast.id);
-                    }}
-                  >
-                    {toast.secondaryAction.label}
-                  </button>
+                {(toast.action || toast.secondaryAction) && (
+                  <div className="toast-actions">
+                    {toast.action && (
+                      <button
+                        className="toast-action toast-action-primary"
+                        onClick={() => {
+                          toast.action!.onClick();
+                          removeToast(toast.id);
+                        }}
+                      >
+                        {toast.action.label}
+                      </button>
+                    )}
+                    {toast.secondaryAction && (
+                      <button
+                        className="toast-action toast-action-muted"
+                        onClick={() => {
+                          toast.secondaryAction!.onClick();
+                          removeToast(toast.id);
+                        }}
+                      >
+                        {toast.secondaryAction.label}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
               <button

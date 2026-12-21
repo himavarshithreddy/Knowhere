@@ -161,14 +161,17 @@ fun WorkspaceShell(
             Column {
                 if (showRecoveryNudge) {
                     androidx.compose.material3.Surface(
-                        color = colors.surface2,
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        color = colors.surface,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, colors.line),
+                        tonalElevation = 2.dp,
+                        shadowElevation = 6.dp,
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 6.dp)
                     ) {
                         Column(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                         ) {
                             Text(
                                 text = "Add a recovery email in Settings so you don't lose your data if you lose your passkeys.",
@@ -176,20 +179,31 @@ fun WorkspaceShell(
                                 color = colors.text
                             )
                             androidx.compose.foundation.layout.Row(
-                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
-                                modifier = Modifier.fillMaxWidth()
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 6.dp)
                             ) {
-                                androidx.compose.material3.TextButton(onClick = {
-                                    authRepo.neverNudgeRecoveryEmail(user.uid)
-                                    showRecoveryNudge = false
-                                }) {
+                                androidx.compose.material3.TextButton(
+                                    onClick = {
+                                        authRepo.neverNudgeRecoveryEmail(user.uid)
+                                        showRecoveryNudge = false
+                                    }
+                                ) {
                                     Text("Don't remind again", color = colors.muted)
                                 }
-                                androidx.compose.material3.TextButton(onClick = {
-                                    showRecoveryNudge = false
-                                    activeTab = WorkspaceTab.SETTINGS
-                                }) {
-                                    Text("Settings", color = colors.accent)
+                                androidx.compose.material3.FilledTonalButton(
+                                    onClick = {
+                                        showRecoveryNudge = false
+                                        activeTab = WorkspaceTab.SETTINGS
+                                    },
+                                    colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = colors.accent.copy(alpha = 0.14f),
+                                        contentColor = colors.accent
+                                    )
+                                ) {
+                                    Text("Settings")
                                 }
                             }
                         }
