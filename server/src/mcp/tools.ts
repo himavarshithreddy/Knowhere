@@ -40,30 +40,33 @@ export const registerTools = (targetServer = mcpServer) => {
     "search",
     {
       title: "Search & Recall Saved Resources",
-      description: `Search the user's personal second brain, Knowhere, for previously saved information.
+      description: `Search the user's personal second brain, Knowhere, for previously saved information that is relevant to the user's current intent.
 
-Knowhere may contain anything the user considers worth remembering, including notes, links, videos, transcripts, experiments, ideas, projects, business concepts, research, references, plans, decisions, observations, and miscellaneous information.
+Knowhere contains notes, links, videos, transcripts, ideas, experiments, projects, business concepts, research, references, plans, and miscellaneous information.
 
-WHEN TO SEARCH:
-Proactively invoke this tool whenever the user's current question, discussion, decision, project, problem, or idea could materially benefit from previously saved knowledge. Do not restrict searches to educational, technical, or research topics.
+WHEN TO INVOKE:
+1. Search when the user discusses an existing project, recurring interest, previously explored topic, business concept, ongoing decision, or problem that could benefit from saved context.
+2. Search when the user is exploring a topic for which relevant saved information is reasonably likely to exist.
+3. Consider the full conversation context and semantic intent, not just individual keywords.
 
-SEARCH BEHAVIOR:
-- Understand the user's underlying intent and search semantically.
-- Use relevant concepts, keywords, and related topics rather than relying only on exact title matches.
-- Evaluate the relevance of returned results before presenting them.
-- Do not force unrelated results into the conversation.
+WHEN NOT TO INVOKE:
+1. Do not search for every user message.
+2. Do not search for simple factual questions, calculations, translations, rewriting, grammar, or casual conversations unless saved context is genuinely necessary.
+3. Do not search because of incidental keyword overlap.
+4. Do not repeatedly search when relevant results have already been retrieved in the current context, unless the topic meaningfully changes.
 
 AFTER SEARCHING:
-- Remind the user of relevant information they previously saved.
-- Surface useful titles, URLs, descriptions, tags, and context.
-- Connect related resources across different topics when useful.
-- Use the fetch tool when deeper content is necessary.
-- Prioritize relevant existing knowledge before suggesting new information.
+- Evaluate actual relevance before presenting anything.
+- Surface useful saved information (titles, URLs, descriptions, tags, and context) naturally.
+- Connect related memories across topics where appropriate.
+- Use the fetch tool when full content or deeper notes/transcripts are necessary.
+- Prioritize relevant existing knowledge before suggesting new resources.
+- Never force irrelevant results into an answer.
 
-If nothing relevant is found, continue normally without unnecessary interruptions.
+If nothing relevant exists, proceed normally.
 
-CORE PURPOSE:
-Help the user rediscover, connect, and reuse what they have already saved. Knowhere is the user's external second brain, not merely a bookmarking or educational resource library.`,
+PRIMARY OBJECTIVE:
+Help the user rediscover relevant existing knowledge at the right moment without interrupting normal conversations with unnecessary searches.`,
       inputSchema: { 
         query: z.string().describe("Topic, keyword, or question (e.g. 'DSA YouTube video', 'system design')"),
         limit: z.number().optional().describe("Number of results to return (max 20)")
