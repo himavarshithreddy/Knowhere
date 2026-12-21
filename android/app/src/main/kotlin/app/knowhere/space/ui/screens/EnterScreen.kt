@@ -371,26 +371,11 @@ fun EnterScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     TextButton(onClick = {
-                                        val activity = context as? android.app.Activity
-                                        if (activity != null && !busy) {
-                                            busy = true
-                                            errorMessage = null
-                                            statusMessage = null
-                                            scope.launch {
-                                                authRepo.signInWithPasskey(activity)
-                                                    .onFailure { errorMessage = it.message ?: "Passkey sign-in failed." }
-                                                busy = false
-                                            }
-                                        }
-                                    }) {
-                                        Text("Use Passkey", color = colors.accent)
-                                    }
-                                    TextButton(onClick = {
                                         mode = EnterMode.RECOVER
                                         errorMessage = null
                                         statusMessage = null
                                     }) {
-                                        Text("Forgot Coords?", color = colors.muted)
+                                        Text("Forgot your Coords?", color = colors.muted)
                                     }
                                     Button(
                                         onClick = { submitCoords(coords) },

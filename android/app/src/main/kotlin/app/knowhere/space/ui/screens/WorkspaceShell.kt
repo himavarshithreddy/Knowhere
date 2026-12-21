@@ -57,6 +57,8 @@ fun WorkspaceShell(
     val colors = LocalKnowhereColors.current
     val scope = rememberCoroutineScope()
     val dataRepo = KnowhereApp.instance.dataRepository
+    val authRepo = KnowhereApp.instance.authRepository
+    val context = androidx.compose.ui.platform.LocalContext.current
     val dataState by dataRepo.state.collectAsState()
     val isDark by KnowhereApp.instance.themePreferences.isDarkTheme.collectAsState(initial = true)
 
@@ -92,6 +94,33 @@ fun WorkspaceShell(
                         }
                     }
                 }
+        }
+        if (user.authProvider != "google") {
+            val activity = context as? android.app.Activity
+            if (activity != null && authRepo.shouldPromptDevicePasskey(user.uid)) {
+                val res = snackbarHostState.showSnackbar(
+                    message = "Add a passkey on this device for faster, safer sign-in?",
+                    actionLabel = "Add",
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Long
+                )
+                if (res == SnackbarResult.ActionPerformed) {
+                    authRepo.addPasskey(activity)
+                        .onSuccess { snackbarHostState.showSnackbar("Passkey added on this device.") }
+                        .onFailure { snackbarHostState.showSnackbar(it.message ?: "Could not add passkey.") }
+                }
+            }
+            if (user.email.isBlank() && authRepo.shouldNudgeRecoveryEmail(user.uid)) {
+                val res = snackbarHostState.showSnackbar(
+                    message = "Add a recovery email in Settings so you don't lose your data if you lose your passkeys.",
+                    actionLabel = "Settings",
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Long
+                )
+                if (res == SnackbarResult.ActionPerformed) {
+                    activeTab = WorkspaceTab.SETTINGS
+                }
+            }
         }
     }
 

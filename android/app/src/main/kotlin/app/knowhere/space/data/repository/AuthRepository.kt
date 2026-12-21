@@ -103,6 +103,7 @@ class AuthRepository(
 
             api.createSession(SessionRequest(idToken))
             val me = api.getMe()
+            authPrefs.edit().putBoolean("device_passkey_${me.uid}", true).apply()
             _authState.value = AuthState.Authenticated(me)
             me
         }.recoverCatching { throw parseApiError(it) }
@@ -138,6 +139,7 @@ class AuthRepository(
                 )
             )
             val me = api.getMe()
+            authPrefs.edit().putBoolean("device_passkey_${me.uid}", true).apply()
             _authState.value = AuthState.Authenticated(me)
             CoordsEnterOutcome.Success(created = verified.created == true)
         }.recoverCatching { throw parseApiError(it) }
@@ -164,6 +166,7 @@ class AuthRepository(
                 PasskeyVerifyRequest(challengeId = challengeId, response = responseJson)
             )
             val me = api.getMe()
+            authPrefs.edit().putBoolean("device_passkey_${me.uid}", true).apply()
             _authState.value = AuthState.Authenticated(me)
             CoordsEnterOutcome.Success(created = false)
         }.recoverCatching { throw parseApiError(it) }
@@ -235,8 +238,32 @@ class AuthRepository(
                     deviceName = deviceName
                 )
             )
+            (_authState.value as? AuthState.Authenticated)?.user?.uid?.let { uid ->
+                authPrefs.edit().putBoolean("device_passkey_$uid", true).apply()
+            }
             res.passkey ?: throw IllegalStateException("Could not add passkey.")
         }.recoverCatching { throw parseApiError(it) }
+    }
+
+    fun shouldPromptDevicePasskey(uid: String): Boolean {
+        if (authPrefs.getBoolean("device_passkey_$uid", false)) return false
+        val now = System.currentTimeMillis()
+        val last = authPrefs.getLong("device_passkey_dismissed_$uid", 0L)
+        if (now - last > 7L * 86_400_000L) {
+            authPrefs.edit().putLong("device_passkey_dismissed_$uid", now).apply()
+            return true
+        }
+        return false
+    }
+
+    fun shouldNudgeRecoveryEmail(uid: String): Boolean {
+        val now = System.currentTimeMillis()
+        val last = authPrefs.getLong("recovery_nudge_$uid", 0L)
+        if (now - last > 3L * 86_400_000L) {
+            authPrefs.edit().putLong("recovery_nudge_$uid", now).apply()
+            return true
+        }
+        return false
     }
 
     suspend fun deletePasskey(credentialId: String): Result<Unit> {
@@ -250,6 +277,7 @@ class AuthRepository(
         return runCatching {
             val res = api.updateRecoveryEmail(RecoveryEmailRequest(email = email.trim().lowercase()))
             val me = api.getMe()
+            authPrefs.edit().putBoolean("device_passkey_${me.uid}", true).apply()
             _authState.value = AuthState.Authenticated(me)
             res.recoveryEmail
         }.recoverCatching { throw parseApiError(it) }
@@ -338,6 +366,7 @@ class AuthRepository(
             api.recoverComplete(CoordsRecoverCompleteRequest(idToken = idToken, coords = coords))
             firebaseAuth.signOut()
             val me = api.getMe()
+            authPrefs.edit().putBoolean("device_passkey_${me.uid}", true).apply()
             _authState.value = AuthState.Authenticated(me)
             Unit
         }.recoverCatching { throw parseApiError(it) }

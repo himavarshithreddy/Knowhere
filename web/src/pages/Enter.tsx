@@ -42,7 +42,7 @@ type EnterAuthProps = {
 };
 
 function EnterAuth({ placement = "hero" }: EnterAuthProps) {
-  const { signInWithGoogle, enterWithCoords, signInWithPasskey, requestCoordsRecovery } =
+  const { signInWithGoogle, enterWithCoords, requestCoordsRecovery } =
     useAuth();
   const [coords, setCoords] = useState("");
   const [email, setEmail] = useState("");
@@ -343,42 +343,18 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
               )}
 
               {mode === "coords" && (
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-                  <button
-                    type="button"
-                    className="text-button"
-                    disabled={status === "loading"}
-                    onClick={async () => {
-                      if (busy.current) return;
-                      busy.current = true;
-                      setStatus("loading");
-                      setError("");
-                      setMessage("");
-                      try {
-                        await signInWithPasskey();
-                      } catch (e) {
-                        setError(e instanceof Error ? e.message : "Passkey sign-in failed.");
-                        setStatus("idle");
-                      } finally {
-                        busy.current = false;
-                      }
-                    }}
-                  >
-                    Sign in with Passkey
-                  </button>
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => {
-                      setMode("recover");
-                      setError("");
-                      setMessage("");
-                      setEmail("");
-                    }}
-                  >
-                    Forgot your Coords?
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => {
+                    setMode("recover");
+                    setError("");
+                    setMessage("");
+                    setEmail("");
+                  }}
+                >
+                  Forgot your Coords?
+                </button>
               )}
             </motion.div>
           )}

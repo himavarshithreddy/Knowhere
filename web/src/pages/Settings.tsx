@@ -260,6 +260,7 @@ export function Settings() {
                 const deviceName = navigator.userAgent.includes("Mobile") ? "Mobile Browser" : "Web Browser";
                 const added = await api.addPasskeyVerify(challengeId, reg, deviceName);
                 setPasskeys((prev) => [...prev, added.passkey]);
+                if (user?.uid) window.localStorage.setItem(`knowhere_device_passkey_${user.uid}`, "1");
                 setMessage("Passkey added to this device.");
               } catch (err) {
                 setMessage(err instanceof Error ? err.message : "Could not add passkey.");

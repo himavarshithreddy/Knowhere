@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, Suspense, lazy } from "react";
-import { BrowserRouter, NavLink, Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
+import { BrowserRouter, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { startRegistration } from "@simplewebauthn/browser";
+import { api } from "./lib/api";
 import { BookOpen as BookOpenIcon, Compass as CompassIcon, Heart as HeartIcon, Settings as SettingsGearIcon, Target as TargetIcon } from "lucide-react";
 import { AppLoader } from "./components/AppLoader";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
@@ -71,12 +73,72 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return children;
 }
 
+function CoordsSecurityNudges() {
+  const { user } = useAuth();
+  const { addToast } = useToast();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!user || (user.authProvider !== "coords" && user.authProvider !== "code")) return;
+    const now = Date.now();
+
+    // 1. Secondary/additional device passkey prompt (optional, non-blocking)
+    const deviceKey = `knowhere_device_passkey_${user.uid}`;
+    const dismissKey = `knowhere_device_passkey_dismissed_${user.uid}`;
+    const lastDismissed = Number(window.localStorage.getItem(dismissKey) || 0);
+    if (!window.localStorage.getItem(deviceKey) && now - lastDismissed > 7 * 86_400_000) {
+      window.localStorage.setItem(dismissKey, String(now));
+      addToast({
+        message: "Add a passkey on this device for faster, safer sign-in?",
+        type: "info",
+        duration: 10000,
+        action: {
+          label: "Add passkey",
+          onClick: async () => {
+            try {
+              const { challengeId, options } = await api.addPasskeyOptions();
+              const reg = await startRegistration({ optionsJSON: options });
+              const deviceName = navigator.userAgent.includes("Mobile") ? "Mobile Browser" : "Web Browser";
+              await api.addPasskeyVerify(challengeId, reg, deviceName);
+              window.localStorage.setItem(deviceKey, "1");
+              addToast({ message: "Passkey added on this device.", type: "success" });
+            } catch {
+              // User cancelled or device unsupported; snoozed for 7 days
+            }
+          },
+        },
+      });
+    }
+
+    // 2. Occasional reminder if recovery email is not set
+    if (!user.email) {
+      const nudgeKey = `knowhere_recovery_nudge_${user.uid}`;
+      const lastNudge = Number(window.localStorage.getItem(nudgeKey) || 0);
+      if (now - lastNudge > 3 * 86_400_000) {
+        window.localStorage.setItem(nudgeKey, String(now));
+        addToast({
+          message: "Add a recovery email in Settings so you don't lose your data if you lose your passkeys.",
+          type: "info",
+          duration: 9000,
+          action: {
+            label: "Settings",
+            onClick: () => navigate("/settings"),
+          },
+        });
+      }
+    }
+  }, [user, addToast, navigate]);
+
+  return null;
+}
+
 function Shell() {
   const { profile, loading } = useData();
 
   if (loading || !profile) return <AppLoader message="Docking at Knowhere..." />;
 
   return <div className="app-shell">
+    <CoordsSecurityNudges />
     <Suspense fallback={null}>
       <ShellAmbient />
     </Suspense>

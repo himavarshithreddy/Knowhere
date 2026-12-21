@@ -82,7 +82,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const registrationResponse = await startRegistration({ optionsJSON: options });
     const deviceName = navigator.userAgent.includes("Mobile") ? "Mobile Browser" : "Web Browser";
     await api.passkeyRegisterVerify(challengeId, registrationResponse, deviceName);
-    await refreshUser();
+    const session = await refreshUser();
+    window.localStorage.setItem(`knowhere_device_passkey_${session.uid}`, "1");
     return { ok: true as const, created: true as const };
   };
 
