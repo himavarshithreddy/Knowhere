@@ -1,6 +1,7 @@
 import { Resource, InteractionEvent, SearchEvent, type ResourceDoc } from "../models/index.js";
 import { NotificationLedger } from "../models/EventLog.js";
 import { config } from "../config.js";
+import { extractSearchTerms } from "./search.js";
 
 export interface RediscoverySuggestion {
   resource: ResourceDoc;
@@ -53,12 +54,13 @@ const getResourceContext = (r: ResourceDoc) => {
 };
 
 export const getTieredRecommendations = async (userId: string): Promise<RediscoverySuggestion[]> => {
-  const resources = await Resource.find({ userId, deletedAt: null, archived: false }).lean() as ResourceDoc[];
+  const resources = await Resource.find({ userId, deletedAt: null, archived: false, locked: { $ne: true } }).lean() as ResourceDoc[];
   const interactions = await InteractionEvent.find({ userId }).lean();
   const searches = await SearchEvent.find({ userId }).sort({ createdAt: -1 }).limit(50).lean();
 
   const now = Date.now();
   const dayMs = 24 * 60 * 60 * 1000;
+  const sevenDaysMs = 7 * dayMs;
   const ninetyDaysMs = 90 * dayMs;
   const elevenMonthsMs = 11 * 30 * dayMs;
 
@@ -69,19 +71,51 @@ export const getTieredRecommendations = async (userId: string): Promise<Rediscov
   const recentSaves = resources.filter(r => (now - new Date(r.createdAt).getTime()) <= 14 * dayMs);
   recentSaves.forEach(r => r.tags?.forEach(t => recentTags.add(t)));
 
-  // TIER 1: Current Activity Matching & Repeated Search Detection
-  const recentSearches = searches.filter(s => (now - new Date(s.createdAt).getTime()) <= 3 * dayMs);
-  
+  // TIER 1A: Normalized Topic / Repeated Search Matching (last 7 days across Web, Android, and MCP)
+  const recentSearches = searches.filter(s => (now - new Date(s.createdAt).getTime()) <= sevenDaysMs);
+  const termCounts = new Map<string, number>();
   for (const s of recentSearches) {
-    // Check if they searched this multiple times
-    const timesSearched = searches.filter(x => x.query.toLowerCase() === s.query.toLowerCase()).length;
-    if (timesSearched >= 3) {
-      // Find a matching resource
-      const matching = resources.find(r => r.title.toLowerCase().includes(s.query.toLowerCase()) || r.tags?.includes(s.query.toLowerCase()));
-      if (matching && !suggestions.some(x => String(x.resource._id) === String(matching._id))) {
+    for (const term of extractSearchTerms(s.query)) {
+      const normalized = term.toLowerCase();
+      if (normalized.length >= 2) {
+        termCounts.set(normalized, (termCounts.get(normalized) ?? 0) + 1);
+      }
+    }
+  }
+
+  const hotTerms = Array.from(termCounts.entries())
+    .filter(([, count]) => count >= 2)
+    .sort((a, b) => b[1] - a[1]);
+
+  for (const [term, count] of hotTerms) {
+    const matching = resources.find(r => {
+      if (suggestions.some(x => String(x.resource._id) === String(r._id))) return false;
+      const haystack = [r.title, r.description, r.aiDescription, ...(r.tags ?? [])]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(term);
+    });
+    if (matching) {
+      suggestions.push({
+        resource: matching,
+        reason: `Matches "${term}" from your recent searches (${count}× this week).`,
+        tier: 1
+      });
+    }
+  }
+
+  // TIER 1B: Stalled Active Missions (in_progress, untouched >= 7 days)
+  for (const r of resources) {
+    if (suggestions.some(x => String(x.resource._id) === String(r._id))) continue;
+    if (r.intentType === "mission" && r.actionStatus === "in_progress") {
+      const lastTouch = new Date(r.lastViewedAt || r.updatedAt || r.createdAt).getTime();
+      if (now - lastTouch >= sevenDaysMs) {
+        const title = r.title || r.metadata?.title || getResourceContext(r).typeText;
+        const truncatedTitle = title.length > 50 ? title.substring(0, 47) + "..." : title;
         suggestions.push({
-          resource: matching,
-          reason: `You've searched for "${s.query}" ${timesSearched} times recently. Pin this permanently?`,
+          resource: r,
+          reason: `Active mission "${truncatedTitle}" hasn't been opened in ${Math.floor((now - lastTouch) / dayMs)} days.`,
           tier: 1
         });
       }
@@ -178,12 +212,16 @@ function buildNotifState(
     }
 
     state.impressions++;
-    if (entry.clicked) {
+    if (entry.clicked || entry.openedAt) {
       state.clicks++;
-      const clickTime = entry.clickedAt ? new Date(entry.clickedAt).getTime() : new Date(entry.createdAt).getTime();
+      const clickTime = entry.clickedAt
+        ? new Date(entry.clickedAt).getTime()
+        : entry.openedAt
+          ? new Date(entry.openedAt).getTime()
+          : new Date(entry.createdAt).getTime();
       if (!state.lastClickedAt || clickTime > state.lastClickedAt) state.lastClickedAt = clickTime;
     } else {
-      state.unclickedImpressions++;
+      state.unclickedImpressions += entry.dismissedAt ? 2 : 1;
     }
 
     const shownTime = new Date(entry.createdAt).getTime();

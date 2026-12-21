@@ -170,9 +170,23 @@ Instructions:
   return notificationsToSend.slice(0, 2);
 };
 
+function getUserLocalHour(timezone?: string | null): number {
+  try {
+    const formatted = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone || "UTC",
+      hour: "numeric",
+      hour12: false,
+    }).format(new Date());
+    const parsed = Number.parseInt(formatted, 10);
+    return Number.isFinite(parsed) ? parsed % 24 : new Date().getUTCHours();
+  } catch {
+    return new Date().getUTCHours();
+  }
+}
+
 export const startPushCron = () => {
   const runPushJob = async () => {
-    console.log("[Push Cron] Running push notification job...");
+    console.log("[Push Cron] Running timezone-aware push notification job...");
 
     try {
       const usersWithPush = await User.find({
@@ -183,6 +197,9 @@ export const startPushCron = () => {
       });
 
       for (const user of usersWithPush) {
+        const localHour = getUserLocalHour(user.timezone);
+        if (localHour !== 11 && localHour !== 19) continue;
+
         const hasWeb = Boolean(user.pushSubscriptions && user.pushSubscriptions.length > 0);
         const hasFcm = Boolean(user.fcmTokens && user.fcmTokens.length > 0);
         if (!hasWeb && !hasFcm) continue;
@@ -233,11 +250,8 @@ export const startPushCron = () => {
     }
   };
 
-  // Run every day at 11:00 AM
-  cron.schedule("0 11 * * *", runPushJob);
-  
-  // Run every day at 7:00 PM (19:00)
-  cron.schedule("0 19 * * *", runPushJob);
+  // Run every hour and deliver to users whose local timezone is 11:00 AM or 7:00 PM
+  cron.schedule("0 * * * *", runPushJob);
 
   const runRemindersJob = async () => {
     try {

@@ -142,7 +142,7 @@ self.addEventListener('notificationclick', (event) => {
         ? fetch('/api/push/ack', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ackToken }),
+            body: JSON.stringify({ ackToken, action: 'opened' }),
           }).catch((err) => console.error('[SW] Failed to ack notification click', err))
         : Promise.resolve(),
         
@@ -162,5 +162,17 @@ self.addEventListener('notificationclick', (event) => {
         }
       })
     ])
+  );
+});
+
+self.addEventListener('notificationclose', (event) => {
+  const ackToken = event.notification.data?.ackToken;
+  if (!ackToken) return;
+  event.waitUntil(
+    fetch('/api/push/ack', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ackToken, action: 'dismissed' }),
+    }).catch(() => {})
   );
 });

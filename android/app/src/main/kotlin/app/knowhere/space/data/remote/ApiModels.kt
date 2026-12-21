@@ -138,7 +138,8 @@ data class UserPreferencesDto(
 @Serializable
 data class ProfilePatchRequest(
     val onboardingComplete: Boolean? = null,
-    val preferences: UserPreferencesPatch? = null
+    val preferences: UserPreferencesPatch? = null,
+    val timezone: String? = null
 )
 
 @Serializable

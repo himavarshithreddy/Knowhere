@@ -35,17 +35,20 @@ Drop links, quick notes, images, or PDFs. On Android, share directly from **Inst
 ### Understands Videos & Reels Automatically
 Links aren't just stored as raw URLs. Knowhere extracts metadata and transcribes spoken content from **YouTube videos** and **Instagram Reels** in the background, turning them into rich summaries, topic tags, and semantic embeddings.
 
-### Ask ChatGPT or Claude — They Check Your Memory First
-Connect Knowhere to **ChatGPT** or **Claude** via MCP. Whenever you ask for study resources, ideas, or references, your AI assistant searches your Knowhere library first and surfaces what you already saved before suggesting anything new.
+### Ask ChatGPT or Claude — With Contextual Recall
+Connect Knowhere to **ChatGPT** or **Claude** via MCP. Using query rewriting, calibrated hybrid search (Atlas Vector + keyword scoring), and relevance filtering, your AI assistant surfaces genuinely relevant memories from your library when your conversation connects to what you've saved—without interrupting casual chat.
 
-### Turn Saves into Missions & Reminders
-Not everything is just for reading. Mark any discovery as an active **Mission** with milestones and target dates, or schedule a reminder (`Tonight`, `Tomorrow`, `2 Days`) so important saves don't turn into forgotten bookmarks.
+### Intelligent Rediscovery & Timezone-Aware Reminders
+Instead of random picks, Knowhere's rediscovery engine combines **search activity across Web, Android, and ChatGPT**, **active stalled missions**, **engagement feedback** (opened vs. dismissed notifications), and your **local timezone** to bring back what matters—while honoring explicit user-set reminders (`Tonight`, `Tomorrow`, `2 Days`) separately.
+
+### Turn Saves into Missions
+Mark any discovery as an active **Mission** with milestones and target dates so important goals don't turn into forgotten bookmarks.
 
 ### Private Vault Protection
-Lock sensitive notes, documents, or personal discoveries behind a **4-digit Vault PIN** and **Fingerprint / Face Biometrics**. Vault items stay hidden from widgets, notifications, and external AI tools.
+Lock sensitive notes, documents, or personal discoveries behind a **4-digit Vault PIN** and **Fingerprint / Face Biometrics**. Vault items stay hidden from widgets, notifications, rediscovery, and external AI tools.
 
-### Passwordless "Coords" or Google Sign-In
-Enter your space with a memorable 6-character **Coords** code (e.g., `AB-1234`) with optional email recovery, or sign in with **Google** — zero password clutter.
+### Passkey-Protected "Coords" & Google Linking
+Enter your space with a unique 6-character **Coords** code (e.g., `AB-1234`) protected by **Passkeys** (WebAuthn + Android Credential Manager) with optional email recovery, or sign in with **Google**—and even link your Google account to your Coords space in Settings so both open the same library.
 
 ---
 
@@ -54,7 +57,7 @@ Enter your space with a memorable 6-character **Coords** code (e.g., `AB-1234`) 
 | Surface | Experience |
 |---|---|
 | **Web App (PWA)** | Full Cosmic Slate & Parchment workspace with Dashboard, Missions, Library, Favorites, Archive, Trash, and Web Push reminders. |
-| **Native Android App** | Translucent 75% Share Sheet overlay, Direct Share shortcuts, Biometric + PIN Vault, Home Screen Rediscovery Widget, Offline SQLite + auto-sync, and FCM push notifications. |
+| **Native Android App** | Translucent 75% Share Sheet overlay, Direct Share shortcuts, Credential Manager Passkeys, Biometric + PIN Vault, Smart Rediscovery Home Widget, Offline SQLite + auto-sync, Export (JSON/CSV), and FCM push notifications. |
 | **ChatGPT & Claude (MCP)** | OAuth 2.1 connected second-brain tools (`search`, `fetch`, `save_resource`, `update_resource`, `delete_resource`) with a custom dark-themed memory card widget. |
 
 ---

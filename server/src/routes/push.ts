@@ -45,7 +45,7 @@ export function verifyAckToken(ackToken: string): string | null {
 }
 
 pushRouter.post("/ack", async (req, res) => {
-  const { ackToken } = req.body;
+  const { ackToken, action } = req.body;
   if (!ackToken || typeof ackToken !== "string") {
     return res.status(400).json({ error: "ackToken required" });
   }
@@ -56,10 +56,18 @@ pushRouter.post("/ack", async (req, res) => {
   }
 
   try {
-    await NotificationLedger.findByIdAndUpdate(notifId, {
-      clicked: true,
-      clickedAt: new Date(),
-    });
+    const now = new Date();
+    if (action === "dismissed") {
+      await NotificationLedger.findByIdAndUpdate(notifId, {
+        dismissedAt: now,
+      });
+    } else {
+      await NotificationLedger.findByIdAndUpdate(notifId, {
+        clicked: true,
+        clickedAt: now,
+        openedAt: now,
+      });
+    }
   } catch (err) {
     console.error("[Push Ack] Failed to update ledger:", err);
   }

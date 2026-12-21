@@ -20,6 +20,14 @@ meRouter.patch("/", async (req, res) => {
     user.onboardingComplete = req.body.onboardingComplete;
   }
 
+  if (typeof req.body.timezone === "string" && req.body.timezone.trim()) {
+    const tz = req.body.timezone.trim();
+    try {
+      Intl.DateTimeFormat(undefined, { timeZone: tz });
+      user.timezone = tz;
+    } catch { /* ignore invalid timezone */ }
+  }
+
   const preferences = req.body.preferences ?? req.body;
   for (const key of ["density", "view", "lastCategoryId"] as const) {
     if (preferences[key] !== undefined) {

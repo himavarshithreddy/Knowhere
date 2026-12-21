@@ -79,6 +79,17 @@ function CoordsSecurityNudges() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (!user) return;
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (tz && window.sessionStorage.getItem(`knowhere_tz_${user.uid}`) !== tz) {
+        window.sessionStorage.setItem(`knowhere_tz_${user.uid}`, tz);
+        void api.updateProfile({ timezone: tz }).catch(() => {});
+      }
+    } catch { /* ignore */ }
+  }, [user]);
+
+  useEffect(() => {
     if (!user || (user.authProvider !== "coords" && user.authProvider !== "code")) return;
     const now = Date.now();
 

@@ -29,6 +29,9 @@ vi.mock("../models/index.js", () => ({
     find: vi.fn().mockReturnValue({ sort: vi.fn().mockResolvedValue([]) }),
     findOne: vi.fn(),
     create: vi.fn()
+  },
+  SearchEvent: {
+    create: vi.fn().mockResolvedValue({})
   }
 }));
 

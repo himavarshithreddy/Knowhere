@@ -84,6 +84,16 @@ fun WorkspaceShell(
 
     LaunchedEffect(user.uid) {
         dataRepo.refresh()
+        scope.launch {
+            runCatching {
+                val tz = java.util.TimeZone.getDefault().id
+                if (tz.isNotBlank()) {
+                    KnowhereApp.instance.networkModule.api.updateProfile(
+                        app.knowhere.space.data.remote.ProfilePatchRequest(timezone = tz)
+                    )
+                }
+            }
+        }
         runCatching {
             com.google.firebase.messaging.FirebaseMessaging.getInstance().token
                 .addOnSuccessListener { fcmToken ->

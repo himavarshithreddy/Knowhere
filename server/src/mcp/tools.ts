@@ -4,7 +4,7 @@ import { z } from "zod";
 import { mcpServer } from "./server.js";
 import { contextualRecall } from "../services/recall.js";
 import { generateResourceEmbedding } from "../services/embedding.js";
-import { Resource, Category } from "../models/index.js";
+import { Resource, Category, SearchEvent } from "../models/index.js";
 import { extractUserFromMcpContext, extractScopesFromMcpContext } from "../middleware/oauthAuth.js";
 import { config } from "../config.js";
 
@@ -124,6 +124,14 @@ Help the user rediscover relevant existing knowledge at the right moment without
         savedAt: r.resource.createdAt ? new Date(r.resource.createdAt).toISOString() : undefined,
         score: r.semanticScore ?? r.score
       }));
+
+      if (typeof (SearchEvent as any)?.create === "function") {
+        (SearchEvent as any).create({
+          userId: user.uid,
+          query: trimmedQuery,
+          resultsCount: structuredResults.length,
+        }).catch(() => {});
+      }
 
       if (structuredResults.length > 0 && typeof (Resource as any).updateMany === "function") {
         (Resource as any).updateMany(

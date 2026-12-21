@@ -109,7 +109,7 @@ export const api = {
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
 
   getProfile: () => request<UserProfile>("/api/me"),
-  updateProfile: (patch: { preferences?: Partial<UserPreferences>; onboardingComplete?: boolean }) =>
+  updateProfile: (patch: { preferences?: Partial<UserPreferences>; onboardingComplete?: boolean; timezone?: string }) =>
     request<UserProfile>("/api/me", { method: "PATCH", body: JSON.stringify(patch) }),
 
   getCategories: () => request<Category[]>("/api/categories"),

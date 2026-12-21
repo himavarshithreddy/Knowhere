@@ -80,13 +80,30 @@ class DataRepository(
                 val profileDeferred = async { api.getProfile() }
                 val categoriesDeferred = async { api.getCategories() }
                 val resourcesDeferred = async { api.getResources() }
-                Triple(profileDeferred.await(), categoriesDeferred.await(), resourcesDeferred.await())
+                val dashboardDeferred = async { runCatching { api.getDashboard() }.getOrNull() }
+                val profile = profileDeferred.await()
+                val categories = categoriesDeferred.await()
+                val resources = resourcesDeferred.await()
+                val dashboard = dashboardDeferred.await()
+                listOf(profile, categories, resources, dashboard)
             }
-        }.onSuccess { (profile, categories, resources) ->
+        }.onSuccess { list ->
+            @Suppress("UNCHECKED_CAST")
+            val profile = list[0] as UserProfileDto
+            @Suppress("UNCHECKED_CAST")
+            val categories = list[1] as List<CategoryDto>
+            @Suppress("UNCHECKED_CAST")
+            val resources = list[2] as List<ResourceDto>
+            val dashboard = list[3] as app.knowhere.space.data.remote.DashboardResponseDto?
+
             val sortedCats = categories.sortedBy { it.order }
             offlineDb.replaceCategories(sortedCats)
             offlineDb.replaceResources(resources)
             app.knowhere.space.ShareShortcuts.sync(context, sortedCats)
+            if (dashboard != null) {
+                app.knowhere.space.widget.RandomResourceWidget.cacheRecommendations(context, dashboard)
+            }
+            app.knowhere.space.widget.RandomResourceWidget.refreshAll(context)
             _state.value = _state.value.copy(
                 profile = profile,
                 categories = sortedCats,

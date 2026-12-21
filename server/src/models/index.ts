@@ -39,7 +39,8 @@ const userSchema = new Schema({
     }],
     default: []
   },
-  fcmTokens: { type: [String], default: [] }
+  fcmTokens: { type: [String], default: [] },
+  timezone: { type: String, default: "UTC" }
 }, { timestamps: true });
 
 userSchema.index({ "passkeys.credentialId": 1 }, { sparse: true });

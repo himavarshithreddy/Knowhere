@@ -49,6 +49,8 @@ const notificationLedgerSchema = new Schema({
   },
   clicked: { type: Boolean, default: false },
   clickedAt: { type: Date, default: null },
+  openedAt: { type: Date, default: null },
+  dismissedAt: { type: Date, default: null },
 }, { timestamps: true }); // createdAt = when notification was sent
 
 notificationLedgerSchema.index({ userId: 1, createdAt: -1 });
