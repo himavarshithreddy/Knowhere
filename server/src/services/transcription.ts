@@ -123,10 +123,7 @@ async function downloadAudioViaYtDlp(url: string, tmpDir: string): Promise<strin
   const outTemplate = path.join(tmpDir, "audio.%(ext)s");
   const args = [
     ...buildYtDlpBaseArgs(url),
-    "-f", "bestaudio[filesize<24M]/best[filesize<24M]",
-    "-x",
-    "--audio-format", "mp3",
-    "--audio-quality", "5",
+    "-f", "bestaudio[ext=m4a]/bestaudio[filesize<24M]/best[ext=mp4][filesize<24M]/best[filesize<24M]",
     "--max-filesize", "24M",
     "-o", outTemplate,
     url,
@@ -213,7 +210,6 @@ export async function transcribeAndEnrichResource(resourceId: string): Promise<v
     );
 
     const updatePayload: any = {
-      transcript,
       transcriptionStatus: "completed",
       transcriptionError: null,
       transcriptionNextRetryAt: null,

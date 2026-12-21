@@ -55,7 +55,7 @@ Task 1: Determine the user's intent for saving this resource.
 
 Task 2: Extract 1-5 highly relevant topic tags or phrases based on the subject, theme, and specific content described in the title and description. Do NOT just tag based on the format (e.g., do not just tag as "video" or "article" unless the content itself is about videography). Tags can be multi-word phrases (e.g., "web development", "react native", "fitness tracking"). Use lowercase alphanumeric characters, spaces, and hyphens only.
 
-Task 3: Generate a short, 1-2 sentence description summarizing what this resource is and why it might be useful. Do not use emojis.`;
+Task 3: ${transcript ? "Because this is a video or Instagram Reel transcript, generate a clear, information-dense 3 to 5 sentence summary capturing the specific topics, concepts, tools, steps, and key takeaways actually spoken in the video so an AI assistant can recall its exact contents later. Do not use emojis." : "Generate a short, 1-2 sentence description summarizing what this resource is and why it might be useful. Do not use emojis."}`;
 
       const response = await createChatCompletionWithDynamicTokens(
         ai,
