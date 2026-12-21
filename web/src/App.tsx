@@ -110,19 +110,25 @@ function CoordsSecurityNudges() {
       });
     }
 
-    // 2. Occasional reminder if recovery email is not set
+    // 2. Occasional reminder (every 15 days) if recovery email is not set
     if (!user.email) {
+      const neverKey = `knowhere_recovery_nudge_never_${user.uid}`;
+      if (window.localStorage.getItem(neverKey) === "1") return;
       const nudgeKey = `knowhere_recovery_nudge_${user.uid}`;
       const lastNudge = Number(window.localStorage.getItem(nudgeKey) || 0);
-      if (now - lastNudge > 3 * 86_400_000) {
+      if (now - lastNudge > 15 * 86_400_000) {
         window.localStorage.setItem(nudgeKey, String(now));
         addToast({
           message: "Add a recovery email in Settings so you don't lose your data if you lose your passkeys.",
           type: "info",
-          duration: 9000,
+          duration: 10000,
           action: {
             label: "Settings",
             onClick: () => navigate("/settings"),
+          },
+          secondaryAction: {
+            label: "Don't remind again",
+            onClick: () => window.localStorage.setItem(neverKey, "1"),
           },
         });
       }

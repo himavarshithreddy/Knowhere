@@ -257,13 +257,18 @@ class AuthRepository(
     }
 
     fun shouldNudgeRecoveryEmail(uid: String): Boolean {
+        if (authPrefs.getBoolean("recovery_nudge_never_$uid", false)) return false
         val now = System.currentTimeMillis()
         val last = authPrefs.getLong("recovery_nudge_$uid", 0L)
-        if (now - last > 3L * 86_400_000L) {
+        if (now - last > 15L * 86_400_000L) {
             authPrefs.edit().putLong("recovery_nudge_$uid", now).apply()
             return true
         }
         return false
+    }
+
+    fun neverNudgeRecoveryEmail(uid: String) {
+        authPrefs.edit().putBoolean("recovery_nudge_never_$uid", true).apply()
     }
 
     suspend fun deletePasskey(credentialId: String): Result<Unit> {

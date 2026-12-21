@@ -3,8 +3,10 @@ package app.knowhere.space.ui.screens
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Book
@@ -69,6 +71,7 @@ fun WorkspaceShell(
     var selectedMission by remember { mutableStateOf<ResourceDto?>(null) }
     var pendingLockedResource by remember { mutableStateOf<ResourceDto?>(null) }
     var tagFilterForLibrary by remember { mutableStateOf<String?>(null) }
+    var showRecoveryNudge by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     fun openResourceWithVaultCheck(resource: ResourceDto) {
@@ -111,15 +114,7 @@ fun WorkspaceShell(
                 }
             }
             if (user.email.isBlank() && authRepo.shouldNudgeRecoveryEmail(user.uid)) {
-                val res = snackbarHostState.showSnackbar(
-                    message = "Add a recovery email in Settings so you don't lose your data if you lose your passkeys.",
-                    actionLabel = "Settings",
-                    withDismissAction = true,
-                    duration = SnackbarDuration.Long
-                )
-                if (res == SnackbarResult.ActionPerformed) {
-                    activeTab = WorkspaceTab.SETTINGS
-                }
+                showRecoveryNudge = true
             }
         }
     }
@@ -162,7 +157,47 @@ fun WorkspaceShell(
 
     Scaffold(
         containerColor = colors.bg,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            Column {
+                if (showRecoveryNudge) {
+                    androidx.compose.material3.Surface(
+                        color = colors.surface2,
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = "Add a recovery email in Settings so you don't lose your data if you lose your passkeys.",
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                                color = colors.text
+                            )
+                            androidx.compose.foundation.layout.Row(
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                androidx.compose.material3.TextButton(onClick = {
+                                    authRepo.neverNudgeRecoveryEmail(user.uid)
+                                    showRecoveryNudge = false
+                                }) {
+                                    Text("Don't remind again", color = colors.muted)
+                                }
+                                androidx.compose.material3.TextButton(onClick = {
+                                    showRecoveryNudge = false
+                                    activeTab = WorkspaceTab.SETTINGS
+                                }) {
+                                    Text("Settings", color = colors.accent)
+                                }
+                            }
+                        }
+                    }
+                }
+                SnackbarHost(snackbarHostState)
+            }
+        },
         bottomBar = {
             Column {
                 HorizontalDivider(color = colors.line)

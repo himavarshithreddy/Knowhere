@@ -12,6 +12,10 @@ export type Toast = {
     label: string;
     onClick: () => void;
   };
+  secondaryAction?: {
+    label: string;
+    onClick: () => void;
+  };
   duration?: number;
 };
 
@@ -71,6 +75,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     }}
                   >
                     {toast.action.label}
+                  </button>
+                )}
+                {toast.secondaryAction && (
+                  <button
+                    className="toast-action"
+                    style={{ opacity: 0.75 }}
+                    onClick={() => {
+                      toast.secondaryAction!.onClick();
+                      removeToast(toast.id);
+                    }}
+                  >
+                    {toast.secondaryAction.label}
                   </button>
                 )}
               </div>
