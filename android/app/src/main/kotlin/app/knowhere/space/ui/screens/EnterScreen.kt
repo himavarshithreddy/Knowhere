@@ -241,8 +241,21 @@ fun EnterScreen(
                                     )
                                     errorMessage = null
                                 },
-                                label = { Text("COORDS (E.G. AB-1234)") },
-                                placeholder = { Text("AB-1234") },
+                                label = { Text("Enter or Create Coords") },
+                                placeholder = {
+                                    Text(
+                                        text = "AB-1234",
+                                        modifier = Modifier.fillMaxWidth(),
+                                        style = TextStyle(
+                                            fontFamily = KnowhereMonoFont,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 24.sp,
+                                            letterSpacing = 4.sp,
+                                            textAlign = TextAlign.Center,
+                                            color = colors.muted.copy(alpha = 0.45f)
+                                        )
+                                    )
+                                },
                                 singleLine = true,
                                 enabled = !busy && mode == EnterMode.COORDS,
                                 textStyle = TextStyle(
