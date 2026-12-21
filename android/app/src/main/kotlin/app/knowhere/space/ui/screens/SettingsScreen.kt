@@ -1,6 +1,8 @@
 package app.knowhere.space.ui.screens
 
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,6 +86,61 @@ fun SettingsScreen(
     var recoveryEmailInput by remember(user.email) { mutableStateOf(user.email) }
     var passkeys by remember { mutableStateOf<List<app.knowhere.space.data.remote.PasskeyItemDto>>(emptyList()) }
     var securityBusy by remember { mutableStateOf(false) }
+    var exporting by remember { mutableStateOf(false) }
+    var pendingExportContent by remember { mutableStateOf<String?>(null) }
+
+    val jsonExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        val content = pendingExportContent
+        pendingExportContent = null
+        if (uri != null && content != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(content.toByteArray(Charsets.UTF_8))
+                }
+            }.onSuccess { onShowMessage("Export saved.") }
+                .onFailure { onShowMessage(it.message ?: "Failed to save export.") }
+        }
+    }
+
+    val csvExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        val content = pendingExportContent
+        pendingExportContent = null
+        if (uri != null && content != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(content.toByteArray(Charsets.UTF_8))
+                }
+            }.onSuccess { onShowMessage("Export saved.") }
+                .onFailure { onShowMessage(it.message ?: "Failed to save export.") }
+        }
+    }
+
+    fun startExport(format: String) {
+        if (exporting) return
+        exporting = true
+        onShowMessage("Preparing export...")
+        scope.launch {
+            dataRepo.exportLibrary(format)
+                .onSuccess { res ->
+                    pendingExportContent = res.content
+                    val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                    val fileName = "knowhere-export-$date.$format"
+                    if (format == "json") {
+                        jsonExportLauncher.launch(fileName)
+                    } else {
+                        csvExportLauncher.launch(fileName)
+                    }
+                }
+                .onFailure { err ->
+                    onShowMessage(err.message ?: "Export failed.")
+                }
+            exporting = false
+        }
+    }
 
     androidx.compose.runtime.LaunchedEffect(isCoordsAccount) {
         if (isCoordsAccount) {
@@ -403,6 +460,33 @@ fun SettingsScreen(
                         text = if (dataState.profile?.hasVaultPin == true) "Reset Vault PIN" else "Vault PIN not set",
                         color = if (dataState.profile?.hasVaultPin == true) colors.danger else colors.muted
                     )
+                }
+            }
+        }
+
+        // Export
+        item {
+            SettingsCard("EXPORT") {
+                Text(
+                    text = "Download a copy of your saved discoveries and clusters.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.muted
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = { startExport("json") },
+                        enabled = !exporting,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(if (exporting) "Preparing..." else "Export JSON")
+                    }
+                    OutlinedButton(
+                        onClick = { startExport("csv") },
+                        enabled = !exporting,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(if (exporting) "Preparing..." else "Export CSV")
+                    }
                 }
             }
         }
