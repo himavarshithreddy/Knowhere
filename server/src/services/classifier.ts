@@ -60,7 +60,7 @@ Task 3: ${transcript ? "Because this is a video or Instagram Reel transcript, ge
       const response = await createChatCompletionWithDynamicTokens(
         ai,
         {
-          model: "google/gemini-2.5-flash",
+          model: config.llmModel,
           messages: [{ role: "user", content: prompt }],
           temperature: 0.1,
           response_format: {

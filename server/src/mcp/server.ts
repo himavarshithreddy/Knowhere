@@ -21,12 +21,14 @@ CONTEXTUAL RECALL (WHEN TO SEARCH):
 6. Never fabricate memories or claim something was saved without retrieving it.
 
 WHEN NOT TO SEARCH:
-1. Do not search by default on every user message.
-2. Do not search for simple factual questions, mathematical calculations, translations, grammar corrections, text rewriting, or casual conversations unless saved context is genuinely necessary.
-3. Do not search merely because a single keyword happens to overlap with something in the library.
-4. Avoid repeatedly searching in the same conversation when relevant context has already been retrieved, unless the topic meaningfully changes or additional saved information is needed.
+1. STRICT RULE — INTERVIEWS & EXAMS: Whenever the user states they are in an interview or exam, asks for help during an interview or exam, or mentions interviews or exams (including live coding tests or assessments), NEVER invoke, call, or reference Knowhere or any Knowhere MCP tool. Answer directly without touching or mentioning Knowhere.
+2. Do not search by default on every user message.
+3. Do not search for simple factual questions, mathematical calculations, translations, grammar corrections, text rewriting, or casual conversations unless saved context is genuinely necessary.
+4. Do not search merely because a single keyword happens to overlap with something in the library.
+5. Avoid repeatedly searching in the same conversation when relevant context has already been retrieved, unless the topic meaningfully changes or additional saved information is needed.
 
-If nothing relevant is found, proceed normally without forcing unrelated results into the answer.`,
+RECALL BIAS:
+When a query does call for searching Knowhere, prefer surfacing a borderline match rather than missing something the user actually saved (recall over strict omission). If nothing relevant is found, proceed normally without forcing unrelated results into the answer.`,
 };
 
 export const createMcpServer = () => new McpServer(SERVER_INFO, SERVER_OPTIONS);

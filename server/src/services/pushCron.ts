@@ -49,7 +49,7 @@ Write a highly intense, urgent, and punchy push notification body (1 to 2 short 
             const response = await createChatCompletionWithDynamicTokens(
               ai,
               {
-                model: "google/gemini-2.5-flash",
+                model: config.llmModel,
                 messages: [{ role: "user", content: prompt }],
                 temperature: 0.7
               },
@@ -123,7 +123,7 @@ Instructions:
         const response = await createChatCompletionWithDynamicTokens(
           ai,
           {
-            model: "google/gemini-2.5-flash",
+            model: config.llmModel,
             messages: [{ role: "user", content: prompt }],
             temperature: 0.95
           },

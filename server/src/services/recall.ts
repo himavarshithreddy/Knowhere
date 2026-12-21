@@ -40,7 +40,7 @@ export async function rewriteQueryForRecall(
     try {
       const resp = await client.chat.completions.create(
         {
-          model: "google/gemini-2.5-flash",
+          model: config.llmModel,
           temperature: 0.1,
           max_tokens: 150,
           response_format: { type: "json_object" },
@@ -103,16 +103,16 @@ export async function rerankAndFilterResults(
     try {
       const resp = await client.chat.completions.create(
         {
-          model: "google/gemini-2.5-flash",
+          model: config.llmModel,
           temperature: 0,
           max_tokens: 250,
           response_format: { type: "json_object" },
           messages: [
             {
               role: "user",
-              content: `You are a relevance filter for a personal second brain.
-Given the user's query and candidate saved items, select ONLY the items that are genuinely relevant to the user's intent (reject superficial keyword overlaps or unrelated topics), ordered from most relevant to least relevant.
-Return JSON: {"relevantIds": ["id1", "id2"]}. Return {"relevantIds": []} if none are genuinely relevant.
+              content: `You are a recall-biased relevance filter for a personal second brain.
+Given the user's query and candidate saved items, keep every candidate that is relevant or could plausibly be helpful to the user's intent (prefer keeping borderline relevant memories over missing a useful one; only exclude candidates that are clearly unrelated), ordered from most relevant to least relevant.
+Return JSON: {"relevantIds": ["id1", "id2"]}. Return {"relevantIds": []} only if none of the candidates relate to the query.
 
 Query: "${query}"
 Candidates: ${JSON.stringify(compactCandidates)}`,
@@ -139,14 +139,14 @@ Candidates: ${JSON.stringify(compactCandidates)}`,
           filtered.push(match);
         }
       }
-      // Guardrail: never drop strong keyword-confirmed anchors or very high semantic hits (>= 0.84)
+      // Guardrail: recall-first protection — never drop hybrid matches, strong semantic hits (>= 0.78), or strong keyword matches (>= 0.70)
       for (const c of candidates) {
         const cid = c.resource._id.toString();
         if (seen.has(cid)) continue;
         const strongAnchor =
           c.matchType === "hybrid" ||
-          (c.semanticScore ?? 0) >= 0.84 ||
-          (c.keywordScore ?? 0) >= 0.85;
+          (c.semanticScore ?? 0) >= 0.78 ||
+          (c.keywordScore ?? 0) >= 0.70;
         if (strongAnchor) {
           seen.add(cid);
           filtered.push(c);

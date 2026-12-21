@@ -19,8 +19,8 @@ export interface SearchOptions {
   minKeywordScore?: number;
 }
 
-const DEFAULT_MIN_SEMANTIC_SCORE = 0.77;
-const DEFAULT_MIN_KEYWORD_SCORE = 0.25;
+const DEFAULT_MIN_SEMANTIC_SCORE = 0.70;
+const DEFAULT_MIN_KEYWORD_SCORE = 0.20;
 
 const STOPWORDS = new Set([
   "&", "a", "an", "and", "are", "as", "at", "be", "best", "by", "can", "could", "did", "do",

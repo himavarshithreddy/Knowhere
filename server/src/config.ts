@@ -24,6 +24,7 @@ export const config = {
   notifImpressionDecay: Number(process.env.NOTIF_IMPRESSION_DECAY ?? 0.6),
   notifHibernationDays: Number(process.env.NOTIF_HIBERNATION_DAYS ?? 30),
   embeddingModel: process.env.EMBEDDING_MODEL ?? "google/gemini-embedding-001",
+  llmModel: process.env.LLM_MODEL ?? "google/gemini-3.5-flash-lite",
   groqApiKey: process.env.GROQ_API_KEY ?? "",
   ytDlpPath: process.env.YT_DLP_PATH ?? "yt-dlp",
   igCookiesPath: process.env.IG_COOKIES_PATH ?? "",

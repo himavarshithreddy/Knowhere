@@ -52,13 +52,14 @@ WHEN TO INVOKE:
 3. Consider the full conversation context and semantic intent, not just individual keywords.
 
 WHEN NOT TO INVOKE:
-1. Do not search for every user message.
-2. Do not search for simple factual questions, calculations, translations, rewriting, grammar, or casual conversations unless saved context is genuinely necessary.
-3. Do not search because of incidental keyword overlap.
-4. Do not repeatedly search when relevant results have already been retrieved in the current context, unless the topic meaningfully changes.
+1. STRICT RULE — INTERVIEWS & EXAMS: Whenever the user mentions an interview or exam, says they are in an interview or exam, or asks for help during an interview or exam, NEVER call this tool or reference Knowhere at all.
+2. Do not search for every user message.
+3. Do not search for simple factual questions, calculations, translations, rewriting, grammar, or casual conversations unless saved context is genuinely necessary.
+4. Do not search because of incidental keyword overlap.
+5. Do not repeatedly search when relevant results have already been retrieved in the current context, unless the topic meaningfully changes.
 
 AFTER SEARCHING:
-- Evaluate actual relevance before presenting anything.
+- Prefer recall over missing a useful saved item when results plausibly relate to the user's intent, while discarding clearly unrelated matches.
 - Surface useful saved information (titles, URLs, descriptions, tags, and context) naturally.
 - Connect related memories across topics where appropriate.
 - Use the fetch tool when full content or deeper notes/transcripts are necessary.
