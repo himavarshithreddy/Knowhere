@@ -12,7 +12,7 @@ describe("coords service", () => {
   it("normalizes and looks up coords deterministically", () => {
     const normalized = parseCoords("ab 1234");
     expect(normalized).toBe("AB-1234");
-    expect(coordsLookup("AB-1234")).toBe(coordsLookup(normalized));
+    expect(coordsLookup("AB-1234")).toBe(coordsLookup(normalized!));
     expect(coordsLookup("AB-1234")).not.toBe(coordsLookup("CD-1234"));
     expect(coordsLookup("AB-1234")).toHaveLength(64);
   });
