@@ -74,4 +74,45 @@ describe("Recover Page", () => {
       expect(mockCompleteCoordsRecovery).toHaveBeenCalledWith(undefined, true);
     });
   });
+
+  it("prompts for email when localStorage is empty and supports choosing new Coords", async () => {
+    window.localStorage.removeItem("knowhereRecoveryEmail");
+    render(
+      <MemoryRouter>
+        <Recover />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => expect(screen.getByPlaceholderText(/you@example\.com/i)).toBeInTheDocument());
+    fireEvent.change(screen.getByPlaceholderText(/you@example\.com/i), { target: { value: "user@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
+
+    await waitFor(() => expect(screen.getByText("AB-1234")).toBeInTheDocument());
+    expect(screen.getByText("Is this yours?")).toBeInTheDocument();
+  });
+
+  it("shows error when verifyRecoveryLink fails", async () => {
+    window.localStorage.setItem("knowhereRecoveryEmail", "bad@example.com");
+    mockVerifyRecoveryLink.mockRejectedValueOnce(new Error("Expired link"));
+    render(
+      <MemoryRouter>
+        <Recover />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(screen.getByText("Expired link")).toBeInTheDocument());
+  });
+
+  it("shows error when confirming email fails", async () => {
+    window.localStorage.removeItem("knowhereRecoveryEmail");
+    mockVerifyRecoveryLink.mockRejectedValueOnce(new Error("Email mismatch"));
+    render(
+      <MemoryRouter>
+        <Recover />
+      </MemoryRouter>
+    );
+    const inp = await screen.findByPlaceholderText(/you@example\.com/i);
+    fireEvent.change(inp, { target: { value: "wrong@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: /Continue/i }));
+    await waitFor(() => expect(screen.getByText("Email mismatch")).toBeInTheDocument());
+  });
 });

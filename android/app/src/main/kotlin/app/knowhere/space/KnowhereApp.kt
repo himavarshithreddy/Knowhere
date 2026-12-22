@@ -4,6 +4,7 @@ import android.app.Application
 import app.knowhere.space.data.local.OfflineDatabase
 import app.knowhere.space.data.local.ThemePreferences
 import app.knowhere.space.data.remote.NetworkModule
+import androidx.work.Configuration
 import app.knowhere.space.data.repository.AuthRepository
 import app.knowhere.space.data.repository.DataRepository
 import app.knowhere.space.notifications.ReminderWorker
@@ -13,7 +14,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 
-class KnowhereApp : Application(), SingletonImageLoader.Factory {
+class KnowhereApp : Application(), Configuration.Provider, SingletonImageLoader.Factory {
 
     lateinit var networkModule: NetworkModule
         private set
@@ -60,6 +61,9 @@ class KnowhereApp : Application(), SingletonImageLoader.Factory {
         ReminderWorker.schedulePeriodic(this)
         ShareShortcuts.sync(this, emptyList())
     }
+
+    override val workManagerConfiguration: Configuration =
+        Configuration.Builder().build()
 
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         return ImageLoader.Builder(context)

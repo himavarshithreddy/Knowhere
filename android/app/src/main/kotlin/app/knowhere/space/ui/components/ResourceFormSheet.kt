@@ -57,6 +57,10 @@ import app.knowhere.space.SharedPayload
 import app.knowhere.space.data.remote.CategoryDto
 import app.knowhere.space.data.remote.ExtractedMetadataDto
 import app.knowhere.space.data.remote.ResourceDto
+import app.knowhere.space.ui.logic.ResourceValidationResult
+import app.knowhere.space.ui.logic.computeRemindAtIso
+import app.knowhere.space.ui.logic.resolvePickedFileType
+import app.knowhere.space.ui.logic.validateResourceForm
 import app.knowhere.space.ui.theme.LocalKnowhereColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -136,10 +140,15 @@ fun ResourceFormSheet(
     ) { uri ->
         if (uri != null) {
             val mime = context.contentResolver.getType(uri)
-            selectedFileUri = uri
-            selectedFileMime = mime
-            type = if (mime == "application/pdf") "pdf" else "image"
-            error = null
+            val resolvedType = resolvePickedFileType(mime)
+            if (resolvedType == null) {
+                error = "Unsupported file type. Choose an image or PDF."
+            } else {
+                selectedFileUri = uri
+                selectedFileMime = mime
+                type = resolvedType
+                error = null
+            }
         }
     }
 
@@ -163,16 +172,7 @@ fun ResourceFormSheet(
         previewLoading = false
     }
 
-    fun computeRemindAt(): String? {
-        val now = ZonedDateTime.now()
-        val target = when (reminderMode) {
-            "tonight" -> now.withHour(22).withMinute(0).withSecond(0).withNano(0)
-            "tomorrow" -> now.plusDays(1).withHour(11).withMinute(0).withSecond(0).withNano(0)
-            "day_after" -> now.plusDays(2).withHour(11).withMinute(0).withSecond(0).withNano(0)
-            else -> return null
-        }
-        return target.toInstant().let { DateTimeFormatter.ISO_INSTANT.format(it) }
-    }
+    fun computeRemindAt(): String? = computeRemindAtIso(reminderMode)
 
     fun executeSave() {
         saving = true
@@ -200,35 +200,27 @@ fun ResourceFormSheet(
     }
 
     fun validateAndSave() {
-        if (selectedCategoryId.isBlank()) {
-            error = "Select a cluster first."
-            return
-        }
-        when (type) {
-            "link" -> {
-                val trimmed = url.trim()
-                if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
-                    error = "Enter a valid http:// or https:// URL."
-                    return
-                }
-                val isDuplicate = existingResources.any {
-                    it.deletedAt == null && it.url?.equals(trimmed, ignoreCase = true) == true
-                }
-                if (isDuplicate && !showDuplicateConfirm) {
-                    showDuplicateConfirm = true
-                    return
-                }
-            }
-            "note" -> if (noteBody.isBlank()) {
-                error = "Enter note content."
+        when (
+            val res = validateResourceForm(
+                type = type,
+                selectedCategoryId = selectedCategoryId,
+                url = url,
+                noteBody = noteBody,
+                hasSelectedFile = selectedFileUri != null,
+                existingResources = existingResources,
+                duplicateConfirmed = showDuplicateConfirm
+            )
+        ) {
+            is ResourceValidationResult.Invalid -> {
+                error = res.message
                 return
             }
-            "image", "pdf" -> if (selectedFileUri == null) {
-                error = "Select a file to upload."
+            ResourceValidationResult.DuplicateUrl -> {
+                showDuplicateConfirm = true
                 return
             }
+            ResourceValidationResult.Valid -> executeSave()
         }
-        executeSave()
     }
 
     if (showDuplicateConfirm) {

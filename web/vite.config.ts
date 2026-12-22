@@ -55,5 +55,33 @@ export default defineConfig({
       "/api": { target: "http://localhost:3000", changeOrigin: true }
     }
   },
-  test: { environment: "jsdom", globals: true, setupFiles: "./src/test/setup.ts" }
+  test: {
+    environment: "jsdom",
+    globals: true,
+    setupFiles: "./src/test/setup.ts",
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "json-summary", "html"],
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: [
+        "src/**/*.test.*",
+        "src/test/**",
+        "src/main.tsx",
+        "src/sw.ts",
+        "src/vite-env.d.ts",
+        "src/lib/firebase.ts",
+        "src/components/CustomCursor.tsx",
+        "src/components/WorkspaceAmbient.tsx",
+        "src/components/landing/CosmicScene.tsx",
+        "src/components/landing/KnowledgeGalaxy.tsx",
+        "src/components/landing/shaders.ts",
+      ],
+      thresholds: {
+        lines: 85,
+        statements: 85,
+        branches: 75,
+        functions: 85,
+      },
+    },
+  }
 });

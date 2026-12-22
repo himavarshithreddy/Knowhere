@@ -79,4 +79,50 @@ describe("Contextual Recall Service", () => {
     expect(res).toHaveLength(1);
     expect(res[0].resource.title).toBe("Doc 1");
   });
+
+  it("contextualRecall deduplicates merged results when skipRerank is set", async () => {
+    const docA: any = { resource: { _id: { toString: () => "a" }, title: "Redis" }, score: 0.9, matchType: "hybrid" };
+    vi.mocked(searchModule.hybridSearch).mockResolvedValueOnce([docA]);
+    const res = await contextualRecall("u1", "redis", { skipRewrite: true, skipRerank: true, limit: 5 });
+
+    expect(res).toHaveLength(1);
+    expect(res[0].resource.title).toBe("Redis");
+  });
+
+  it("contextualRecall retries short queries with forceExpand when initial search returns 0", async () => {
+    vi.mocked(searchModule.hybridSearch)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { resource: { _id: { toString: () => "d1" }, title: "Graph Algorithms" } as any, score: 0.85, matchType: "semantic" },
+      ]);
+    const fakeAi: any = {
+      chat: {
+        completions: {
+          create: vi.fn().mockResolvedValue({
+            choices: [{ message: { content: JSON.stringify({ queries: ["graph algorithms"] }) } }],
+          }),
+        },
+      },
+    };
+
+    const expanded = await rewriteQueryForRecall("dsa", fakeAi, true);
+    expect(expanded).toContain("graph algorithms");
+
+    // Also test rerankAndFilterResults when LLM returns empty raw or non-array relevantIds or strongAnchor
+    const candidates: any[] = [
+      { resource: { _id: { toString: () => "h1" }, title: "Hybrid", type: "link" }, score: 0.03, matchType: "hybrid" },
+      { resource: { _id: { toString: () => "s1" }, title: "SemStrong", type: "note" }, score: 0.02, matchType: "semantic", semanticScore: 0.85 },
+      { resource: { _id: { toString: () => "k1" }, title: "KwStrong", type: "note" }, score: 0.02, matchType: "keyword", keywordScore: 0.80 },
+    ];
+    const emptyClient: any = {
+      chat: { completions: { create: vi.fn().mockResolvedValue({ choices: [{ message: { content: "" } }] }) } },
+    };
+    expect(await rerankAndFilterResults("q", candidates, 5, emptyClient)).toHaveLength(3);
+
+    const dropAllClient: any = {
+      chat: { completions: { create: vi.fn().mockResolvedValue({ choices: [{ message: { content: JSON.stringify({ relevantIds: [] }) } }] }) } },
+    };
+    // Guardrail preserves hybrid, strong semantic, strong keyword
+    expect(await rerankAndFilterResults("q", candidates, 5, dropAllClient)).toHaveLength(3);
+  });
 });

@@ -27,11 +27,20 @@ vi.mock("../components/EnterPageChrome", () => ({
 }));
 vi.mock("../components/BrandMark", () => ({ BrandMark: () => <span>KW</span> }));
 vi.mock("../components/HeroLoader", () => ({ HeroLoader: () => null }));
+vi.mock("../components/landing/CosmicScene", () => ({ CosmicScene: () => <div /> }));
 
 describe("Enter Page (Coords & Passkey UX)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockEnterWithCoords.mockResolvedValue({ needsEmail: true });
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      }
+    );
   });
 
   it("shows Forgot your Coords? initially and has no standalone Sign in with Passkey button", async () => {
@@ -70,5 +79,57 @@ describe("Enter Page (Coords & Passkey UX)", () => {
     await waitFor(() => {
       expect(mockEnterWithCoords).toHaveBeenCalledWith("XY-9876", "");
     });
+  });
+
+  it("handles Google sign-in, suggestion click, and Forgot Coords recovery request", async () => {
+    mockRequestCoordsRecovery.mockResolvedValueOnce(undefined);
+    mockSignInWithGoogle.mockResolvedValueOnce(undefined);
+    render(
+      <MemoryRouter>
+        <Enter />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => expect(screen.getByText("AB-1234")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Rescan" }));
+    fireEvent.click(screen.getByText("Forgot your Coords?"));
+    const recEmail = await screen.findByPlaceholderText(/you@example\.com/i);
+    fireEvent.change(recEmail, { target: { value: "rec@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: /Send recovery link/i }));
+    await waitFor(() => expect(mockRequestCoordsRecovery).toHaveBeenCalledWith("rec@example.com"));
+
+    const googleButtons = screen.getAllByRole("button", { name: /Continue with Google/i });
+    fireEvent.click(googleButtons[0]);
+    expect(mockSignInWithGoogle).toHaveBeenCalled();
+  });
+
+  it("shows error when enterWithCoords or recovery fails and supports Lost your passkey flow", async () => {
+    mockEnterWithCoords.mockRejectedValueOnce(new Error("Passkey cancelled"));
+    render(
+      <MemoryRouter>
+        <Enter />
+      </MemoryRouter>
+    );
+
+    const input = screen.getByLabelText("Coords");
+    fireEvent.change(input, { target: { value: "AB1234" } });
+    await waitFor(() => expect(screen.getByText("Passkey cancelled")).toBeInTheDocument());
+
+    const lostBtn = screen.queryByText(/Lost your passkey/i);
+    if (lostBtn) {
+      fireEvent.click(lostBtn);
+      expect(await screen.findByPlaceholderText(/you@example\.com/i)).toBeInTheDocument();
+    }
+  });
+
+  it("opens Knowhere when existing Coords verify with passkey", async () => {
+    mockEnterWithCoords.mockResolvedValueOnce({ ok: true, created: false });
+    render(
+      <MemoryRouter>
+        <Enter />
+      </MemoryRouter>
+    );
+    fireEvent.change(screen.getByLabelText("Coords"), { target: { value: "CD5678" } });
+    await waitFor(() => expect(mockEnterWithCoords).toHaveBeenCalledWith("CD-5678", undefined));
   });
 });

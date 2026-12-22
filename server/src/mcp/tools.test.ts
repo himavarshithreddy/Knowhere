@@ -36,6 +36,7 @@ vi.mock("../models/index.js", () => ({
   Category: {
     find: vi.fn().mockReturnValue({ sort: vi.fn().mockResolvedValue([]) }),
     findOne: vi.fn(),
+    countDocuments: vi.fn(),
     create: vi.fn()
   },
   SearchEvent: {
@@ -236,6 +237,115 @@ describe("MCP Tools", () => {
         locked: { $ne: true }
       });
       expect(res.isError).toBe(true);
+    });
+
+    it("lists categories via list_categories and creates via create_category", async () => {
+      registerTools();
+      const listCatHandler = vi.mocked(registerAppTool).mock.calls.find((c: any) => c[1] === "list_categories")![3];
+      const createCatHandler = vi.mocked(registerAppTool).mock.calls.find((c: any) => c[1] === "create_category")![3];
+
+      vi.mocked(extractUserFromMcpContext).mockReturnValue({ uid: "user1" });
+      vi.mocked(Category.find).mockReturnValueOnce({
+        sort: vi.fn().mockResolvedValueOnce([{ categoryId: "general", name: "General", isDefault: true, order: 0 }]),
+      } as any);
+
+      const listRes: any = await listCatHandler({}, {});
+      expect(listRes.isError).toBeUndefined();
+      expect(listRes.structuredContent.categories).toHaveLength(1);
+
+      vi.mocked(Category.findOne).mockResolvedValueOnce(null);
+      vi.mocked(Category.countDocuments).mockResolvedValueOnce(1);
+      vi.mocked(Category.create).mockResolvedValueOnce({ categoryId: "cat-2", name: "Systems" } as any);
+      const createdRes: any = await createCatHandler({ name: "Systems" }, {});
+      expect(createdRes.isError).toBeUndefined();
+      expect(createdRes.structuredContent.name).toBe("Systems");
+    });
+
+    it("updates a resource via update_resource and handles missing resource", async () => {
+      registerTools();
+      const updateHandler = vi.mocked(registerAppTool).mock.calls.find((c: any) => c[1] === "update_resource")![3];
+      vi.mocked(extractUserFromMcpContext).mockReturnValue({ uid: "user1" });
+
+      vi.mocked(Resource.findOne).mockResolvedValueOnce(null);
+      const miss: any = await updateHandler({ id: "507f1f77bcf86cd799439011", title: "New" }, {});
+      expect(miss.isError).toBe(true);
+
+      const save = vi.fn().mockResolvedValue(undefined);
+      const doc: any = {
+        _id: { toString: () => "507f1f77bcf86cd799439011" },
+        title: "Old",
+        tags: [],
+        actionStatus: "saved",
+        save,
+      };
+      vi.mocked(Resource.findOne).mockResolvedValueOnce(doc);
+      const ok: any = await updateHandler(
+        { id: "507f1f77bcf86cd799439011", title: "Updated", actionStatus: "completed", tags: ["dsa"] },
+        {}
+      );
+      expect(ok.isError).toBeUndefined();
+      expect(doc.title).toBe("Updated");
+      expect(save).toHaveBeenCalled();
+    });
+
+    it("deletes a resource cleanly via delete_resource and handles duplicate category on create_category", async () => {
+      registerTools();
+      const delHandler = vi.mocked(registerAppTool).mock.calls.find((c: any) => c[1] === "delete_resource")![3];
+      const createCatHandler = vi.mocked(registerAppTool).mock.calls.find((c: any) => c[1] === "create_category")![3];
+      vi.mocked(extractUserFromMcpContext).mockReturnValue({ uid: "user1" });
+
+      const doc: any = {
+        _id: { toString: () => "507f1f77bcf86cd799439011" },
+        title: "To Trash",
+        deletedAt: null,
+        save: vi.fn().mockResolvedValue(undefined),
+      };
+      vi.mocked(Resource.findOne).mockResolvedValueOnce(doc);
+      const delRes: any = await delHandler({ id: "507f1f77bcf86cd799439011" }, {});
+      expect(delRes.isError).toBeUndefined();
+      expect(doc.deletedAt).toBeInstanceOf(Date);
+
+      vi.mocked(Category.findOne).mockResolvedValueOnce({ categoryId: "dup", name: "DSA" } as any);
+      const dupRes: any = await createCatHandler({ name: "DSA" }, {});
+      expect(dupRes.structuredContent).toEqual({ id: "dup", name: "DSA", created: false });
+    });
+
+    it("covers save_resource link+transcription, unauthenticated guards, and invalid ObjectId on update/delete", async () => {
+      registerTools();
+      const saveHandler = vi.mocked(registerAppTool).mock.calls.find((c: any) => c[1] === "save_resource")![3];
+      const updateHandler = vi.mocked(registerAppTool).mock.calls.find((c: any) => c[1] === "update_resource")![3];
+      const delHandler = vi.mocked(registerAppTool).mock.calls.find((c: any) => c[1] === "delete_resource")![3];
+      const listCatHandler = vi.mocked(registerAppTool).mock.calls.find((c: any) => c[1] === "list_categories")![3];
+      const createCatHandler = vi.mocked(registerAppTool).mock.calls.find((c: any) => c[1] === "create_category")![3];
+
+      vi.mocked(extractUserFromMcpContext).mockReturnValue(null);
+      expect(((await listCatHandler({}, {})) as any).isError).toBe(true);
+      expect(((await createCatHandler({ name: "X" }, {})) as any).isError).toBe(true);
+      expect(((await updateHandler({ id: "bad", title: "X" }, {})) as any).isError).toBe(true);
+      expect(((await delHandler({ id: "bad" }, {})) as any).isError).toBe(true);
+
+      vi.mocked(extractUserFromMcpContext).mockReturnValue({ uid: "user1" });
+      expect(((await updateHandler({ id: "bad-id", title: "X" }, {})) as any).isError).toBe(true);
+      expect(((await delHandler({ id: "bad-id" }, {})) as any).isError).toBe(true);
+      expect(((await createCatHandler({ name: "   " }, {})) as any).isError).toBe(true);
+
+      // save_resource link missing url -> error
+      expect(((await saveHandler({ type: "link", title: "No URL" }, {})) as any).isError).toBe(true);
+
+      // save_resource valid link with tags and category fallback
+      vi.mocked(Category.findOne).mockResolvedValueOnce(null);
+      vi.mocked(Resource.create).mockResolvedValueOnce({
+        _id: "507f1f77bcf86cd799439015",
+        title: "YT",
+        type: "link",
+        categoryId: "general",
+      } as any);
+      const linkRes: any = await saveHandler(
+        { type: "link", url: "https://youtube.com/watch?v=1", title: "YT", description: "Video", tags: ["dsa"] },
+        {}
+      );
+      expect(linkRes.isError).toBeUndefined();
+      expect(linkRes.structuredContent.categoryId).toBe("general");
     });
   });
 });

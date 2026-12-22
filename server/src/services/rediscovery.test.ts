@@ -1,6 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { getTieredRecommendations } from "./rediscovery.js";
+import {
+  getTieredRecommendations,
+  getDailyFallbackNotification,
+  getActiveMissions,
+  getBrokenPromises,
+  getOpportunities,
+  getWeeklyRecap,
+} from "./rediscovery.js";
 import { Resource, InteractionEvent, SearchEvent } from "../models/index.js";
+import { NotificationLedger } from "../models/EventLog.js";
 import * as searchModule from "./search.js";
 
 vi.mock("../models/index.js", () => ({
@@ -190,5 +198,200 @@ describe("Rediscovery Service", () => {
     expect(k8sPick?.tier).toBe(1);
     expect(k8sPick?.reason).toContain('Conceptually related to your recent search: "container orchestration"');
     expect(results.some((r) => String(r.resource._id) === "w1")).toBe(false);
+  });
+
+  it("surfaces Tier 3 knowledge decay for opened-once old items without application", async () => {
+    const decayed = {
+      _id: "kd1",
+      title: "Old Paper",
+      type: "pdf",
+      createdAt: new Date(now - 200 * dayMs),
+    };
+    vi.mocked(Resource.find).mockReturnValue({ lean: vi.fn().mockResolvedValue([decayed]) } as any);
+    vi.mocked(InteractionEvent.find).mockReturnValue({
+      lean: vi.fn().mockResolvedValue([
+        { resourceId: "kd1", type: "open" },
+      ]),
+    } as any);
+    vi.mocked(SearchEvent.find).mockReturnValue({
+      sort: vi.fn().mockReturnValue({ limit: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([]) }) }),
+    } as any);
+
+    const results = await getTieredRecommendations(userId);
+    const hit = results.find((r) => String(r.resource._id) === "kd1" && r.tier === 3);
+    expect(hit).toBeDefined();
+    expect(hit?.reason).toContain("Knowledge is decaying");
+  });
+
+  it("getDailyFallbackNotification handles cold start (<5 resources) and fatigued suppression", async () => {
+    const coldDocs = [
+      { _id: "c1", title: "Saved 1", type: "link", createdAt: new Date(now - 3 * dayMs) },
+      { _id: "c2", title: "Saved 2", type: "note", createdAt: new Date(now - 10 * dayMs) },
+    ];
+    vi.mocked(Resource.find).mockReturnValue({ lean: vi.fn().mockResolvedValue(coldDocs) } as any);
+    vi.mocked(NotificationLedger.find).mockReturnValue({
+      lean: vi.fn().mockResolvedValue([{ resourceId: "c1", createdAt: new Date(now - dayMs) }]),
+    } as any);
+
+    const coldPick = await getDailyFallbackNotification(userId);
+    expect(coldPick?.selectionReason).toBe("cold_start");
+    expect(String(coldPick?.resource._id)).toBe("c2");
+
+    // 5+ resources with >= 7 unclicked recent impressions -> fatigued -> null
+    const manyDocs = Array.from({ length: 5 }, (_, i) => ({
+      _id: `r${i}`,
+      title: `Doc ${i}`,
+      type: "link",
+      createdAt: new Date(now - 100 * dayMs),
+    }));
+    const fatiguedLedger = Array.from({ length: 8 }, (_, i) => ({
+      resourceId: `r${i % 5}`,
+      createdAt: new Date(now - 2 * dayMs),
+      clicked: false,
+    }));
+    vi.mocked(Resource.find).mockReturnValue({ lean: vi.fn().mockResolvedValue(manyDocs) } as any);
+    vi.mocked(NotificationLedger.find).mockReturnValue({ lean: vi.fn().mockResolvedValue(fatiguedLedger) } as any);
+
+    expect(await getDailyFallbackNotification(userId)).toBeNull();
+  });
+
+  it("getDailyFallbackNotification selects from weighted tiers and falls back to unread/scored picks", async () => {
+    const manyDocs = Array.from({ length: 6 }, (_, i) => ({
+      _id: `r${i}`,
+      title: `Distributed Systems ${i}`,
+      type: "link",
+      tags: [`tag${i}`],
+      createdAt: new Date(now - 100 * dayMs),
+    }));
+    vi.mocked(Resource.find).mockReturnValue({ lean: vi.fn().mockResolvedValue(manyDocs) } as any);
+    vi.mocked(NotificationLedger.find).mockReturnValue({ lean: vi.fn().mockResolvedValue([]) } as any);
+    vi.mocked(InteractionEvent.find).mockReturnValue({ lean: vi.fn().mockResolvedValue([]) } as any);
+    vi.mocked(SearchEvent.find)
+      .mockReturnValueOnce({
+        sort: vi.fn().mockReturnValue({ limit: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([]) }) }),
+      } as any)
+      .mockReturnValueOnce({ lean: vi.fn().mockResolvedValue([]) } as any);
+
+    const pick = await getDailyFallbackNotification(userId);
+    expect(pick).not.toBeNull();
+    expect(pick?.engagementLevel).toBeDefined();
+  });
+
+  it("getActiveMissions, getBrokenPromises, getOpportunities, and getWeeklyRecap return expected slices", async () => {
+    vi.mocked(Resource.find).mockReturnValueOnce({
+      sort: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([{ _id: "m1" }]) }),
+    } as any);
+    expect(await getActiveMissions(userId)).toHaveLength(1);
+
+    vi.mocked(Resource.find).mockReturnValueOnce({
+      sort: vi.fn().mockReturnValue({ limit: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([{ _id: "bp1" }]) }) }),
+    } as any);
+    expect(await getBrokenPromises(userId)).toHaveLength(1);
+
+    vi.mocked(Resource.find).mockReturnValueOnce({
+      sort: vi.fn().mockReturnValue({ limit: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([{ _id: "op1" }]) }) }),
+    } as any);
+    expect(await getOpportunities(userId)).toHaveLength(1);
+
+    vi.mocked(Resource.find).mockReturnValueOnce({
+      lean: vi.fn().mockResolvedValue([
+        { _id: "1", createdAt: new Date(now - dayMs), lastStatusChangeAt: new Date(now - dayMs), actionStatus: "in_progress", tags: ["dsa"] },
+        { _id: "2", createdAt: new Date(now - dayMs), lastStatusChangeAt: new Date(now - dayMs), actionStatus: "completed", tags: ["dsa", "ai"] },
+        { _id: "3", createdAt: new Date(now - 20 * dayMs), lastStatusChangeAt: new Date(now - dayMs), actionStatus: "dormant", tags: ["old"] },
+      ]),
+    } as any);
+    const recap = await getWeeklyRecap(userId);
+    expect(recap.newSavesThisWeek).toBe(2);
+    expect(recap.projectsStarted).toBe(1);
+    expect(recap.projectsCompleted).toBe(1);
+    expect(recap.itemsGoneDormant).toBe(1);
+    expect(recap.topTagsThisWeek[0]).toBe("dsa");
+  });
+
+  it("handles spaced repetition, hibernation/cooldown escape hatch, unread fallback, and scoredFallbackPick", async () => {
+    const clickedAt = new Date(now - 2 * dayMs);
+    const docs = Array.from({ length: 5 }, (_, i) => ({
+      _id: `sr${i}`,
+      title: `SR Resource ${i}`,
+      type: "link",
+      tags: ["systems"],
+      favorite: i === 0,
+      viewCount: i,
+      intentType: "mission",
+      actionStatus: "in_progress",
+      milestones: [{ text: "m", completed: false }],
+      lastViewedAt: new Date(now - 10 * dayMs),
+      createdAt: new Date(now - 100 * dayMs),
+    }));
+
+    // Scenario A: spaced repetition due (clicked 2d ago, interval=1d, follow-up open exists)
+    vi.mocked(Resource.find).mockReturnValue({ lean: vi.fn().mockResolvedValue(docs) } as any);
+    vi.mocked(NotificationLedger.find).mockReturnValue({
+      lean: vi.fn().mockResolvedValue([
+        { resourceId: "sr0", clicked: true, clickedAt, createdAt: clickedAt },
+      ]),
+    } as any);
+    vi.mocked(InteractionEvent.find)
+      .mockReturnValueOnce({ lean: vi.fn().mockResolvedValue([]) } as any)
+      .mockReturnValueOnce({
+        lean: vi.fn().mockResolvedValue([{ resourceId: "sr0", type: "open", createdAt: new Date(clickedAt.getTime() + 1000) }]),
+      } as any);
+    vi.mocked(SearchEvent.find)
+      .mockReturnValueOnce({
+        sort: vi.fn().mockReturnValue({ limit: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([]) }) }),
+      } as any)
+      .mockReturnValueOnce({ lean: vi.fn().mockResolvedValue([]) } as any);
+
+    const srPick = await getDailyFallbackNotification(userId);
+    expect(srPick).not.toBeNull();
+
+    // Scenario B: no tiered recs (all recently created), all opened -> triggers scoredFallbackPick
+    const recentOpenedDocs = Array.from({ length: 5 }, (_, i) => ({
+      _id: `ro${i}`,
+      title: `Recent Opened ${i}`,
+      type: "note",
+      favorite: true,
+      viewCount: 2,
+      intentType: "mission",
+      actionStatus: "in_progress",
+      milestones: [{ text: "a", completed: true }, { text: "b", completed: false }],
+      lastViewedAt: new Date(now - 1000),
+      createdAt: new Date(now - 2 * dayMs),
+    }));
+    vi.mocked(Resource.find).mockReturnValue({ lean: vi.fn().mockResolvedValue(recentOpenedDocs) } as any);
+    vi.mocked(NotificationLedger.find).mockReturnValue({ lean: vi.fn().mockResolvedValue([]) } as any);
+    vi.mocked(InteractionEvent.find)
+      .mockReturnValueOnce({ lean: vi.fn().mockResolvedValue([]) } as any)
+      .mockReturnValueOnce({
+        lean: vi.fn().mockResolvedValue(recentOpenedDocs.map((d) => ({ resourceId: d._id, type: "open" }))),
+      } as any);
+    vi.mocked(SearchEvent.find)
+      .mockReturnValueOnce({
+        sort: vi.fn().mockReturnValue({ limit: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([]) }) }),
+      } as any)
+      .mockReturnValueOnce({ lean: vi.fn().mockResolvedValue([]) } as any);
+
+    const scoredPick = await getDailyFallbackNotification(userId);
+    expect(scoredPick?.selectionReason).toBe("scored_fallback");
+
+    // Scenario C: unread_random + criticalQueries >= 6 + dismissedAt ledger
+    vi.mocked(Resource.find).mockReturnValue({ lean: vi.fn().mockResolvedValue(recentOpenedDocs) } as any);
+    vi.mocked(NotificationLedger.find).mockReturnValue({
+      lean: vi.fn().mockResolvedValue([
+        { resourceId: "ro0", createdAt: new Date(now - dayMs), dismissedAt: new Date(now - dayMs) },
+      ]),
+    } as any);
+    vi.mocked(InteractionEvent.find)
+      .mockReturnValueOnce({ lean: vi.fn().mockResolvedValue([]) } as any)
+      .mockReturnValueOnce({ lean: vi.fn().mockResolvedValue([]) } as any);
+    const sixSearches = Array.from({ length: 6 }, () => ({ query: "recent", createdAt: new Date(now - dayMs) }));
+    vi.mocked(SearchEvent.find)
+      .mockReturnValueOnce({
+        sort: vi.fn().mockReturnValue({ limit: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([]) }) }),
+      } as any)
+      .mockReturnValueOnce({ lean: vi.fn().mockResolvedValue(sixSearches) } as any);
+
+    const unreadPick = await getDailyFallbackNotification(userId);
+    expect(unreadPick?.selectionReason).toBe("unread_random");
   });
 });

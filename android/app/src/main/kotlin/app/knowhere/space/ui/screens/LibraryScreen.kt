@@ -66,6 +66,8 @@ import app.knowhere.space.ui.components.KnowhereSearchBar
 import app.knowhere.space.ui.components.KnowhereSegmentedBar
 import app.knowhere.space.ui.components.ResourceCard
 import app.knowhere.space.ui.components.resourceDisplayTitle
+import app.knowhere.space.ui.logic.filterAndSortResources
+import app.knowhere.space.ui.logic.filterBaseResources
 import app.knowhere.space.ui.theme.LocalKnowhereColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -113,12 +115,7 @@ fun LibraryScreen(
     }
 
     val baseResources = remember(dataState.resources, mode) {
-        when (mode) {
-            LibraryMode.TRASH -> dataState.resources.filter { it.deletedAt != null }
-            LibraryMode.FAVORITES -> dataState.resources.filter { it.deletedAt == null && it.favorite }
-            LibraryMode.ARCHIVE -> dataState.resources.filter { it.deletedAt == null && it.archived }
-            LibraryMode.LIBRARY -> dataState.resources.filter { it.deletedAt == null && !it.archived }
-        }
+        filterBaseResources(dataState.resources, mode)
     }
 
     val availableTags = remember(baseResources) {
@@ -145,34 +142,15 @@ fun LibraryScreen(
         sortOrder,
         categoriesById
     ) {
-        var list = baseResources
-        if (selectedCategoryId != null) {
-            list = list.filter { it.categoryId == selectedCategoryId }
-        }
-        if (intentFilter != "all") {
-            list = list.filter { it.intentType == intentFilter }
-        }
-        if (selectedTags.isNotEmpty()) {
-            list = list.filter { r -> r.tags.any { it in selectedTags } }
-        }
-        if (query.isNotBlank()) {
-            val q = query.trim().lowercase()
-            list = list.filter { r ->
-                val catName = categoriesById[r.categoryId]?.name.orEmpty().lowercase()
-                resourceDisplayTitle(r).lowercase().contains(q) ||
-                    r.description.lowercase().contains(q) ||
-                    (r.aiDescription?.lowercase()?.contains(q) == true) ||
-                    (r.url?.lowercase()?.contains(q) == true) ||
-                    (r.noteBody?.lowercase()?.contains(q) == true) ||
-                    catName.contains(q) ||
-                    r.tags.any { it.lowercase().contains(q) }
-            }
-        }
-        when (sortOrder) {
-            "oldest" -> list.sortedBy { it.createdAt }
-            "az" -> list.sortedBy { resourceDisplayTitle(it).lowercase() }
-            else -> list.sortedByDescending { it.createdAt }
-        }
+        filterAndSortResources(
+            baseResources = baseResources,
+            selectedCategoryId = selectedCategoryId,
+            intentFilter = intentFilter,
+            selectedTags = selectedTags,
+            query = query,
+            sortOrder = sortOrder,
+            categoriesById = categoriesById
+        )
     }
 
     LaunchedEffect(query, filteredResources.size) {

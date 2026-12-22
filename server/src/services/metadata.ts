@@ -222,12 +222,11 @@ export async function extractMetadata(rawUrl: string) {
   
   try {
     let html = "";
-    
-    if (playWrightOnlyDomains.includes(hostname)) {
-      throw new Error(`Site Fingerprint: Fast-tracking Playwright for ${hostname}`);
-    }
 
     try {
+      if (playWrightOnlyDomains.includes(hostname)) {
+        throw new Error(`Site Fingerprint: Fast-tracking Playwright for ${hostname}`);
+      }
       const response = await safeFetch(url.toString(), controller.signal);
       if (!response.ok) throw new Error(`Source returned ${response.status}.`);
       const length = Number(response.headers.get("content-length") ?? 0);
