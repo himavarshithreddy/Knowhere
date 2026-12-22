@@ -115,7 +115,7 @@ export async function createPasskeyRegistrationOptions(params: {
     rpID,
     userName: params.coords,
     userDisplayName: `Knowhere (${params.coords})`,
-    userID: new TextEncoder().encode(params.userIdSeed),
+    userID: crypto.createHash("sha256").update(params.userIdSeed).digest(),
     attestationType: "none",
     authenticatorSelection: {
       residentKey: "required",
