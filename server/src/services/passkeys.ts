@@ -116,6 +116,7 @@ export async function createPasskeyRegistrationOptions(params: {
     userName: params.coords,
     userDisplayName: `Knowhere (${params.coords})`,
     userID: crypto.createHash("sha256").update(params.userIdSeed).digest(),
+    timeout: 300000,
     attestationType: "none",
     authenticatorSelection: {
       residentKey: "required",
@@ -167,6 +168,7 @@ export async function createPasskeyAuthenticationOptions(params: {
   return generateAuthenticationOptions({
     rpID,
     userVerification: "preferred",
+    timeout: 300000,
     allowCredentials: params.allowPasskeys?.length
       ? params.allowPasskeys.map((p) => ({
           id: p.credentialId,

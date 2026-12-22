@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Archive, BellRing, Download, GripVertical, KeyRound, Lock, Moon, Plus, Trash2, UserRound } from "lucide-react";
 import { startRegistration } from "@simplewebauthn/browser";
@@ -31,6 +31,7 @@ export function Settings() {
   const [recoveryEmailInput, setRecoveryEmailInput] = useState("");
   const [passkeys, setPasskeys] = useState<Array<{ credentialId: string; deviceName: string; createdAt: string }>>([]);
   const [securityBusy, setSecurityBusy] = useState(false);
+  const registrationInProgress = useRef(false);
 
   useEffect(() => {
     if (!isCoordsAccount) return;
@@ -250,8 +251,10 @@ export function Settings() {
           <button
             type="button"
             className="button secondary"
-            disabled={securityBusy}
+            disabled={securityBusy || registrationInProgress.current}
             onClick={async () => {
+              if (registrationInProgress.current) return;
+              registrationInProgress.current = true;
               setSecurityBusy(true);
               setMessage("");
               try {
@@ -266,6 +269,7 @@ export function Settings() {
                 setMessage(err instanceof Error ? err.message : "Could not add passkey.");
               } finally {
                 setSecurityBusy(false);
+                registrationInProgress.current = false;
               }
             }}
           >
