@@ -95,7 +95,7 @@ describe("DataContext", () => {
     mockApi.uploadFile.mockRejectedValueOnce(new Error("upload err"));
     mockApi.deleteResource.mockResolvedValueOnce({ ok: true });
     await expect(
-      ctxRef!.saveResource({ type: "file", title: "F", description: "", categoryId: "general", file: new File(["x"], "x.png") })
+      ctxRef!.saveResource({ type: "note", title: "F", description: "", categoryId: "general", file: new File(["x"], "x.png") })
     ).rejects.toThrow("upload err");
     expect(mockApi.deleteResource).toHaveBeenCalledWith("r3");
 

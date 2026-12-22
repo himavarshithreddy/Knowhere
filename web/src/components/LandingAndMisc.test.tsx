@@ -75,14 +75,14 @@ describe("Landing & Misc UI Components", () => {
     render(
       <MemoryRouter>
         <MouseGlow />
-        <HeroDock />
+        <HeroDock><span>dock</span></HeroDock>
         <DiscoveriesFlow />
         <ClustersMap />
         <MemoryNebula />
         <ObservatorySearch />
         <MissionsControl />
         <KnowledgeGalaxy />
-        <CosmicFooter onEnterClick={onEnter} />
+        <CosmicFooter />
         <MagneticButton onClick={onEnter}>Launch</MagneticButton>
       </MemoryRouter>
     );

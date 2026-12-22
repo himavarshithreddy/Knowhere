@@ -135,7 +135,7 @@ describe("Web widgets & cards batch", () => {
         <BrokenPromiseCard resource={{ ...sampleResource, id: "b-nodate", targetDate: undefined }} onOpen={onOpen} />
         <OpportunityCard resource={sampleResource} onOpen={onOpen} />
         <TransmissionCard resource={sampleResource} reason="Searched 3x" onOpen={onOpen} onDismiss={onDismiss} />
-        <CategoryCard category={{ id: "c1", name: "Systems", order: 0, isDefault: false, normalizedName: "systems", createdAt: "", updatedAt: "" }} count={5} previews={["https://a.com/1.png"]} onOpen={onOpen} />
+        <CategoryCard category={{ id: "c1", name: "Systems", order: 0, isDefault: false, normalizedName: "systems", createdAt: "", updatedAt: "" }} count={5} previews={["https://a.com/1.png"]} view="list" onOpen={onOpen} />
         <WeeklyRecap recap={{ newSavesThisWeek: 3, reviewedThisWeek: 1, projectsStarted: 1, projectsCompleted: 0, itemsGoneDormant: 0, topTagsThisWeek: ["redis"] }} />
         <WeeklyRecap recap={{ newSavesThisWeek: 0, reviewedThisWeek: 0, projectsStarted: 0, projectsCompleted: 0, itemsGoneDormant: 0, topTagsThisWeek: [] }} />
         <ResourceMediaPreview resource={sampleResource} previewUrl="https://a.com/1.png" />
