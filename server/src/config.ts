@@ -4,6 +4,14 @@ import dotenv from "dotenv";
 
 dotenv.config({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), "../.env") });
 
+function requiredEnv(key: string): string {
+  const value = process.env[key];
+  if (!value) {
+    throw new Error(`${key} is not set. Set it in your .env file.`);
+  }
+  return value;
+}
+
 export const config = {
   port: Number(process.env.PORT ?? 3000),
   nodeEnv: process.env.NODE_ENV ?? "development",
@@ -23,9 +31,9 @@ export const config = {
   notifMaxImpressions: Number(process.env.NOTIF_MAX_IMPRESSIONS ?? 5),
   notifImpressionDecay: Number(process.env.NOTIF_IMPRESSION_DECAY ?? 0.6),
   notifHibernationDays: Number(process.env.NOTIF_HIBERNATION_DAYS ?? 30),
-  embeddingModel: process.env.EMBEDDING_MODEL,
-  llmModel: process.env.LLM_MODEL,
-  whisperModel: process.env.WHISPER_MODEL,
+  embeddingModel: requiredEnv("EMBEDDING_MODEL"),
+  llmModel: requiredEnv("LLM_MODEL"),
+  whisperModel: requiredEnv("WHISPER_MODEL"),
   groqApiKey: process.env.GROQ_API_KEY ?? "",
   ytDlpPath: process.env.YT_DLP_PATH ?? "yt-dlp",
   igCookiesPath: process.env.IG_COOKIES_PATH ?? "",
@@ -44,14 +52,3 @@ export const assertAuthConfig = () => {
   }
 };
 
-export const assertModelConfig = () => {
-  if (!config.embeddingModel) {
-    throw new Error("EMBEDDING_MODEL is not set. Set it in your .env file, e.g. EMBEDDING_MODEL=google/gemini-embedding-001");
-  }
-  if (!config.llmModel) {
-    throw new Error("LLM_MODEL is not set. Set it in your .env file, e.g. LLM_MODEL=google/gemini-3.5-flash-lite");
-  }
-  if (!config.whisperModel) {
-    throw new Error("WHISPER_MODEL is not set. Set it in your .env file, e.g. WHISPER_MODEL=whisper-large-v3");
-  }
-};
