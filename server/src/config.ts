@@ -23,8 +23,9 @@ export const config = {
   notifMaxImpressions: Number(process.env.NOTIF_MAX_IMPRESSIONS ?? 5),
   notifImpressionDecay: Number(process.env.NOTIF_IMPRESSION_DECAY ?? 0.6),
   notifHibernationDays: Number(process.env.NOTIF_HIBERNATION_DAYS ?? 30),
-  embeddingModel: process.env.EMBEDDING_MODEL ?? "google/gemini-embedding-001",
-  llmModel: process.env.LLM_MODEL ?? "google/gemini-3.5-flash-lite",
+  embeddingModel: process.env.EMBEDDING_MODEL,
+  llmModel: process.env.LLM_MODEL,
+  whisperModel: process.env.WHISPER_MODEL,
   groqApiKey: process.env.GROQ_API_KEY ?? "",
   ytDlpPath: process.env.YT_DLP_PATH ?? "yt-dlp",
   igCookiesPath: process.env.IG_COOKIES_PATH ?? "",
@@ -40,5 +41,17 @@ export const assertAuthConfig = () => {
   }
   if (config.nodeEnv === "production" && config.jwtSecret === "dev-only-change-in-production") {
     throw new Error("Set JWT_SECRET in production.");
+  }
+};
+
+export const assertModelConfig = () => {
+  if (!config.embeddingModel) {
+    throw new Error("EMBEDDING_MODEL is not set. Set it in your .env file, e.g. EMBEDDING_MODEL=google/gemini-embedding-001");
+  }
+  if (!config.llmModel) {
+    throw new Error("LLM_MODEL is not set. Set it in your .env file, e.g. LLM_MODEL=google/gemini-3.5-flash-lite");
+  }
+  if (!config.whisperModel) {
+    throw new Error("WHISPER_MODEL is not set. Set it in your .env file, e.g. WHISPER_MODEL=whisper-large-v3");
   }
 };

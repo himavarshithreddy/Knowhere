@@ -158,7 +158,7 @@ async function transcribeWithGroqWhisper(audioFilePath: string): Promise<string>
 
   const resp = await groq.audio.transcriptions.create({
     file: fs.createReadStream(audioFilePath),
-    model: "whisper-large-v3",
+    model: config.whisperModel,
     response_format: "text",
   });
 
