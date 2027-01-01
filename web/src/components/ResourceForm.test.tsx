@@ -50,7 +50,7 @@ describe("ResourceForm", () => {
     const noteInput = screen.getByPlaceholderText(/Write|Note|Capture/i);
     fireEvent.change(noteInput, { target: { value: "Consistent hashing notes\nVirtual nodes" } });
 
-    const submitBtn = screen.getByRole("button", { name: /Log discovery/i });
+    const submitBtn = screen.getByRole("button", { name: /Save discovery/i });
     fireEvent.click(submitBtn);
 
     await waitFor(() => expect(saveResourceMock).toHaveBeenCalled());
@@ -69,7 +69,7 @@ describe("ResourceForm", () => {
     const urlInput = screen.getByPlaceholderText(/https:\/\//i);
     fireEvent.change(urlInput, { target: { value: "not-a-url" } });
 
-    fireEvent.click(screen.getByRole("button", { name: /Log discovery/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Save discovery/i }));
     await waitFor(() => expect(saveResourceMock).not.toHaveBeenCalled());
   });
 
@@ -87,14 +87,14 @@ describe("ResourceForm", () => {
 
     // Select classification & reminder & toggle vault
     fireEvent.change(screen.getByLabelText("Classification"), { target: { value: "mission" } });
-    fireEvent.change(screen.getByLabelText("Remind me"), { target: { value: "tonight" } });
+    fireEvent.change(screen.getByLabelText("Reminder (optional)"), { target: { value: "tonight" } });
     fireEvent.click(screen.getByRole("button", { name: /Send to Vault/i }));
     expect(screen.getByRole("button", { name: /Locked in Vault/i })).toBeInTheDocument();
 
     // Valid link URL + save
     fireEvent.change(screen.getByPlaceholderText(/https:\/\//i), { target: { value: "https://redis.io/docs" } });
     await new Promise((r) => setTimeout(r, 650));
-    fireEvent.click(screen.getByRole("button", { name: /Log discovery/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Save discovery/i }));
     await waitFor(() => expect(saveResourceMock).toHaveBeenCalled());
   });
 
@@ -125,13 +125,13 @@ describe("ResourceForm", () => {
     render(<ResourceForm open={true} onClose={vi.fn()} initialCategory="general" />);
     fireEvent.click(screen.getByText("Note"));
     fireEvent.change(screen.getByPlaceholderText(/Write|Note|Capture/i), { target: { value: "My Note" } });
-    fireEvent.click(screen.getByRole("button", { name: /Log discovery/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Save discovery/i }));
     await waitFor(() => expect(screen.getByText("Network error")).toBeInTheDocument());
   });
 
   it("handles day_after and custom reminder modes", () => {
     render(<ResourceForm open={true} onClose={vi.fn()} initialCategory="general" />);
-    const remSelect = screen.getByLabelText("Remind me");
+    const remSelect = screen.getByLabelText("Reminder (optional)");
     fireEvent.change(remSelect, { target: { value: "day_after" } });
     fireEvent.change(remSelect, { target: { value: "custom" } });
     const dt = screen.getByLabelText(/Reminder date/i);

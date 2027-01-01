@@ -183,7 +183,10 @@ export function ResourceForm({ open, onClose, initialCategory }: Props) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!categoryId) {
-      setError("Add a cluster."); return;
+      setError("Choose a cluster."); return;
+    }
+    if (reminderMode === "custom" && !customReminderDate) {
+      setError("Choose a reminder date and time."); return;
     }
     if (type === "link" && !url.trim()) { setError("Add a URL."); return; }
     if (type === "link") {
@@ -295,7 +298,7 @@ export function ResourceForm({ open, onClose, initialCategory }: Props) {
         </div>
         <div className="form-scroll">
           <div className="form-col-left">
-            {type === "link" && <div className="field"><label htmlFor="resource-url">URL</label>
+            {type === "link" && <div className="field"><label htmlFor="resource-url">URL *</label>
               <div className="input-action url-field">
                 <input id="resource-url" ref={urlRef} type="url" value={url} onChange={(e) => setUrl(e.target.value)}
                   placeholder="https://example.com/article" required />
@@ -305,9 +308,9 @@ export function ResourceForm({ open, onClose, initialCategory }: Props) {
               <input type="file" accept={type === "pdf" ? "application/pdf" : "image/jpeg,image/png,image/webp,image/gif"}
                 onChange={(e) => selectFile(e.target.files?.[0])} />
               {file ? <><strong>{file.name}</strong><span>{(file.size / 1024 / 1024).toFixed(1)} MB · tap to replace</span></>
-                : <><Plus /><strong>Choose {type === "pdf" ? "a PDF" : "an image"}</strong><span>Maximum 25 MB</span></>}
+                : <><Plus /><strong>Choose {type === "pdf" ? "a PDF" : "an image"} *</strong><span>Maximum 25 MB</span></>}
             </label>}
-            {type === "note" && <div className="field"><label htmlFor="note-body">Note</label>
+            {type === "note" && <div className="field"><label htmlFor="note-body">Note *</label>
               <textarea id="note-body" ref={noteRef} value={body} onChange={(e) => setBody(e.target.value)} rows={8}
                 placeholder="Write what you want to remember..." required /></div>}
             
@@ -350,7 +353,7 @@ export function ResourceForm({ open, onClose, initialCategory }: Props) {
               </div>
             </div>}
             
-            <div className="field"><label htmlFor="resource-category">Cluster</label>
+            <div className="field"><label htmlFor="resource-category">Cluster *</label>
               <div className="cluster-row">
                 <select id="resource-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
                   <option value="">Choose a cluster</option>
@@ -376,7 +379,7 @@ export function ResourceForm({ open, onClose, initialCategory }: Props) {
               </div>
 
               <div className="field">
-                <label htmlFor="resource-reminder">Remind me</label>
+                <label htmlFor="resource-reminder">Reminder (optional)</label>
                 <select
                   id="resource-reminder"
                   value={reminderMode}
@@ -464,7 +467,7 @@ export function ResourceForm({ open, onClose, initialCategory }: Props) {
         </div>
         <footer><button type="button" className="button secondary" onClick={onClose}>Cancel</button>
           <button type="submit" className="button primary" disabled={status === "saving"}>
-            {status === "saving" ? <><LoaderCircle className="spin" size={17} /> Saving</> : "Log discovery"}
+            {status === "saving" ? <><LoaderCircle className="spin" size={17} /> Saving</> : "Save discovery"}
           </button></footer>
       </motion.form>
     </motion.div>}

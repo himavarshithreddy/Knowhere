@@ -231,11 +231,12 @@ export function Settings() {
             >
               <input
                 type="email"
+                aria-label="Recovery email (optional)"
                 value={recoveryEmailInput}
                 onChange={(e) => setRecoveryEmailInput(e.target.value)}
                 placeholder="Recovery email (optional)"
               />
-              <button className="button secondary" type="submit" disabled={securityBusy}>
+              <button className="button secondary" type="submit" disabled={securityBusy || !recoveryEmailInput.trim()}>
                 Save email
               </button>
             </form>

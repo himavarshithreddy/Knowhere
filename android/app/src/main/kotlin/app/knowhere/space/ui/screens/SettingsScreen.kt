@@ -824,8 +824,8 @@ fun SettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                "PUSH DIAGNOSTICS (FCM)",
-                                style = MaterialTheme.typography.labelSmall,
+                                "Push diagnostics (FCM)",
+                                style = MaterialTheme.typography.labelMedium,
                                 color = colors.muted
                             )
                             testPushStatus?.let {

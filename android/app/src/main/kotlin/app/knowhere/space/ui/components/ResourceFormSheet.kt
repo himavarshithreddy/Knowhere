@@ -303,8 +303,8 @@ fun ResourceFormSheet(
                     OutlinedTextField(
                         value = url,
                         onValueChange = { url = it; error = null },
-                        label = { Text("URL") },
-                        placeholder = { Text("https://...") },
+                        label = { Text("URL *") },
+                        placeholder = { Text("https://example.com/article") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -335,7 +335,7 @@ fun ResourceFormSheet(
                     OutlinedTextField(
                         value = noteBody,
                         onValueChange = { noteBody = it; error = null },
-                        label = { Text("Note") },
+                        label = { Text("Note *") },
                         minLines = 4,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -359,7 +359,7 @@ fun ResourceFormSheet(
                     ) {
                         Icon(Icons.Rounded.UploadFile, contentDescription = null)
                         Spacer(Modifier.size(8.dp))
-                        Text(if (selectedFileUri != null) "File selected (tap to change)" else "Choose $type (max 25 MB)")
+                        Text(if (selectedFileUri != null) "File selected (tap to change)" else "Choose $type * (max 25 MB)")
                     }
                 }
             }
@@ -367,7 +367,7 @@ fun ResourceFormSheet(
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text("Context (optional)") },
+                label = { Text("Context note (optional)") },
                 minLines = 1,
                 maxLines = 3,
                 modifier = Modifier.fillMaxWidth()
@@ -378,7 +378,7 @@ fun ResourceFormSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("CLUSTER", style = MaterialTheme.typography.labelSmall, color = colors.muted)
+                Text("Cluster *", style = MaterialTheme.typography.labelMedium, color = colors.muted)
                 TextButton(onClick = { showNewCategory = !showNewCategory }) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Text("New cluster")
@@ -439,7 +439,7 @@ fun ResourceFormSheet(
                 }
             }
 
-            Text("REMINDER", style = MaterialTheme.typography.labelSmall, color = colors.muted)
+            Text("Reminder (optional)", style = MaterialTheme.typography.labelMedium, color = colors.muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(
                     "none" to "None",
@@ -583,7 +583,7 @@ fun ResourceFormSheet(
                 colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (saving) "Saving..." else "Save Discovery")
+                Text(if (saving) "Saving..." else "Save discovery")
             }
 
             Spacer(Modifier.height(20.dp))

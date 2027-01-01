@@ -258,10 +258,11 @@ export const startPushCron = () => {
       const now = new Date();
       const overdueReminders = await Resource.find({
         remindAt: { $lte: now, $ne: null },
-        deletedAt: null
-      }).populate('ownerId');
+        deletedAt: null,
+        locked: { $ne: true }
+      });
 
-      const userIds = [...new Set(overdueReminders.map(r => r.ownerId))];
+      const userIds = [...new Set(overdueReminders.map(r => r.userId || r.ownerId))];
       const users = await User.find({
         uid: { $in: userIds },
         $or: [
@@ -272,7 +273,7 @@ export const startPushCron = () => {
       const userMap = new Map(users.map(u => [u.uid, u]));
 
       for (const resource of overdueReminders) {
-        const user = userMap.get(resource.ownerId);
+        const user = userMap.get(resource.userId || resource.ownerId);
         const hasWeb = Boolean(user?.pushSubscriptions && user.pushSubscriptions.length > 0);
         const hasFcm = Boolean(user?.fcmTokens && user.fcmTokens.length > 0);
         if (!user || (!hasWeb && !hasFcm)) continue;

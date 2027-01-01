@@ -153,7 +153,7 @@ describe("pushCron service", () => {
       remindAt: new Date("2026-06-15T10:59:00.000Z"),
       save: saveReminderRes,
     };
-    resFindMock.mockReturnValueOnce({ populate: vi.fn().mockResolvedValue([overdueRes]) });
+    resFindMock.mockResolvedValueOnce([overdueRes]);
     userFindMock.mockResolvedValueOnce([
       {
         uid: "u1",
