@@ -2,12 +2,11 @@ import { Router, type NextFunction, type Request, type Response } from "express"
 import multer from "multer";
 import { allowedUploadTypes, MAX_UPLOAD_BYTES } from "@knowhere/shared";
 import { requireAuth } from "../middleware/auth.js";
-import { Resource, User, InteractionEvent } from "../models/index.js";
+import { Resource, InteractionEvent } from "../models/index.js";
 import { deleteStoredFile, saveUploadedFile } from "../services/storage.js";
 import { resourceToApi } from "../utils/serialize.js";
-import { classifyResource } from "../services/classifier.js";
 import { generateResourceEmbedding } from "../services/embedding.js";
-import { enqueueResourceTranscription, isTranscribableUrl } from "../services/transcription.js";
+import { createAndEnrichResource } from "../services/resources.js";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -37,91 +36,40 @@ resourcesRouter.get("/", async (req, res) => {
 resourcesRouter.post("/", async (req, res) => {
   const { type, title, description, categoryId, url, noteBody, metadata, locked, intentType, remindAt } = req.body;
   if (!type || !categoryId) {
-    return res.status(400).json({ error: "Add a category." });
+    return res.status(400).json({ error: "Choose a cluster." });
   }
   if (type === "link" && !url?.trim()) {
     return res.status(400).json({ error: "Add a URL." });
   }
-  if (type !== "link" && !String(title ?? "").trim()) {
-    return res.status(400).json({ error: "Add a title and category." });
+  if (type === "note" && !String(noteBody ?? "").trim() && !String(title ?? "").trim()) {
+    return res.status(400).json({ error: "Enter note content." });
   }
 
-  const resolvedTitle = String(title ?? metadata?.title ?? "").trim();
-  const resolvedDesc = String(description ?? "").trim();
-  
-  const resource = await Resource.create({
+  const trimmedTitle = String(title ?? "").trim();
+  const resolvedTitle = trimmedTitle || (
+    type === "note"
+      ? String(noteBody ?? "").trim().split("\n")[0].slice(0, 60) || "Quick Note"
+      : type === "pdf"
+        ? "Uploaded PDF"
+        : type === "image"
+          ? "Uploaded Image"
+          : undefined
+  );
+
+  const resource = await createAndEnrichResource({
     userId: req.auth!.uid,
-    ownerId: req.auth!.uid,
     type,
     title: resolvedTitle,
-    description: resolvedDesc,
+    description,
     categoryId,
-    url: url ?? undefined,
-    noteBody: noteBody ?? undefined,
-    metadata: metadata ?? undefined,
-    favorite: false,
-    archived: false,
+    url,
+    noteBody,
+    metadata,
     locked: locked === true,
-    intentType: intentType && ["mission", "knowledge", "unclassified"].includes(intentType) ? intentType : "unclassified",
-    actionStatus: "saved",
-    tags: [],
-    targetDate: null,
-    remindAt: remindAt ? new Date(remindAt) : null,
-    deletedAt: null
+    intentType,
+    remindAt,
+    updateLastCategory: true,
   });
-
-  InteractionEvent.create({ userId: req.auth!.uid, resourceId: resource._id, type: "save" }).catch(console.error);
-
-  // Start classification and description generation asynchronously
-  (async () => {
-    try {
-      const classification = await classifyResource(resolvedTitle, resolvedDesc, url, metadata);
-      const updatePayload: any = {
-        tags: classification.tags,
-        ...(classification.aiDescription ? { aiDescription: classification.aiDescription } : {})
-      };
-      
-      // If user did not fill the description, populate it with the AI-generated summary
-      if (!resolvedDesc && classification.aiDescription) {
-        updatePayload.description = classification.aiDescription;
-      }
-      
-      // Only override intent if user didn't explicitly set one
-      if (!intentType || intentType === "unclassified") {
-        updatePayload.intentType = classification.intentType;
-      }
-      
-      await Resource.updateOne(
-        { _id: resource._id },
-        { $set: updatePayload }
-      );
-
-      // Generate vector embedding for semantic search
-      const updatedResource = await Resource.findById(resource._id);
-      if (updatedResource) {
-        const embedding = await generateResourceEmbedding(updatedResource);
-        if (embedding) {
-          await Resource.updateOne({ _id: resource._id }, { $set: { embedding } });
-        }
-      }
-
-      // Queue background transcription for YouTube / Instagram Reels
-      if (type === "link" && isTranscribableUrl(url)) {
-        await Resource.updateOne(
-          { _id: resource._id },
-          { $set: { transcriptionStatus: "pending", transcriptionNextRetryAt: new Date() } }
-        );
-        enqueueResourceTranscription(resource._id.toString());
-      }
-    } catch (err) {
-      console.error("Background classification or embedding failed:", err);
-    }
-  })();
-
-  await User.updateOne(
-    { uid: req.auth!.uid },
-    { $set: { "preferences.lastCategoryId": categoryId } }
-  );
 
   res.status(201).json(resourceToApi(resource));
 });

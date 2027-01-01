@@ -1,4 +1,14 @@
-import type { Category, ExtractedMetadata, Resource, UserPreferences, UserProfile } from "@knowhere/shared";
+import type {
+  Category,
+  ExtractedMetadata,
+  InstagramActivityItem,
+  InstagramIntegrationStatus,
+  InstagramPairingResponse,
+  InstagramPreferences,
+  Resource,
+  UserPreferences,
+  UserProfile,
+} from "@knowhere/shared";
 
 export type AuthProvider = "google" | "coords" | "code";
 
@@ -174,6 +184,16 @@ export const api = {
   unsubscribePush: (endpoint: string) => request<{ ok: boolean }>("/api/push/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint }) }),
   sendTestPush: () => request<{ ok: boolean; sentCount: number; failCount?: number }>("/api/push/test", { method: "POST" }),
   triggerDailyPush: () => request<{ ok: boolean; sentCount: number; failCount?: number; message?: string }>("/api/push/trigger-daily", { method: "POST" }),
+
+  getInstagramStatus: () => request<InstagramIntegrationStatus>("/api/integrations/instagram"),
+  createInstagramPairing: () => request<InstagramPairingResponse>("/api/integrations/instagram/pair", { method: "POST" }),
+  cancelInstagramPairing: () => request<{ ok: boolean }>("/api/integrations/instagram/pair", { method: "DELETE" }),
+  disconnectInstagram: () => request<{ ok: boolean; disconnected: boolean }>("/api/integrations/instagram", { method: "DELETE" }),
+  updateInstagramPreferences: (patch: Partial<InstagramPreferences>) =>
+    request<InstagramPreferences>("/api/integrations/instagram/preferences", { method: "PATCH", body: JSON.stringify(patch) }),
+  getInstagramActivity: () => request<{ activity: InstagramActivityItem[] }>("/api/integrations/instagram/activity"),
+  retryInstagramActivity: (eventId: string) =>
+    request<{ ok: boolean; status: string }>(`/api/integrations/instagram/activity/${encodeURIComponent(eventId)}/retry`, { method: "POST" }),
 
   uploadFile(resourceId: string, file: File, onProgress: (value: number) => void) {
     return new Promise<Resource>((resolve, reject) => {

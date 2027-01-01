@@ -30,6 +30,13 @@ const {
     sendTestPush: vi.fn(),
     triggerDailyPush: vi.fn(),
     resetVault: vi.fn(),
+    getInstagramStatus: vi.fn(),
+    createInstagramPairing: vi.fn(),
+    cancelInstagramPairing: vi.fn(),
+    disconnectInstagram: vi.fn(),
+    updateInstagramPreferences: vi.fn(),
+    getInstagramActivity: vi.fn(),
+    retryInstagramActivity: vi.fn(),
   },
   refreshUserMock: vi.fn(),
   addCategoryMock: vi.fn(),
@@ -85,6 +92,16 @@ describe("Settings page", () => {
       recoveryEmail: "me@example.com",
       passkeys: [{ credentialId: "pk1", deviceName: "Pixel 8", createdAt: "2026-01-01T00:00:00Z" }],
     });
+    mockApi.getInstagramStatus.mockResolvedValue({
+      configured: true,
+      connected: false,
+      instagramHandle: "knowhere.space",
+      tokenStatus: "active",
+      account: null,
+      pendingPairing: null,
+      preferences: { autoSave: true, saveReels: true, savePosts: true, defaultCategoryId: null },
+    });
+    mockApi.getInstagramActivity.mockResolvedValue({ activity: [] });
   });
 
   it("renders Coords account info, loads passkeys, saves recovery email, and exports library", async () => {
@@ -315,5 +332,151 @@ describe("Settings page", () => {
     );
     expect(screen.getByText("Google verified")).toBeInTheDocument();
     mockAuthUser.value = { uid: "coords_1", displayName: "AB-1234", email: "me@example.com", photoURL: null, authProvider: "coords", linkedGoogleEmail: null };
+  });
+
+  it("handles Instagram pairing code generation, cancellation, connected view, and disconnection", async () => {
+    mockApi.createInstagramPairing.mockResolvedValueOnce({
+      code: "KH-ABCD2345",
+      expiresAt: new Date(Date.now() + 600_000).toISOString(),
+      ttlSeconds: 600,
+      instagramHandle: "knowhere.space",
+    });
+    mockApi.getInstagramStatus
+      .mockResolvedValueOnce({
+        configured: true,
+        connected: false,
+        instagramHandle: "knowhere.space",
+        tokenStatus: "active",
+        account: null,
+        pendingPairing: null,
+        preferences: { autoSave: true, saveReels: true, savePosts: true, defaultCategoryId: null },
+      })
+      .mockResolvedValueOnce({
+        configured: true,
+        connected: false,
+        instagramHandle: "knowhere.space",
+        tokenStatus: "active",
+        account: null,
+        pendingPairing: { expiresAt: new Date(Date.now() + 600_000).toISOString(), createdAt: new Date().toISOString() },
+        preferences: { autoSave: true, saveReels: true, savePosts: true, defaultCategoryId: null },
+      })
+      .mockResolvedValueOnce({
+        configured: true,
+        connected: true,
+        instagramHandle: "knowhere.space",
+        tokenStatus: "active",
+        account: {
+          igsid: "ig-1",
+          username: "siddu_ig",
+          displayName: "Siddu",
+          profilePicUrl: null,
+          linkedAt: "2026-01-01T00:00:00Z",
+          lastInteractionAt: null,
+        },
+        pendingPairing: null,
+        preferences: { autoSave: true, saveReels: true, savePosts: true, defaultCategoryId: null },
+      })
+      .mockResolvedValueOnce({
+        configured: true,
+        connected: false,
+        instagramHandle: "knowhere.space",
+        tokenStatus: "active",
+        account: null,
+        pendingPairing: null,
+        preferences: { autoSave: true, saveReels: true, savePosts: true, defaultCategoryId: null },
+      });
+
+    render(
+      <MemoryRouter initialEntries={["/settings"]}>
+        <Settings />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => expect(screen.getByText("Connect Instagram")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("Connect Instagram"));
+    await waitFor(() => expect(screen.getByText("KH-ABCD2345")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText("Check status"));
+    await waitFor(() => expect(screen.getByText("@siddu_ig")).toBeInTheDocument());
+
+    mockApi.disconnectInstagram.mockResolvedValueOnce({ ok: true, disconnected: true });
+    fireEvent.click(screen.getByRole("button", { name: /Disconnect/i }));
+    expect(screen.getByText("Disconnect Instagram")).toBeInTheDocument();
+    const confirmBtns = screen.getAllByRole("button", { name: "Disconnect" });
+    fireEvent.click(confirmBtns[confirmBtns.length - 1]);
+    await waitFor(() => expect(mockApi.disconnectInstagram).toHaveBeenCalled());
+  });
+
+  it("updates Instagram preferences and retries failed activity items", async () => {
+    mockApi.getInstagramStatus.mockResolvedValueOnce({
+      configured: true,
+      connected: true,
+      instagramHandle: "knowhere.space",
+      tokenStatus: "active",
+      account: {
+        igsid: "ig-1",
+        username: "siddu_ig",
+        displayName: "Siddu",
+        profilePicUrl: null,
+        linkedAt: "2026-01-01T00:00:00Z",
+        lastInteractionAt: null,
+      },
+      pendingPairing: null,
+      preferences: { autoSave: true, saveReels: true, savePosts: true, defaultCategoryId: null },
+    });
+    mockApi.getInstagramActivity.mockResolvedValueOnce({
+      activity: [
+        {
+          id: "ev-1",
+          mid: "mid-1",
+          classification: "reel",
+          status: "failed",
+          title: "Broken Reel",
+          mediaId: "999",
+          resourceId: null,
+          error: "Network timeout",
+          replyStatus: "sent",
+          canRetry: true,
+          receivedAt: "2026-01-01T00:00:00Z",
+          processedAt: null,
+        },
+        {
+          id: "ev-2",
+          mid: "mid-2",
+          classification: "post",
+          status: "saved",
+          title: "Saved Post",
+          mediaId: "888",
+          resourceId: "res-888",
+          error: null,
+          replyStatus: "sent",
+          canRetry: false,
+          receivedAt: "2026-01-01T01:00:00Z",
+          processedAt: "2026-01-01T01:00:01Z",
+        },
+      ],
+    });
+    mockApi.updateInstagramPreferences.mockResolvedValueOnce({
+      autoSave: true,
+      saveReels: false,
+      savePosts: true,
+      defaultCategoryId: null,
+    });
+    mockApi.retryInstagramActivity.mockResolvedValueOnce({ ok: true, status: "queued" });
+
+    render(
+      <MemoryRouter initialEntries={["/settings"]}>
+        <Settings />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => expect(screen.getByText("@siddu_ig")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Broken Reel")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByLabelText("Save Instagram Reels"));
+    await waitFor(() => expect(mockApi.updateInstagramPreferences).toHaveBeenCalledWith({ saveReels: false }));
+
+    fireEvent.click(screen.getByRole("button", { name: /Retry/i }));
+    await waitFor(() => expect(mockApi.retryInstagramActivity).toHaveBeenCalledWith("ev-1"));
   });
 });

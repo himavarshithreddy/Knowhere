@@ -1,6 +1,10 @@
 package app.knowhere.space.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -10,6 +14,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,16 +30,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
@@ -41,6 +51,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,6 +86,7 @@ import app.knowhere.space.updater.AppUpdateInfo
 import app.knowhere.space.updater.UpdateCheckResult
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     user: AuthMeResponse,
@@ -107,6 +119,15 @@ fun SettingsScreen(
     var securityBusy by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
     var pendingExportContent by remember { mutableStateOf<String?>(null) }
+
+    var igStatus by remember { mutableStateOf<app.knowhere.space.data.remote.InstagramIntegrationStatusDto?>(null) }
+    var igPairing by remember { mutableStateOf<app.knowhere.space.data.remote.InstagramPairingResponseDto?>(null) }
+    var igActivity by remember { mutableStateOf<List<app.knowhere.space.data.remote.InstagramActivityItemDto>>(emptyList()) }
+    var igLoading by remember { mutableStateOf(true) }
+    var igBusy by remember { mutableStateOf(false) }
+    var igError by remember { mutableStateOf<String?>(null) }
+    var showDisconnectIgConfirm by remember { mutableStateOf(false) }
+    var igNowMs by remember { mutableStateOf(System.currentTimeMillis()) }
 
     val jsonExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -167,6 +188,48 @@ fun SettingsScreen(
                 passkeys = res.passkeys
                 if (!res.recoveryEmail.isNullOrBlank()) {
                     recoveryEmailInput = res.recoveryEmail
+                }
+            }
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(user.uid) {
+        igLoading = true
+        dataRepo.getInstagramStatus()
+            .onSuccess { res ->
+                igStatus = res
+                igError = null
+                if (res.connected) {
+                    dataRepo.getInstagramActivity().onSuccess { igActivity = it }
+                }
+            }
+            .onFailure { err ->
+                igError = err.message ?: "Could not load Instagram status."
+            }
+        igLoading = false
+    }
+
+    val activeIgExpiresAt = igPairing?.expiresAt ?: igStatus?.pendingPairing?.expiresAt
+    val isIgPairingActive = igStatus?.connected != true && !activeIgExpiresAt.isNullOrBlank() &&
+        runCatching { java.time.Instant.parse(activeIgExpiresAt).toEpochMilli() > igNowMs }.getOrDefault(false)
+
+    androidx.compose.runtime.LaunchedEffect(isIgPairingActive, activeIgExpiresAt) {
+        if (!isIgPairingActive) return@LaunchedEffect
+        var tick = 0
+        while (true) {
+            kotlinx.coroutines.delay(1000)
+            igNowMs = System.currentTimeMillis()
+            tick++
+            if (tick % 3 == 0) {
+                dataRepo.getInstagramStatus().onSuccess { res ->
+                    igStatus = res
+                    if (res.connected) {
+                        igPairing = null
+                        onShowMessage("Instagram account connected to Knowhere!")
+                        dataRepo.getInstagramActivity().onSuccess { igActivity = it }
+                    } else if (res.pendingPairing == null) {
+                        igPairing = null
+                    }
                 }
             }
         }
@@ -246,6 +309,36 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteAccountConfirm = false }) { Text("Cancel", color = colors.muted) }
+            }
+        )
+    }
+
+    if (showDisconnectIgConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDisconnectIgConfirm = false },
+            containerColor = colors.surface,
+            titleContentColor = colors.text,
+            textContentColor = colors.muted,
+            title = { Text("Disconnect Instagram?", style = MaterialTheme.typography.titleMedium) },
+            text = { Text("Unlink your Instagram account from Knowhere? Previously saved discoveries will stay in your library.", style = MaterialTheme.typography.bodyMedium) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDisconnectIgConfirm = false
+                    igBusy = true
+                    scope.launch {
+                        dataRepo.disconnectInstagram()
+                            .onSuccess {
+                                igPairing = null
+                                dataRepo.getInstagramStatus().onSuccess { igStatus = it }
+                                onShowMessage("Instagram account disconnected.")
+                            }
+                            .onFailure { onShowMessage(it.message ?: "Could not disconnect Instagram.") }
+                        igBusy = false
+                    }
+                }) { Text("Disconnect", color = colors.danger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDisconnectIgConfirm = false }) { Text("Cancel", color = colors.muted) }
             }
         )
     }
@@ -504,6 +597,341 @@ fun SettingsScreen(
                             ) {
                                 Text("Connect")
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Integrations · Instagram
+        item {
+            val handleName = igStatus?.instagramHandle ?: igPairing?.instagramHandle ?: "knowhere.space"
+            SettingsCard(
+                title = "INTEGRATIONS · INSTAGRAM",
+                subtitle = "Send Reels and posts via DM to @$handleName to save them automatically",
+                icon = Icons.Rounded.Link
+            ) {
+                igError?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = colors.danger)
+                }
+
+                val connectedAccount = igStatus?.account
+                when {
+                    igLoading -> {
+                        Text("Checking Instagram connection...", style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                    }
+                    igStatus?.connected == true && connectedAccount != null -> {
+                        val prefs = igStatus!!.preferences
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.surface2)
+                                .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = connectedAccount.username?.let { "@$it" } ?: connectedAccount.displayName ?: "Instagram Account",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.text,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "Connected · ${connectedAccount.linkedAt.take(10)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.accent
+                                )
+                            }
+                            TextButton(
+                                onClick = { showDisconnectIgConfirm = true },
+                                enabled = !igBusy
+                            ) {
+                                Text("Disconnect", color = colors.danger)
+                            }
+                        }
+
+                        HorizontalDivider(color = colors.line)
+
+                        fun updateIgPref(patch: app.knowhere.space.data.remote.InstagramPreferencesPatchRequest) {
+                            igBusy = true
+                            scope.launch {
+                                dataRepo.updateInstagramPreferences(patch)
+                                    .onSuccess { updated ->
+                                        igStatus = igStatus?.copy(preferences = updated)
+                                        onShowMessage("Instagram preferences saved.")
+                                    }
+                                    .onFailure { onShowMessage(it.message ?: "Could not update preferences.") }
+                                igBusy = false
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Auto-save shared content", style = MaterialTheme.typography.titleSmall, color = colors.text)
+                                Text("Save supported DMs automatically", style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                            }
+                            Switch(
+                                checked = prefs.autoSave,
+                                enabled = !igBusy,
+                                onCheckedChange = { updateIgPref(app.knowhere.space.data.remote.InstagramPreferencesPatchRequest(autoSave = it)) }
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Save Instagram Reels", style = MaterialTheme.typography.bodyMedium, color = colors.text)
+                            Switch(
+                                checked = prefs.saveReels,
+                                enabled = !igBusy && prefs.autoSave,
+                                onCheckedChange = { updateIgPref(app.knowhere.space.data.remote.InstagramPreferencesPatchRequest(saveReels = it)) }
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Save Instagram posts", style = MaterialTheme.typography.bodyMedium, color = colors.text)
+                            Switch(
+                                checked = prefs.savePosts,
+                                enabled = !igBusy && prefs.autoSave,
+                                onCheckedChange = { updateIgPref(app.knowhere.space.data.remote.InstagramPreferencesPatchRequest(savePosts = it)) }
+                            )
+                        }
+
+                        Text("DEFAULT CLUSTER", style = MaterialTheme.typography.labelSmall, color = colors.muted)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = prefs.defaultCategoryId == null,
+                                onClick = {
+                                    if (!igBusy) {
+                                        igBusy = true
+                                        scope.launch {
+                                            dataRepo.updateInstagramPreferences(
+                                                app.knowhere.space.data.remote.InstagramPreferencesPatchRequest(defaultCategoryId = null)
+                                            ).onSuccess { updated ->
+                                                igStatus = igStatus?.copy(preferences = updated)
+                                            }
+                                            igBusy = false
+                                        }
+                                    }
+                                },
+                                label = { Text("General (Default)") }
+                            )
+                            dataState.categories.forEach { cat ->
+                                FilterChip(
+                                    selected = prefs.defaultCategoryId == cat.id,
+                                    onClick = { updateIgPref(app.knowhere.space.data.remote.InstagramPreferencesPatchRequest(defaultCategoryId = cat.id)) },
+                                    label = { Text(cat.name) }
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(color = colors.line)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Recent activity", style = MaterialTheme.typography.labelMedium, color = colors.muted)
+                            TextButton(onClick = {
+                                scope.launch {
+                                    dataRepo.getInstagramActivity().onSuccess { igActivity = it }
+                                }
+                            }) {
+                                Text("Refresh")
+                            }
+                        }
+                        if (igActivity.isEmpty()) {
+                            Text("No Instagram messages received yet.", style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                        } else {
+                            igActivity.take(5).forEach { act ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(colors.surface2)
+                                        .border(1.dp, colors.line, RoundedCornerShape(8.dp))
+                                        .padding(10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = act.title ?: "Instagram ${act.classification}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = colors.text,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "${act.status.uppercase()} · ${act.receivedAt.take(10)}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (act.status == "saved") colors.accent else colors.muted
+                                        )
+                                    }
+                                    if (act.canRetry) {
+                                        TextButton(onClick = {
+                                            scope.launch {
+                                                dataRepo.retryInstagramActivity(act.id)
+                                                    .onSuccess {
+                                                        onShowMessage("Retry queued.")
+                                                        dataRepo.getInstagramActivity().onSuccess { igActivity = it }
+                                                    }
+                                                    .onFailure { onShowMessage(it.message ?: "Retry failed.") }
+                                            }
+                                        }) {
+                                            Text("Retry")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    isIgPairingActive && activeIgExpiresAt != null -> {
+                        val remainSec = runCatching {
+                            maxOf(0L, (java.time.Instant.parse(activeIgExpiresAt).toEpochMilli() - igNowMs) / 1000L)
+                        }.getOrDefault(0L)
+                        val countdown = "%d:%02d".format(remainSec / 60L, remainSec % 60L)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.surface2)
+                                .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("One-time pairing code", style = MaterialTheme.typography.titleSmall, color = colors.text)
+                                Text("Expires in $countdown", style = MaterialTheme.typography.labelSmall, color = colors.accent)
+                            }
+                            igPairing?.code?.takeIf { it.isNotBlank() }?.let { code ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(colors.surface)
+                                        .border(1.dp, colors.accent.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(code, style = MaterialTheme.typography.titleLarge, color = colors.text, fontWeight = FontWeight.Bold)
+                                    IconButton(onClick = {
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                        cm?.setPrimaryClip(ClipData.newPlainText("Knowhere Instagram Pairing Code", code))
+                                        onShowMessage("Code copied.")
+                                    }) {
+                                        Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy pairing code", tint = colors.accent)
+                                    }
+                                }
+                            }
+                            Text(
+                                text = "Send this code as a DM to @$handleName on Instagram.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.muted
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/${Uri.encode(handleName)}/"))
+                                            )
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, colors.line),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Open IG")
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        igBusy = true
+                                        scope.launch {
+                                            dataRepo.getInstagramStatus()
+                                                .onSuccess { res ->
+                                                    igStatus = res
+                                                    if (res.connected) {
+                                                        igPairing = null
+                                                        onShowMessage("Instagram connected!")
+                                                    }
+                                                }
+                                                .onFailure { onShowMessage(it.message ?: "Refresh failed.") }
+                                            igBusy = false
+                                        }
+                                    },
+                                    enabled = !igBusy,
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, colors.line),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Check")
+                                }
+                            }
+                            TextButton(
+                                onClick = {
+                                    igBusy = true
+                                    scope.launch {
+                                        dataRepo.cancelInstagramPairing()
+                                            .onSuccess {
+                                                igPairing = null
+                                                dataRepo.getInstagramStatus().onSuccess { igStatus = it }
+                                            }
+                                            .onFailure { onShowMessage(it.message ?: "Could not cancel pairing.") }
+                                        igBusy = false
+                                    }
+                                },
+                                enabled = !igBusy
+                            ) { Text("Cancel pairing", color = colors.muted) }
+                        }
+                    }
+                    else -> {
+                        Button(
+                            onClick = {
+                                igBusy = true
+                                igError = null
+                                scope.launch {
+                                    dataRepo.createInstagramPairing()
+                                        .onSuccess { res ->
+                                            igPairing = res
+                                            igNowMs = System.currentTimeMillis()
+                                            dataRepo.getInstagramStatus().onSuccess { igStatus = it }
+                                        }
+                                        .onFailure { err ->
+                                            igError = err.message ?: "Could not start Instagram pairing."
+                                        }
+                                    igBusy = false
+                                }
+                            },
+                            enabled = !igBusy,
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (igBusy) "Generating code..." else "Connect Instagram")
                         }
                     }
                 }

@@ -305,6 +305,19 @@ function DetailEditor({ resource, categories, onClose }: { resource: Resource; c
         <dt>Updated</dt><dd>{new Date(resource.updatedAt).toLocaleString()}</dd>
         {resource.fileName && <><dt>File</dt><dd>{resource.fileName}</dd></>}
         {resource.metadata?.author && <><dt>Author</dt><dd>{resource.metadata.author}</dd></>}
+        {resource.source?.platform === "instagram" && (
+          <>
+            <dt>Source</dt>
+            <dd>Instagram DM ({resource.source.contentType === "reel" ? "Reel" : "Post"})</dd>
+            {resource.source.mediaId && <><dt>Media ID</dt><dd>{resource.source.mediaId}</dd></>}
+            {!resource.url && (
+              <>
+                <dt>Permalink</dt>
+                <dd>Pending resolution</dd>
+              </>
+            )}
+          </>
+        )}
         <dt>Views</dt><dd>{resource.viewCount}</dd>
         {resource.lastViewedAt && <><dt>Last Viewed</dt><dd>{new Date(resource.lastViewedAt).toLocaleString()}</dd></>}
       </dl>

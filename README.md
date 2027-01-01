@@ -89,6 +89,7 @@ Knowhere/
 - MongoDB Atlas (with `vector_index` on `resources.embedding` for semantic search)
 - Firebase credentials (`server/firebase-service-account.json` & `android/app/google-services.json`, gitignored)
 - Optional: `yt-dlp`, `OPENROUTER_KEY`, and `GROQ_API_KEY` for AI classification, embeddings, and video/Reel transcription
+- Optional (Instagram DM Integration): Meta App & Instagram Professional account credentials (`INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `INSTAGRAM_WEBHOOK_VERIFY_TOKEN`, `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_ACCOUNT_ID`, `INSTAGRAM_HANDLE`) with webhook callback URL `<your-server>/api/integrations/instagram/webhook` subscribed to `messages` (`instagram_business_basic` / `instagram_business_manage_messages` or `instagram_basic` / `instagram_manage_messages`)
 
 ### Quick Start
 ```bash

@@ -11,6 +11,9 @@ import { startPurgeTrashJob } from "./jobs/purgeTrash.js";
 import { startAgingJob } from "./jobs/aging.js";
 import { startTranscriptionRetryJob } from "./jobs/transcriptionRetry.js";
 import { startEmbeddingBackfillJob } from "./jobs/embeddingBackfill.js";
+import { startInstagramMaintenanceJob } from "./jobs/instagramMaintenance.js";
+import { setInstagramContentSaveHandler } from "./services/instagramProcessor.js";
+import { ingestInstagramEventToLibrary } from "./services/instagramIngestion.js";
 import { startPushCron } from "./services/pushCron.js";
 import { accountRouter } from "./routes/account.js";
 import { authRouter } from "./routes/auth.js";
@@ -18,6 +21,7 @@ import { coordsAuthRouter } from "./routes/coordsAuth.js";
 import { categoriesRouter } from "./routes/categories.js";
 import { exportRouter } from "./routes/export.js";
 import { filesRouter } from "./routes/files.js";
+import { instagramRouter } from "./routes/instagram.js";
 import { interestsRouter } from "./routes/interests.js";
 import { meRouter } from "./routes/me.js";
 import { metadataRouter } from "./routes/metadata.js";
@@ -55,7 +59,12 @@ async function main() {
     }
   }) as never);
   app.use(cors({ origin: config.clientUrl, credentials: true }));
-  app.use(express.json({ limit: "2mb" }));
+  app.use(express.json({
+    limit: "2mb",
+    verify: (req, _res, buf) => {
+      (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+    }
+  }));
   app.use(express.urlencoded({ extended: true }));
   app.use(cookieParser() as never);
 
@@ -103,6 +112,7 @@ async function main() {
   app.use("/api/account", accountRouter);
   app.use("/api/vault", vaultRouter);
   app.use("/api/push", pushRouter);
+  app.use("/api/integrations/instagram", instagramRouter);
   app.use("/mcp", mcpRouter);
   app.use("/", oauthRouter);
 
@@ -115,10 +125,12 @@ async function main() {
     });
   }
 
+  setInstagramContentSaveHandler(ingestInstagramEventToLibrary);
   startPurgeTrashJob();
   startAgingJob();
   startTranscriptionRetryJob();
   startEmbeddingBackfillJob();
+  startInstagramMaintenanceJob();
   startPushCron();
   
   app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

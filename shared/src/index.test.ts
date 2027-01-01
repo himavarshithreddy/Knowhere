@@ -4,6 +4,8 @@ import {
   formatCoordsInput,
   generateCoords,
   generateCoordsSuggestions,
+  instagramIntegrationStatusSchema,
+  instagramPreferencesSchema,
   normalizeCategoryName,
   normalizeCoords,
   resourceSchema,
@@ -45,5 +47,43 @@ describe("@knowhere/shared", () => {
     expect(parsed.intentType).toBe("unclassified");
     expect(parsed.actionStatus).toBe("saved");
     expect(parsed.milestones).toEqual([]);
+  });
+
+  it("validates Instagram schemas with defaults and optional resource source", () => {
+    const prefs = instagramPreferencesSchema.parse({});
+    expect(prefs).toEqual({
+      autoSave: true,
+      saveReels: true,
+      savePosts: true,
+      defaultCategoryId: null,
+    });
+
+    const status = instagramIntegrationStatusSchema.parse({
+      configured: true,
+      connected: false,
+      instagramHandle: "knowhere.space",
+      preferences: {},
+    });
+    expect(status.tokenStatus).toBe("unconfigured");
+    expect(status.account).toBeNull();
+
+    const igRes = resourceSchema.parse({
+      id: "res-ig-1",
+      ownerId: "user-1",
+      type: "link",
+      title: "Shared Reel",
+      categoryId: "general",
+      source: {
+        platform: "instagram",
+        ingestionMethod: "instagram_dm",
+        contentType: "reel",
+        mediaId: "18139494541428835",
+        suppliedUrl: "https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1",
+      },
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    });
+    expect(igRes.url).toBeUndefined();
+    expect(igRes.source?.permalinkStatus).toBe("pending_resolution");
   });
 });

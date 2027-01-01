@@ -134,4 +134,58 @@ class KnowhereApiContractTest {
         assertTrue(dash.transmissions.isEmpty())
         assertEquals("/api/rediscovery/dashboard", server.takeRequest().path)
     }
+
+    @Test
+    fun `instagram integration endpoints match contract`() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"configured":true,"connected":false,"instagramHandle":"knowhere.space","tokenStatus":"active","account":null,"pendingPairing":null,"preferences":{"autoSave":true,"saveReels":true,"savePosts":true,"defaultCategoryId":null}}"""
+            )
+        )
+        val status = api.getInstagramStatus()
+        assertTrue(status.configured)
+        assertEquals("/api/integrations/instagram", server.takeRequest().path)
+
+        server.enqueue(
+            MockResponse().setBody(
+                """{"code":"KH-ABCD2345","expiresAt":"2027-01-01T00:10:00Z","ttlSeconds":600,"instagramHandle":"knowhere.space"}"""
+            )
+        )
+        val pairing = api.createInstagramPairing()
+        assertEquals("KH-ABCD2345", pairing.code)
+        assertEquals("/api/integrations/instagram/pair", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setBody("""{"ok":true}"""))
+        assertTrue(api.disconnectInstagram().ok)
+        val discReq = server.takeRequest()
+        assertEquals("DELETE", discReq.method)
+        assertEquals("/api/integrations/instagram", discReq.path)
+
+        server.enqueue(
+            MockResponse().setBody(
+                """{"autoSave":true,"saveReels":false,"savePosts":true,"defaultCategoryId":"general"}"""
+            )
+        )
+        val prefs = api.updateInstagramPreferences(
+            app.knowhere.space.data.remote.InstagramPreferencesPatchRequest(saveReels = false, defaultCategoryId = "general")
+        )
+        assertEquals(false, prefs.saveReels)
+        val prefReq = server.takeRequest()
+        assertEquals("PATCH", prefReq.method)
+        assertEquals("/api/integrations/instagram/preferences", prefReq.path)
+
+        server.enqueue(
+            MockResponse().setBody(
+                """{"activity":[{"id":"ev-1","mid":"m-1","classification":"reel","status":"failed","title":"Reel","canRetry":true,"receivedAt":"2026-01-01T00:00:00Z"}]}"""
+            )
+        )
+        val act = api.getInstagramActivity()
+        assertEquals(1, act.activity.size)
+        assertEquals("/api/integrations/instagram/activity", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setBody("""{"ok":true,"status":"queued"}"""))
+        val retry = api.retryInstagramActivity("ev-1")
+        assertTrue(retry.ok)
+        assertEquals("/api/integrations/instagram/activity/ev-1/retry", server.takeRequest().path)
+    }
 }

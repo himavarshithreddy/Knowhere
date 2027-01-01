@@ -12,6 +12,7 @@ const {
   authCodeDeleteManyMock,
   refreshDeleteManyMock,
   deleteUserFilesMock,
+  deleteInstagramDataMock,
   fbDeleteUserMock,
   clearAuthCookieMock,
 } = vi.hoisted(() => ({
@@ -24,6 +25,7 @@ const {
   authCodeDeleteManyMock: vi.fn(),
   refreshDeleteManyMock: vi.fn(),
   deleteUserFilesMock: vi.fn(),
+  deleteInstagramDataMock: vi.fn(),
   fbDeleteUserMock: vi.fn(),
   clearAuthCookieMock: vi.fn(),
 }));
@@ -54,6 +56,9 @@ vi.mock("../models/OAuth.js", () => ({
 vi.mock("../services/storage.js", () => ({
   deleteUserFiles: deleteUserFilesMock,
 }));
+vi.mock("../services/instagramLinking.js", () => ({
+  deleteInstagramDataForUser: deleteInstagramDataMock,
+}));
 
 import { accountRouter } from "./account.js";
 
@@ -68,6 +73,7 @@ describe("account route", () => {
     refreshDeleteManyMock.mockResolvedValue({});
     userDeleteOneMock.mockResolvedValue({});
     deleteUserFilesMock.mockResolvedValue(undefined);
+    deleteInstagramDataMock.mockResolvedValue(undefined);
     fbDeleteUserMock.mockResolvedValue(undefined);
   });
 

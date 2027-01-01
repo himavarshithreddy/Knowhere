@@ -72,6 +72,19 @@ const metadataSchema = new Schema({
   author: String
 }, { _id: false });
 
+const resourceSourceSchema = new Schema({
+  platform: { type: String, enum: ["instagram"] },
+  ingestionMethod: { type: String, enum: ["instagram_dm"] },
+  contentType: { type: String, enum: ["reel", "post", "media_image", "media_video"] },
+  mediaId: String,
+  messageId: String,
+  senderIgsid: String,
+  suppliedUrl: String,
+  permalinkStatus: { type: String, enum: ["resolved", "pending_resolution", "unavailable"], default: "pending_resolution" },
+  receivedAt: Date,
+  attachmentMetadata: { type: Schema.Types.Mixed, default: undefined }
+}, { _id: false });
+
 const resourceSchema = new Schema({
   userId: { type: String, required: true, index: true },
   ownerId: { type: String, required: true },
@@ -89,6 +102,7 @@ const resourceSchema = new Schema({
   storagePath: String,
   downloadUrl: String,
   metadata: metadataSchema,
+  source: resourceSourceSchema,
   favorite: { type: Boolean, default: false },
   archived: { type: Boolean, default: false },
   locked: { type: Boolean, default: false },
@@ -117,8 +131,11 @@ resourceSchema.index({ userId: 1, lastViewedAt: 1 });
 resourceSchema.index({ userId: 1, tags: 1 });
 resourceSchema.index({ remindAt: 1 });
 resourceSchema.index({ transcriptionStatus: 1, transcriptionNextRetryAt: 1 });
+resourceSchema.index({ userId: 1, "source.mediaId": 1 }, { sparse: true });
+resourceSchema.index({ userId: 1, url: 1 }, { sparse: true });
 
 export type ResourceDoc = InferSchemaType<typeof resourceSchema> & { _id: mongoose.Types.ObjectId; createdAt: Date; updatedAt: Date };
 export const Resource = mongoose.model("Resource", resourceSchema);
 
 export * from "./EventLog.js";
+export * from "./Instagram.js";

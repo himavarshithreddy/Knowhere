@@ -10,6 +10,7 @@ import { SignOutButton } from "../components/SignOutButton";
 import { WorkspaceHeaderActions } from "../components/WorkspaceHeaderActions";
 import { WorkspaceHeaderMeta } from "../components/WorkspaceHeaderMeta";
 import { LogoPreviewModal } from "../components/LogoPreviewModal";
+import { InstagramSettingsSection } from "../components/InstagramSettingsSection";
 import { useTheme } from "../contexts/ThemeContext";
 import { usePageSeo } from "../hooks/usePageSeo";
 import { SEO } from "../lib/seo";
@@ -164,6 +165,7 @@ export function Settings() {
       <nav className="settings-nav" aria-label="Settings sections">
         <a href="#settings-account">Account</a>
         {isCoordsAccount && <a href="#settings-security">Passkeys &amp; Recovery</a>}
+        <a href="#settings-integrations">Integrations</a>
         <a href="#settings-appearance">Appearance</a>
         <a href="#settings-notifications">Notifications</a>
         <a href="#settings-clusters">Clusters</a>
@@ -362,6 +364,23 @@ export function Settings() {
             </div>
           </section>
         )}
+
+        <InstagramSettingsSection
+          onMessage={(msg) => setMessage(msg)}
+          onRequestDisconnect={(confirmFn) => {
+            setConfirmDialog({
+              open: true,
+              title: "Disconnect Instagram",
+              description: "Unlink your Instagram account from Knowhere? Previously saved discoveries will stay in your library.",
+              confirmLabel: "Disconnect",
+              danger: true,
+              onConfirm: async () => {
+                setConfirmDialog((prev) => ({ ...prev, open: false }));
+                await confirmFn();
+              },
+            });
+          }}
+        />
 
         <section id="settings-appearance" className="settings-section">
           <div className="settings-heading">

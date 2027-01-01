@@ -242,6 +242,7 @@ data class ResourceDto(
     val storagePath: String? = null,
     val downloadUrl: String? = null,
     val metadata: ExtractedMetadataDto? = null,
+    val source: ResourceSourceDto? = null,
     val favorite: Boolean = false,
     val archived: Boolean = false,
     val locked: Boolean = false,
@@ -374,4 +375,95 @@ data class PushTestResponse(
     val failCount: Int = 0,
     val webSent: Int = 0,
     val fcmSent: Int = 0
+)
+
+@Serializable
+data class ResourceSourceDto(
+    val platform: String = "instagram",
+    val ingestionMethod: String = "instagram_dm",
+    val contentType: String = "reel",
+    val mediaId: String? = null,
+    val messageId: String? = null,
+    val senderIgsid: String? = null,
+    val suppliedUrl: String? = null,
+    val permalinkStatus: String = "pending_resolution",
+    val receivedAt: String? = null
+)
+
+@Serializable
+data class InstagramPreferencesDto(
+    val autoSave: Boolean = true,
+    val saveReels: Boolean = true,
+    val savePosts: Boolean = true,
+    val defaultCategoryId: String? = null
+)
+
+@Serializable
+data class InstagramPreferencesPatchRequest(
+    val autoSave: Boolean? = null,
+    val saveReels: Boolean? = null,
+    val savePosts: Boolean? = null,
+    val defaultCategoryId: String? = null
+)
+
+@Serializable
+data class InstagramAccountInfoDto(
+    val igsid: String,
+    val username: String? = null,
+    val displayName: String? = null,
+    val profilePicUrl: String? = null,
+    val linkedAt: String = "",
+    val lastInteractionAt: String? = null
+)
+
+@Serializable
+data class InstagramPendingPairingDto(
+    val expiresAt: String = "",
+    val createdAt: String = ""
+)
+
+@Serializable
+data class InstagramIntegrationStatusDto(
+    val configured: Boolean = false,
+    val connected: Boolean = false,
+    val instagramHandle: String = "knowhere.space",
+    val tokenStatus: String = "unconfigured",
+    val account: InstagramAccountInfoDto? = null,
+    val pendingPairing: InstagramPendingPairingDto? = null,
+    val preferences: InstagramPreferencesDto = InstagramPreferencesDto()
+)
+
+@Serializable
+data class InstagramPairingResponseDto(
+    val code: String = "",
+    val expiresAt: String = "",
+    val ttlSeconds: Int = 600,
+    val instagramHandle: String = "knowhere.space"
+)
+
+@Serializable
+data class InstagramActivityItemDto(
+    val id: String,
+    val mid: String = "",
+    val classification: String = "",
+    val status: String = "",
+    val title: String? = null,
+    val mediaId: String? = null,
+    val resourceId: String? = null,
+    val error: String? = null,
+    val replyStatus: String = "none",
+    val canRetry: Boolean = false,
+    val receivedAt: String = "",
+    val processedAt: String? = null
+)
+
+@Serializable
+data class InstagramActivityResponseDto(
+    val activity: List<InstagramActivityItemDto> = emptyList()
+)
+
+@Serializable
+data class InstagramRetryResponseDto(
+    val ok: Boolean = false,
+    val status: String = ""
 )

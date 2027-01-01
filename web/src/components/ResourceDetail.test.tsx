@@ -216,4 +216,33 @@ describe("ResourceDetail", () => {
 
     fireEvent.click(screen.getByText("Related Redis Note"));
   });
+
+  it("displays Instagram DM source metadata and pending permalink state without treating temporary URL as canonical", () => {
+    render(
+      <MemoryRouter>
+        <ResourceDetail
+          resource={{
+            ...sampleResource,
+            url: undefined,
+            title: "Instagram Reel",
+            source: {
+              platform: "instagram",
+              ingestionMethod: "instagram_dm",
+              contentType: "reel",
+              mediaId: "18139494541428835",
+              suppliedUrl: "https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=18139494541428835",
+              permalinkStatus: "pending_resolution",
+            },
+          }}
+          categories={[{ id: "general", name: "General", isDefault: true } as any]}
+          onClose={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByText(/Open original/i)).not.toBeInTheDocument();
+    expect(screen.getByText("Instagram DM (Reel)")).toBeInTheDocument();
+    expect(screen.getByText("18139494541428835")).toBeInTheDocument();
+    expect(screen.getByText("Pending resolution")).toBeInTheDocument();
+  });
 });

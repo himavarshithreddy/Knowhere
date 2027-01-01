@@ -41,6 +41,15 @@ export const config = {
   mcpPort: Number(process.env.MCP_PORT ?? 3001),
   mcpResourceUrl: process.env.MCP_RESOURCE_URL ?? "https://mcp.knowhere.app",
   oauthIssuerUrl: process.env.OAUTH_ISSUER_URL ?? "http://localhost:3000",
+  instagramAppId: process.env.INSTAGRAM_APP_ID ?? "",
+  instagramAppSecret: process.env.INSTAGRAM_APP_SECRET ?? "",
+  instagramWebhookVerifyToken: process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN ?? "",
+  instagramAccessToken: process.env.INSTAGRAM_ACCESS_TOKEN ?? "",
+  instagramAccountId: process.env.INSTAGRAM_ACCOUNT_ID ?? "",
+  instagramHandle: (process.env.INSTAGRAM_HANDLE ?? "knowhere.space").replace(/^@/, ""),
+  instagramGraphBaseUrl: (process.env.INSTAGRAM_GRAPH_BASE_URL ?? "https://graph.instagram.com").replace(/\/+$/, ""),
+  instagramGraphVersion: process.env.INSTAGRAM_GRAPH_VERSION ?? "v21.0",
+  instagramTokenEncryptionKey: process.env.INSTAGRAM_TOKEN_ENCRYPTION_KEY ?? "",
 };
 
 export const assertAuthConfig = () => {

@@ -171,4 +171,26 @@ interface KnowhereApi {
 
     @POST("api/push/test")
     suspend fun sendTestPush(): PushTestResponse
+
+    // Instagram Integration
+    @GET("api/integrations/instagram")
+    suspend fun getInstagramStatus(): InstagramIntegrationStatusDto
+
+    @POST("api/integrations/instagram/pair")
+    suspend fun createInstagramPairing(): InstagramPairingResponseDto
+
+    @DELETE("api/integrations/instagram/pair")
+    suspend fun cancelInstagramPairing(): OkResponse
+
+    @DELETE("api/integrations/instagram")
+    suspend fun disconnectInstagram(): OkResponse
+
+    @PATCH("api/integrations/instagram/preferences")
+    suspend fun updateInstagramPreferences(@Body body: InstagramPreferencesPatchRequest): InstagramPreferencesDto
+
+    @GET("api/integrations/instagram/activity")
+    suspend fun getInstagramActivity(): InstagramActivityResponseDto
+
+    @POST("api/integrations/instagram/activity/{id}/retry")
+    suspend fun retryInstagramActivity(@Path("id") id: String): InstagramRetryResponseDto
 }

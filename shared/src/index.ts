@@ -18,6 +18,24 @@ export const metadataSchema = z.object({
   content: z.string().optional()
 });
 
+export const resourceSourcePlatformSchema = z.enum(["instagram"]);
+export const resourceIngestionMethodSchema = z.enum(["instagram_dm"]);
+export const instagramContentKindSchema = z.enum(["reel", "post", "media_image", "media_video"]);
+export const permalinkStatusSchema = z.enum(["resolved", "pending_resolution", "unavailable"]);
+
+export const resourceSourceSchema = z.object({
+  platform: resourceSourcePlatformSchema,
+  ingestionMethod: resourceIngestionMethodSchema,
+  contentType: instagramContentKindSchema,
+  mediaId: z.string().optional(),
+  messageId: z.string().optional(),
+  senderIgsid: z.string().optional(),
+  suppliedUrl: z.string().optional(),
+  permalinkStatus: permalinkStatusSchema.default("pending_resolution"),
+  receivedAt: z.string().optional(),
+  attachmentMetadata: z.record(z.unknown()).optional()
+});
+
 export const resourceSchema = z.object({
   id: z.string(),
   ownerId: z.string(),
@@ -34,6 +52,7 @@ export const resourceSchema = z.object({
   storagePath: z.string().optional(),
   downloadUrl: z.string().optional(),
   metadata: metadataSchema.optional(),
+  source: resourceSourceSchema.optional(),
   favorite: z.boolean().default(false),
   archived: z.boolean().default(false),
   locked: z.boolean().default(false),
@@ -91,6 +110,88 @@ export type Category = z.infer<typeof categorySchema>;
 export type UserProfile = z.infer<typeof userProfileSchema>;
 export type UserPreferences = z.infer<typeof preferencesSchema>;
 export type ExtractedMetadata = z.infer<typeof metadataSchema>;
+export type ResourceSource = z.infer<typeof resourceSourceSchema>;
+
+export const instagramPreferencesSchema = z.object({
+  autoSave: z.boolean().default(true),
+  saveReels: z.boolean().default(true),
+  savePosts: z.boolean().default(true),
+  defaultCategoryId: z.string().nullable().default(null)
+});
+
+export const instagramTokenStatusSchema = z.enum([
+  "active",
+  "expiring_soon",
+  "expired",
+  "unconfigured",
+  "invalid"
+]);
+
+export const instagramAccountInfoSchema = z.object({
+  igsid: z.string(),
+  username: z.string().nullable().default(null),
+  displayName: z.string().nullable().default(null),
+  profilePicUrl: z.string().nullable().default(null),
+  linkedAt: z.string(),
+  lastInteractionAt: z.string().nullable().default(null)
+});
+
+export const instagramIntegrationStatusSchema = z.object({
+  configured: z.boolean(),
+  connected: z.boolean(),
+  instagramHandle: z.string(),
+  tokenStatus: instagramTokenStatusSchema.default("unconfigured"),
+  account: instagramAccountInfoSchema.nullable().default(null),
+  pendingPairing: z.object({
+    expiresAt: z.string(),
+    createdAt: z.string()
+  }).nullable().default(null),
+  preferences: instagramPreferencesSchema
+});
+
+export const instagramPairingResponseSchema = z.object({
+  code: z.string(),
+  expiresAt: z.string(),
+  ttlSeconds: z.number().int().positive(),
+  instagramHandle: z.string()
+});
+
+export const instagramActivityStatusSchema = z.enum([
+  "received",
+  "queued",
+  "processing",
+  "processed",
+  "saved",
+  "duplicate",
+  "skipped",
+  "unsupported",
+  "unlinked",
+  "failed",
+  "dead_letter"
+]);
+
+export const instagramActivityItemSchema = z.object({
+  id: z.string(),
+  mid: z.string(),
+  classification: z.string(),
+  status: instagramActivityStatusSchema,
+  title: z.string().nullable().default(null),
+  mediaId: z.string().nullable().default(null),
+  resourceId: z.string().nullable().default(null),
+  error: z.string().nullable().default(null),
+  replyStatus: z.enum(["none", "sent", "failed", "skipped_window"]).default("none"),
+  canRetry: z.boolean().default(false),
+  receivedAt: z.string(),
+  processedAt: z.string().nullable().default(null)
+});
+
+export type InstagramPreferences = z.infer<typeof instagramPreferencesSchema>;
+export type InstagramTokenStatus = z.infer<typeof instagramTokenStatusSchema>;
+export type InstagramAccountInfo = z.infer<typeof instagramAccountInfoSchema>;
+export type InstagramIntegrationStatus = z.infer<typeof instagramIntegrationStatusSchema>;
+export type InstagramPairingResponse = z.infer<typeof instagramPairingResponseSchema>;
+export type InstagramActivityStatus = z.infer<typeof instagramActivityStatusSchema>;
+export type InstagramActivityItem = z.infer<typeof instagramActivityItemSchema>;
 
 export const normalizeCategoryName = (value: string) =>
   value.trim().replace(/\s+/g, " ").toLocaleLowerCase();

@@ -409,6 +409,47 @@ class DataRepository(
         }.recoverCatching { throw Exception(parseErrorMessage(it)) }
     }
 
+    suspend fun getInstagramStatus(): Result<app.knowhere.space.data.remote.InstagramIntegrationStatusDto> {
+        return runCatching { api.getInstagramStatus() }
+            .recoverCatching { throw Exception(parseErrorMessage(it)) }
+    }
+
+    suspend fun createInstagramPairing(): Result<app.knowhere.space.data.remote.InstagramPairingResponseDto> {
+        return runCatching { api.createInstagramPairing() }
+            .recoverCatching { throw Exception(parseErrorMessage(it)) }
+    }
+
+    suspend fun cancelInstagramPairing(): Result<Unit> {
+        return runCatching {
+            api.cancelInstagramPairing()
+            Unit
+        }.recoverCatching { throw Exception(parseErrorMessage(it)) }
+    }
+
+    suspend fun disconnectInstagram(): Result<Unit> {
+        return runCatching {
+            api.disconnectInstagram()
+            Unit
+        }.recoverCatching { throw Exception(parseErrorMessage(it)) }
+    }
+
+    suspend fun updateInstagramPreferences(
+        patch: app.knowhere.space.data.remote.InstagramPreferencesPatchRequest
+    ): Result<app.knowhere.space.data.remote.InstagramPreferencesDto> {
+        return runCatching { api.updateInstagramPreferences(patch) }
+            .recoverCatching { throw Exception(parseErrorMessage(it)) }
+    }
+
+    suspend fun getInstagramActivity(): Result<List<app.knowhere.space.data.remote.InstagramActivityItemDto>> {
+        return runCatching { api.getInstagramActivity().activity }
+            .recoverCatching { throw Exception(parseErrorMessage(it)) }
+    }
+
+    suspend fun retryInstagramActivity(id: String): Result<String> {
+        return runCatching { api.retryInstagramActivity(id).status }
+            .recoverCatching { throw Exception(parseErrorMessage(it)) }
+    }
+
     private fun toJsonElement(value: Any?): JsonElement = when (value) {
         null -> JsonNull
         is Boolean -> JsonPrimitive(value)

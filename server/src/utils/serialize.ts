@@ -57,6 +57,18 @@ export const resourceToApi = (doc: ResourceDoc): Resource => ({
     siteName: optional(doc.metadata.siteName),
     author: optional(doc.metadata.author)
   } : undefined,
+  source: (doc as any).source ? {
+    platform: (doc as any).source.platform,
+    ingestionMethod: (doc as any).source.ingestionMethod,
+    contentType: (doc as any).source.contentType,
+    mediaId: optional((doc as any).source.mediaId),
+    messageId: optional((doc as any).source.messageId),
+    senderIgsid: optional((doc as any).source.senderIgsid),
+    suppliedUrl: optional((doc as any).source.suppliedUrl),
+    permalinkStatus: (doc as any).source.permalinkStatus ?? "pending_resolution",
+    receivedAt: toIso((doc as any).source.receivedAt) ?? undefined,
+    attachmentMetadata: optional((doc as any).source.attachmentMetadata)
+  } : undefined,
   favorite: doc.favorite,
   archived: doc.archived,
   locked: doc.locked,

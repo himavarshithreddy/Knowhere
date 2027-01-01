@@ -209,6 +209,33 @@ fun ResourceDetailSheet(
                 }
             }
 
+            resource.source?.takeIf { it.platform == "instagram" }?.let { src ->
+                Surface(
+                    color = colors.surface2,
+                    border = BorderStroke(1.dp, colors.line),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "INSTAGRAM DM · ${src.contentType.uppercase()}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.accent
+                        )
+                        src.mediaId?.takeIf { it.isNotBlank() }?.let { mediaId ->
+                            Text("Media ID: $mediaId", style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                        }
+                        if (resource.url.isNullOrBlank()) {
+                            Text(
+                                text = "Permalink pending resolution",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.muted
+                            )
+                        }
+                    }
+                }
+            }
+
             if (!resource.noteBody.isNullOrBlank()) {
                 Surface(
                     color = colors.surface2,
