@@ -87,9 +87,9 @@ describe("ResourceForm", () => {
 
     // Select classification & reminder & toggle vault
     fireEvent.change(screen.getByLabelText("Classification"), { target: { value: "mission" } });
-    fireEvent.change(screen.getByLabelText("Remind me in..."), { target: { value: "tonight" } });
+    fireEvent.change(screen.getByLabelText("Remind me"), { target: { value: "tonight" } });
     fireEvent.click(screen.getByRole("button", { name: /Send to Vault/i }));
-    expect(screen.getByRole("button", { name: /Vault Enabled/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Locked in Vault/i })).toBeInTheDocument();
 
     // Valid link URL + save
     fireEvent.change(screen.getByPlaceholderText(/https:\/\//i), { target: { value: "https://redis.io/docs" } });
@@ -131,10 +131,10 @@ describe("ResourceForm", () => {
 
   it("handles day_after and custom reminder modes", () => {
     render(<ResourceForm open={true} onClose={vi.fn()} initialCategory="general" />);
-    const remSelect = screen.getByLabelText("Remind me in...");
+    const remSelect = screen.getByLabelText("Remind me");
     fireEvent.change(remSelect, { target: { value: "day_after" } });
     fireEvent.change(remSelect, { target: { value: "custom" } });
-    const dt = screen.getByPlaceholderText("Select date and time");
+    const dt = screen.getByLabelText(/Reminder date/i);
     fireEvent.change(dt, { target: { value: "2026-12-30T10:00" } });
     expect((dt as HTMLInputElement).value).toBe("2026-12-30T10:00");
   });

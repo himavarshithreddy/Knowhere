@@ -341,7 +341,7 @@ describe("Enter Page (Coords & Passkey UX)", () => {
     });
 
     const text = (container.textContent ?? "").toLowerCase();
-    expect(text).toContain("everything you save");
+    expect(text).toContain("your mind moves on");
     expect(text).toContain("chatgpt");
     expect(text).toContain("claude");
     expect(text).toContain("passkey");
