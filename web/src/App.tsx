@@ -14,6 +14,10 @@ import "./styles.css";
 const Enter = lazy(() => import("./pages/Enter").then(m => ({ default: m.Enter })));
 
 const Recover = lazy(() => import("./pages/Recover").then(m => ({ default: m.Recover })));
+const PrivacyPolicy = lazy(() => import("./pages/LegalPages").then(m => ({ default: m.PrivacyPolicy })));
+const TermsAndConditions = lazy(() => import("./pages/LegalPages").then(m => ({ default: m.TermsAndConditions })));
+const DataDeletion = lazy(() => import("./pages/LegalPages").then(m => ({ default: m.DataDeletion })));
+const ContactPage = lazy(() => import("./pages/LegalPages").then(m => ({ default: m.ContactPage })));
 const Dashboard = lazy(() => import("./pages/Dashboard").then(m => ({ default: m.Dashboard })));
 const Missions = lazy(() => import("./pages/Missions").then(m => ({ default: m.Missions })));
 const Library = lazy(() => import("./pages/Library").then(m => ({ default: m.Library })));
@@ -226,6 +230,13 @@ export default function App() {
           <Suspense fallback={<AppLoader />}>
             <Routes>
               <Route path="/recover" element={<Recover />} />
+              <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
+              <Route path="/terms" element={<TermsAndConditions />} />
+              <Route path="/terms-and-conditions" element={<Navigate to="/terms" replace />} />
+              <Route path="/data-deletion" element={<DataDeletion />} />
+              <Route path="/user-data-deletion" element={<Navigate to="/data-deletion" replace />} />
+              <Route path="/contact" element={<ContactPage />} />
               <Route path="/login" element={<LoginRedirect />} />
               <Route path="/welcome" element={<Navigate to="/dashboard" replace />} />
               <Route path="/*" element={<RequireAuth><AppRoutes /></RequireAuth>} />

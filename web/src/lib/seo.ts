@@ -47,5 +47,21 @@ export const SEO = {
     title: "Missions | Knowhere",
     description: "Turn saved items into active Missions with checklists, target dates, and timely reminders.",
     robots: "noindex, nofollow"
+  },
+  privacy: {
+    title: "Privacy Policy | Knowhere",
+    description: "How Knowhere collects, processes, protects, and deletes your personal data, saved resources, and connected integrations."
+  },
+  terms: {
+    title: "Terms & Conditions | Knowhere",
+    description: "Terms and conditions governing the use of Knowhere, its apps, and connected integrations."
+  },
+  dataDeletion: {
+    title: "User Data Deletion | Knowhere",
+    description: "Step-by-step instructions to delete your Knowhere account, saved data, and connected Instagram or Google links."
+  },
+  contact: {
+    title: "Contact & Support | Knowhere",
+    description: "Get in touch with Knowhere support at support@theknowhere.space."
   }
 } as const;

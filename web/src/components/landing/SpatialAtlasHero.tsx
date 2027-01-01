@@ -101,8 +101,10 @@ export function SpatialAtlasHero({
             Everything you save, <em>connected.</em>
           </h1>
           <p className="atlas-lead">
-            Save links, videos, and notes in a second. Knowhere connects what
-            you find and brings it back when you need it.
+            Save Instagram Reels, YouTube videos, articles, PDFs, and notes in
+            seconds. Knowhere turns spoken video into text, captures the key
+            takeaways, and brings back what you need inside ChatGPT, Claude,
+            your Library, widgets, and notifications.
           </p>
           <div className="atlas-cta-row">
             {isAuthenticated ? (

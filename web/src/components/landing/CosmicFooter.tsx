@@ -57,16 +57,23 @@ export function CosmicFooter({
         </div>
 
         <nav className="kw-footer-nav" aria-label="Footer navigation">
-          <a href="#atlas">Overview</a>
-          <a href="#journey">How it works</a>
-          <a href="#recall">Recall</a>
-          <a href="#momentum">Missions</a>
-          <a href="#sanctuary">Privacy</a>
+          <a href="/#atlas">Overview</a>
+          <a href="/#journey">How it works</a>
+          <a href="/#recall">Recall</a>
+          <a href="/#momentum">Missions</a>
+          <Link to="/privacy">Privacy Policy</Link>
+          <Link to="/terms">Terms</Link>
+          <Link to="/data-deletion">Data Deletion</Link>
+          <Link to="/contact">Contact</Link>
           <Link to="/recover">Recover Coords</Link>
         </nav>
 
         <p className="kw-footer-credit">
-          &copy; {new Date().getFullYear()} Knowhere &middot; Built by{" "}
+          &copy; {new Date().getFullYear()} Knowhere &middot;{" "}
+          <a href="mailto:support@theknowhere.space">
+            support@theknowhere.space
+          </a>{" "}
+          &middot; Built by{" "}
           <a
             href="https://github.com/Siddu1976"
             target="_blank"
