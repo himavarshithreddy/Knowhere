@@ -45,7 +45,8 @@ function DetailEditor({ resource, categories, onClose }: { resource: Resource; c
   const [showPinSetup, setShowPinSetup] = useState(false);
   const [setupPin, setSetupPin] = useState("");
   const [setupPinError, setSetupPinError] = useState("");
-  const [title, setTitle] = useState(resource.title || resourceDisplayTitle(resource));
+  const initialTitle = resource.title || resource.metadata?.title || "";
+  const [title, setTitle] = useState(initialTitle);
   
   const toLocalISO = (isoString?: string | null) => {
     if (!isoString) return "";
@@ -68,7 +69,7 @@ function DetailEditor({ resource, categories, onClose }: { resource: Resource; c
 
   useEffect(() => {
     setDescription(resource.description ?? "");
-    setTitle(resource.title || resourceDisplayTitle(resource));
+    setTitle(resource.title || resource.metadata?.title || "");
     if ((resource as any).remindAt) {
       setReminderMode("custom");
       setCustomReminderDate(toLocalISO((resource as any).remindAt));
@@ -92,7 +93,7 @@ function DetailEditor({ resource, categories, onClose }: { resource: Resource; c
   };
 
   const persistTitle = async () => {
-    if (title === (resource.title || resourceDisplayTitle(resource))) return;
+    if (title === (resource.title || resource.metadata?.title || "")) return;
     await updateResource(resource.id, { title });
   };
 

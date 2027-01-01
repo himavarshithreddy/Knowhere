@@ -30,6 +30,10 @@ class ReminderWorker(
 
     override suspend fun doWork(): Result {
         val app = KnowhereApp.instance
+        // Sync with server first when online so reminders already delivered via FCM (remindAt cleared on server)
+        // are not fired a second time by the local WorkManager fallback.
+        runCatching { app.dataRepository.refresh(background = true) }
+
         val resources = app.offlineDatabase.getResources()
         val now = Instant.now()
         val prefs = applicationContext.getSharedPreferences("knowhere_notified", Context.MODE_PRIVATE)
@@ -41,7 +45,9 @@ class ReminderWorker(
             if (res.deletedAt != null || res.locked) continue
             val due = runCatching { Instant.parse(remindAt) }.getOrNull() ?: continue
             val key = "${res.id}_$remindAt"
-            if (!due.isAfter(now) && !prefs.getBoolean(key, false)) {
+            val recentFcmTs = prefs.getLong("fcm_${res.id}", 0L)
+            val recentlyNotifiedByFcm = recentFcmTs > 0L && (System.currentTimeMillis() - recentFcmTs) < 24 * 60 * 60 * 1000L
+            if (!due.isAfter(now) && !prefs.getBoolean(key, false) && !recentlyNotifiedByFcm) {
                 showReminderNotification(
                     context = applicationContext,
                     resourceId = res.id,
@@ -58,6 +64,12 @@ class ReminderWorker(
         const val CHANNEL_ID = "knowhere_reminders"
         const val EXTRA_RESOURCE_ID = "extra_open_resource_id"
         private const val WORK_NAME = "knowhere_reminder_poll"
+
+        fun markNotifiedByFcm(context: Context, resourceId: String) {
+            if (resourceId.isBlank() || resourceId.startsWith("fcm_")) return
+            val prefs = context.getSharedPreferences("knowhere_notified", Context.MODE_PRIVATE)
+            prefs.edit().putLong("fcm_$resourceId", System.currentTimeMillis()).apply()
+        }
 
         fun schedulePeriodic(context: Context) {
             val request = PeriodicWorkRequestBuilder<ReminderWorker>(15, TimeUnit.MINUTES).build()

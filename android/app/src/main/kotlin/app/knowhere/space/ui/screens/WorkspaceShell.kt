@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
@@ -227,7 +230,59 @@ fun WorkspaceShell(
                         }
                     }
                 }
-                SnackbarHost(snackbarHostState)
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                ) { data ->
+                    val isError = data.visuals.message.contains("fail", ignoreCase = true) ||
+                        data.visuals.message.contains("error", ignoreCase = true) ||
+                        data.visuals.message.contains("could not", ignoreCase = true) ||
+                        data.visuals.message.contains("denied", ignoreCase = true)
+                    val indicatorColor = if (isError) colors.danger else colors.accent
+                    androidx.compose.material3.Surface(
+                        color = colors.surface2,
+                        contentColor = colors.text,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (isError) colors.danger.copy(alpha = 0.45f) else colors.line
+                        ),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        shadowElevation = 8.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        androidx.compose.foundation.layout.Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
+                        ) {
+                            androidx.compose.foundation.layout.Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(indicatorColor)
+                            )
+                            Text(
+                                text = data.visuals.message,
+                                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                                color = colors.text,
+                                modifier = Modifier.weight(1f)
+                            )
+                            data.visuals.actionLabel?.let { actionLabel ->
+                                androidx.compose.material3.TextButton(
+                                    onClick = { data.performAction() }
+                                ) {
+                                    Text(
+                                        text = actionLabel,
+                                        color = colors.accent,
+                                        style = androidx.compose.material3.MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         bottomBar = {

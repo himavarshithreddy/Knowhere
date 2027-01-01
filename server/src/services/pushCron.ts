@@ -278,6 +278,14 @@ export const startPushCron = () => {
         const hasFcm = Boolean(user?.fcmTokens && user.fcmTokens.length > 0);
         if (!user || (!hasWeb && !hasFcm)) continue;
 
+        // Atomically claim this reminder before sending so overlapping ticks/instances never double-send
+        const claimed = await Resource.findOneAndUpdate(
+          { _id: resource._id, remindAt: { $lte: now, $ne: null } },
+          { $set: { remindAt: null } },
+          { new: false }
+        );
+        if (!claimed) continue;
+
         let ackToken: string | undefined = undefined;
         try {
           const ledgerEntry = await NotificationLedger.create({
@@ -336,9 +344,6 @@ export const startPushCron = () => {
             console.error(`[Push Cron] Failed to send reminder FCM for user ${user.uid}:`, err);
           }
         }
-        
-        resource.remindAt = null;
-        await (resource as any).save();
       }
     } catch (err) {
       console.error("[Push Cron] Error running reminders job:", err);

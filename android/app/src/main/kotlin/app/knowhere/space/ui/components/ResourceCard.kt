@@ -66,6 +66,7 @@ fun resourceDisplayTitle(resource: ResourceDto): String {
     return resource.title.ifBlank {
         resource.metadata?.title?.takeIf { it.isNotBlank() }
             ?: resource.fileName?.takeIf { it.isNotBlank() }
+            ?: resource.noteBody?.trim()?.lineSequence()?.firstOrNull { it.isNotBlank() }?.take(60)
             ?: resource.url?.takeIf { it.isNotBlank() }
             ?: "Untitled ${resource.type}"
     }
@@ -87,8 +88,21 @@ fun ResourceCard(
     val colors = LocalKnowhereColors.current
     val previewUrl = resolvePreviewUrl(resource)
     val title = resourceDisplayTitle(resource)
-    val subtitle = resource.description.ifBlank {
+    val rawSubtitle = resource.description.ifBlank {
         resource.metadata?.description ?: resource.aiDescription ?: resource.noteBody.orEmpty()
+    }.trim()
+    val subtitle = if (rawSubtitle.equals(title.trim(), ignoreCase = true)) "" else rawSubtitle
+    val thumbnailExcerpt = when {
+        resource.type == "note" -> {
+            val body = resource.noteBody.orEmpty().trim()
+            if (body.isNotBlank() && !body.equals(title.trim(), ignoreCase = true) && !body.equals(subtitle, ignoreCase = true)) body
+            else ""
+        }
+        else -> {
+            val extra = resource.aiDescription.orEmpty().trim()
+            if (extra.isNotBlank() && !extra.equals(title.trim(), ignoreCase = true) && !extra.equals(subtitle, ignoreCase = true)) extra
+            else ""
+        }
     }
 
     Card(
@@ -97,26 +111,27 @@ fun ResourceCard(
             .clickable(onClick = onOpen),
         colors = CardDefaults.cardColors(containerColor = colors.surface),
         border = BorderStroke(1.dp, colors.line),
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(14.dp)
     ) {
         if (viewMode == "list") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
+                    .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 ResourceThumbnail(
                     resource = resource,
                     previewUrl = previewUrl,
+                    excerpt = thumbnailExcerpt,
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .size(72.dp)
+                        .clip(RoundedCornerShape(10.dp))
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = title,
+                        text = if (resource.locked) "Locked discovery" else title,
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.text,
                         maxLines = 1,
@@ -131,10 +146,16 @@ fun ResourceCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         TypeBadge(type = resource.type)
                         category?.let {
-                            Text(it.name, style = MaterialTheme.typography.labelSmall, color = colors.muted)
+                            Text(
+                                text = it.name,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
@@ -152,12 +173,13 @@ fun ResourceCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (viewMode == "detail") 150.dp else 104.dp)
+                        .height(if (viewMode == "detail") 176.dp else 124.dp)
                         .background(colors.surface2)
                 ) {
                     ResourceThumbnail(
                         resource = resource,
                         previewUrl = previewUrl,
+                        excerpt = thumbnailExcerpt,
                         modifier = Modifier
                             .matchParentSize()
                             .then(if (resource.locked) Modifier.blur(12.dp) else Modifier)
@@ -166,7 +188,7 @@ fun ResourceCard(
                         type = resource.type,
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(8.dp)
+                            .padding(10.dp)
                     )
                     if (resource.locked) {
                         Surface(
@@ -188,7 +210,7 @@ fun ResourceCard(
                 }
 
                 Column(
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
@@ -240,6 +262,7 @@ fun ResourceCard(
 private fun ResourceThumbnail(
     resource: ResourceDto,
     previewUrl: String?,
+    excerpt: String = "",
     modifier: Modifier = Modifier
 ) {
     val colors = LocalKnowhereColors.current
@@ -253,6 +276,17 @@ private fun ResourceThumbnail(
                 contentDescription = resource.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize()
+            )
+        } else if (!resource.locked && excerpt.isNotBlank()) {
+            Text(
+                text = excerpt,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.muted,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
             )
         } else {
             val icon = when (resource.type) {
@@ -270,6 +304,10 @@ private fun ResourceThumbnail(
 @Composable
 private fun TypeBadge(type: String, modifier: Modifier = Modifier) {
     val colors = LocalKnowhereColors.current
+    val label = when (type) {
+        "pdf" -> "PDF"
+        else -> type.replaceFirstChar { it.uppercase() }
+    }
     Surface(
         modifier = modifier,
         color = colors.bg.copy(alpha = 0.88f),
@@ -277,8 +315,8 @@ private fun TypeBadge(type: String, modifier: Modifier = Modifier) {
         border = BorderStroke(1.dp, colors.line)
     ) {
         Text(
-            text = type.uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
             color = colors.accent,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )

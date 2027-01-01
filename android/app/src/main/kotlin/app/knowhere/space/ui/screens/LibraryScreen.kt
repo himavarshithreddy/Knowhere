@@ -605,6 +605,7 @@ fun LibraryScreen(
                         },
                         shape = MaterialTheme.shapes.medium,
                         border = BorderStroke(1.dp, colors.line),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.text),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text("Reset all")
@@ -630,34 +631,44 @@ private fun CategoryListRow(
     onClick: () -> Unit
 ) {
     val colors = LocalKnowhereColors.current
+    val countLabel = if (count == 1) "1 discovery" else "$count discoveries"
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = colors.surface),
         border = BorderStroke(1.dp, colors.line)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(Icons.Rounded.Folder, contentDescription = null, tint = colors.accent)
-            Text(
-                text = category.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = "$count discoveries",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.muted
-            )
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .background(colors.accent.copy(alpha = 0.12f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Folder, contentDescription = null, tint = colors.accent, modifier = Modifier.size(18.dp))
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = category.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = countLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.muted
+                )
+            }
         }
     }
 }
@@ -669,29 +680,51 @@ private fun CategoryGridCard(
     onClick: () -> Unit
 ) {
     val colors = LocalKnowhereColors.current
+    val countLabel = if (count == 1) "1 item" else "$count items"
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = colors.surface),
         border = BorderStroke(1.dp, colors.line)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(Icons.Rounded.Folder, contentDescription = null, tint = colors.accent)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .background(colors.accent.copy(alpha = 0.12f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Folder, contentDescription = null, tint = colors.accent, modifier = Modifier.size(18.dp))
+                }
+                Surface(
+                    color = colors.surface2,
+                    shape = RoundedCornerShape(999.dp),
+                    border = BorderStroke(1.dp, colors.line)
+                ) {
+                    Text(
+                        text = countLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.muted,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
             Text(
                 text = category.name,
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = "$count discoveries",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.muted
             )
         }
     }

@@ -75,7 +75,7 @@ fun ResourceDetailSheet(
     val dataRepo = KnowhereApp.instance.dataRepository
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var title by remember(resource.id) { mutableStateOf(resourceDisplayTitle(resource)) }
+    var title by remember(resource.id) { mutableStateOf(resource.title) }
     var description by remember(resource.id) { mutableStateOf(resource.description) }
     var saving by remember { mutableStateOf(false) }
     var pendingVaultAction by remember { mutableStateOf<Boolean?>(null) } // true=lock, false=unlock
@@ -152,7 +152,7 @@ fun ResourceDetailSheet(
             if (previewUrl != null) {
                 AsyncImage(
                     model = previewUrl,
-                    contentDescription = title,
+                    contentDescription = resourceDisplayTitle(resource),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -164,7 +164,7 @@ fun ResourceDetailSheet(
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Title") },
+                label = { Text("Title (optional)") },
                 modifier = Modifier.fillMaxWidth()
             )
 

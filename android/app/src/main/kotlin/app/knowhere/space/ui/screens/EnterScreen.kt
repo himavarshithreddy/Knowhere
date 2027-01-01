@@ -181,8 +181,8 @@ fun EnterScreen(
                 .fillMaxSize()
                 .systemBarsPadding()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 24.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .padding(horizontal = 24.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -194,7 +194,7 @@ fun EnterScreen(
                         append("Knowhere")
                         withStyle(SpanStyle(color = colors.brand)) { append(".") }
                     },
-                    style = MaterialTheme.typography.displaySmall,
+                    style = MaterialTheme.typography.headlineMedium,
                     color = colors.text
                 )
                 if (onReplayOnboarding != null) {
@@ -204,7 +204,10 @@ fun EnterScreen(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Text(
                     text = buildAnnotatedString {
                         append("Your mind moves on.\n")
@@ -217,21 +220,21 @@ fun EnterScreen(
                     color = colors.text
                 )
                 Text(
-                    text = "Share from Instagram or YouTube, transcribe spoken audio, and recall what matters inside ChatGPT, Claude, or your Library.",
+                    text = "Sign in with Coords or Google to open your library.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.muted
                 )
             }
 
-            Card(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = colors.surface.copy(alpha = 0.92f)),
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surface.copy(alpha = 0.92f),
                 border = BorderStroke(1.dp, colors.line)
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     when (mode) {
                         EnterMode.COORDS, EnterMode.EMAIL -> {
@@ -335,8 +338,8 @@ fun EnterScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "SUGGESTED COORDS",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        text = "Available Coords",
+                                        style = MaterialTheme.typography.labelMedium,
                                         color = colors.muted
                                     )
                                     TextButton(
@@ -346,10 +349,11 @@ fun EnterScreen(
                                         Icon(
                                             imageVector = Icons.Rounded.Refresh,
                                             contentDescription = "Rescan",
+                                            tint = colors.accent,
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(Modifier.size(4.dp))
-                                        Text("Rescan")
+                                        Text("Rescan", color = colors.accent)
                                     }
                                 }
 
@@ -424,12 +428,18 @@ fun EnterScreen(
                                 OutlinedTextField(
                                     value = email,
                                     onValueChange = { email = it; errorMessage = null },
-                                    label = { Text("Recovery email (Optional)") },
+                                    label = { Text("Recovery email (optional)") },
                                     placeholder = { Text("you@example.com") },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(
                                         keyboardType = KeyboardType.Email,
                                         imeAction = ImeAction.Done
+                                    ),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = colors.accent,
+                                        unfocusedBorderColor = colors.line,
+                                        focusedLabelColor = colors.accent,
+                                        unfocusedLabelColor = colors.muted
                                     ),
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -451,7 +461,8 @@ fun EnterScreen(
                                         },
                                         shape = MaterialTheme.shapes.medium,
                                         border = BorderStroke(1.dp, colors.line),
-                                        modifier = Modifier.weight(0.75f)
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.text),
+                                        modifier = Modifier.weight(0.75f).height(48.dp)
                                     ) {
                                         Text("Back", maxLines = 1)
                                     }
@@ -466,7 +477,13 @@ fun EnterScreen(
                                         },
                                         enabled = !busy,
                                         shape = MaterialTheme.shapes.medium,
-                                        modifier = Modifier.weight(1.25f)
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = colors.accent,
+                                            contentColor = colors.onAccent,
+                                            disabledContainerColor = colors.surface2,
+                                            disabledContentColor = colors.muted
+                                        ),
+                                        modifier = Modifier.weight(1.25f).height(48.dp)
                                     ) {
                                         Text("Create Passkey", maxLines = 1)
                                     }
@@ -483,10 +500,16 @@ fun EnterScreen(
                             OutlinedTextField(
                                 value = email,
                                 onValueChange = { email = it; errorMessage = null },
-                                label = { Text("Account email") },
+                                label = { Text("Account email *") },
                                 placeholder = { Text("you@example.com") },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = colors.accent,
+                                    unfocusedBorderColor = colors.line,
+                                    focusedLabelColor = colors.accent,
+                                    unfocusedLabelColor = colors.muted
+                                ),
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Row(
@@ -502,7 +525,8 @@ fun EnterScreen(
                                     },
                                     shape = MaterialTheme.shapes.medium,
                                     border = BorderStroke(1.dp, colors.line),
-                                    modifier = Modifier.weight(1f)
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.text),
+                                    modifier = Modifier.weight(1f).height(48.dp)
                                 ) {
                                     Text("Back")
                                 }
@@ -526,7 +550,13 @@ fun EnterScreen(
                                     },
                                     enabled = !busy,
                                     shape = MaterialTheme.shapes.medium,
-                                    modifier = Modifier.weight(1f)
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = colors.accent,
+                                        contentColor = colors.onAccent,
+                                        disabledContainerColor = colors.surface2,
+                                        disabledContentColor = colors.muted
+                                    ),
+                                    modifier = Modifier.weight(1f).height(48.dp)
                                 ) {
                                     Text("Send link")
                                 }
@@ -592,8 +622,14 @@ fun EnterScreen(
                         },
                         enabled = !busy,
                         shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth(),
-                        border = BorderStroke(1.dp, colors.line)
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = colors.surface2,
+                            contentColor = colors.text
+                        ),
+                        border = BorderStroke(1.dp, colors.line),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
                     ) {
                         Text("Continue with Google", color = colors.text)
                     }

@@ -168,11 +168,12 @@ export function EnterAuth({ placement = "hero", initialCoords = "" }: EnterAuthP
 
   const submitRecovery = (event: FormEvent) => {
     event.preventDefault();
-    if (!emailPattern.test(email)) {
+    const trimmed = email.trim();
+    if (!emailPattern.test(trimmed)) {
       setError("Enter a valid email address.");
       return;
     }
-    void sendRecovery(email);
+    void sendRecovery(trimmed);
   };
 
   const handleGoogleSignIn = async () => {

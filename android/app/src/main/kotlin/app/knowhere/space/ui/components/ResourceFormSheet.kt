@@ -192,10 +192,11 @@ fun ResourceFormSheet(
     fun executeSave() {
         saving = true
         error = null
+        val resolvedTitle = title.trim().ifBlank { null }
         scope.launch {
             dataRepo.saveResource(
                 type = type,
-                title = title.ifBlank { null },
+                title = resolvedTitle,
                 description = description,
                 categoryId = selectedCategoryId,
                 url = if (type == "link") url.trim() else null,
@@ -390,23 +391,32 @@ fun ResourceFormSheet(
                     OutlinedTextField(
                         value = newCategoryName,
                         onValueChange = { newCategoryName = it },
-                        label = { Text("Cluster name") },
+                        label = { Text("Cluster name *") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    Button(onClick = {
-                        if (newCategoryName.isNotBlank()) {
-                            scope.launch {
-                                dataRepo.addCategory(newCategoryName)
-                                    .onSuccess { created ->
-                                        selectedCategoryId = created.id
-                                        newCategoryName = ""
-                                        showNewCategory = false
-                                    }
-                                    .onFailure { error = it.message }
+                    Button(
+                        onClick = {
+                            if (newCategoryName.isNotBlank()) {
+                                scope.launch {
+                                    dataRepo.addCategory(newCategoryName.trim())
+                                        .onSuccess { created ->
+                                            selectedCategoryId = created.id
+                                            newCategoryName = ""
+                                            showNewCategory = false
+                                        }
+                                        .onFailure { error = it.message }
+                                }
                             }
-                        }
-                    }) { Text("Add") }
+                        },
+                        enabled = newCategoryName.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.accent,
+                            contentColor = colors.onAccent,
+                            disabledContainerColor = colors.surface2,
+                            disabledContentColor = colors.muted
+                        )
+                    ) { Text("Add") }
                 }
             }
 

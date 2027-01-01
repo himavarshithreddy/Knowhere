@@ -93,7 +93,15 @@ export function ResourceCard({ resource, category, view, mode, onOpen, onAction 
         <span className="hud-meta" style={{ marginLeft: "auto" }}>{category?.name ?? "General"}</span>
       </div>
       <h3>{resource.locked ? "Encrypted Discovery" : resourceDisplayTitle(resource)}</h3>
-      <p className={view === "detail" ? "resource-description-full" : undefined}>{resource.locked ? "Classified. Requires Vault PIN to access." : resource.description}</p>
+      {(() => {
+        const displayTitle = resourceDisplayTitle(resource).trim();
+        const desc = resource.description.trim();
+        if (resource.locked) {
+          return <p className={view === "detail" ? "resource-description-full" : undefined}>Classified. Requires Vault PIN to access.</p>;
+        }
+        if (!desc || desc.toLowerCase() === displayTitle.toLowerCase()) return null;
+        return <p className={view === "detail" ? "resource-description-full" : undefined}>{desc}</p>;
+      })()}
       
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "8px" }}>
         <span className="hud-meta" style={{ display: "flex", alignItems: "center", gap: "6px" }}>

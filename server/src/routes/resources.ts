@@ -42,8 +42,8 @@ resourcesRouter.post("/", async (req, res) => {
   if (type === "link" && !url?.trim()) {
     return res.status(400).json({ error: "Add a URL." });
   }
-  if (type !== "link" && !String(title ?? "").trim()) {
-    return res.status(400).json({ error: "Add a title and category." });
+  if (type === "note" && !String(noteBody ?? "").trim() && !String(title ?? "").trim()) {
+    return res.status(400).json({ error: "Enter note content." });
   }
 
   const resolvedTitle = String(title ?? metadata?.title ?? "").trim();

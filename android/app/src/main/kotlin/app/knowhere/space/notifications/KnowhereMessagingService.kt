@@ -15,6 +15,7 @@ class KnowhereMessagingService : FirebaseMessagingService() {
         val title = message.notification?.title ?: message.data["title"] ?: "Knowhere"
         val body = message.notification?.body ?: message.data["body"] ?: "New rediscovery waiting."
         val resourceId = message.data["resourceId"] ?: "fcm_${System.currentTimeMillis()}"
+        ReminderWorker.markNotifiedByFcm(this, resourceId)
         ReminderWorker.showReminderNotification(
             context = this,
             resourceId = resourceId,
