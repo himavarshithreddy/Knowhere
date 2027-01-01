@@ -243,7 +243,7 @@ export function Recover() {
 
               <div className="enter-actions">
                 <button type="submit" className="button primary" disabled={status === "loading"}>
-                  {status === "loading" ? <><LoaderCircle className="spin" size={16} /> Entering</> : <>Yes, that&apos;s mine — Sign in <BrandMark /></>}
+                  {status === "loading" ? <><LoaderCircle className="spin" size={16} /> Entering</> : <>Yes, that&apos;s mine. Sign in <BrandMark /></>}
                 </button>
               </div>
               {error && <p className="form-error" role="alert">{error}</p>}

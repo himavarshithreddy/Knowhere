@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Archive, BellRing, Download, GripVertical, KeyRound, Lock, Moon, Plus, Trash2, UserRound } from "lucide-react";
 import { startRegistration } from "@simplewebauthn/browser";
 import { api } from "../lib/api";
+import { formatWebAuthnError } from "../lib/webauthnError";
 import { useAuth } from "../contexts/AuthContext";
 import { useData } from "../contexts/DataContext";
 import { SignOutButton } from "../components/SignOutButton";
@@ -16,7 +17,7 @@ import { SEO } from "../lib/seo";
 export function Settings() {
   const { user, refreshUser, linkGoogleAccount, unlinkGoogleAccount } = useAuth();
   const isCoordsAccount = user?.authProvider === "coords" || user?.authProvider === "code";
-  const { theme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const { profile, categories, resources, addCategory, renameCategory, reorderCategories, removeCategory, refresh } = useData();
   const [newCategory, setNewCategory] = useState("");
   const [message, setMessage] = useState("");
@@ -151,340 +152,533 @@ export function Settings() {
       </div>
       <WorkspaceHeaderActions />
     </header>
-    <section className="settings-section"><div className="settings-heading"><UserRound /><div><h2>Account</h2><p>Your identity and your Knowhere collection.</p></div></div>
-      <div className="account-row">{user?.photoURL ? <img src={user.photoURL} alt={`${user.displayName}'s avatar`} width="40" height="40" /> : <div className="avatar">{user?.displayName?.[0]}</div>}
-        <div><strong>{user?.displayName}</strong><span>{user?.email}</span></div>
-        {user?.authProvider === "google"
-          ? <span className="verified">Google verified</span>
-          : <span className="verified coords">Coords account</span>}
+
+    {message && (
+      <div className="settings-banner" role="status">
+        <span>{message}</span>
+        <button type="button" className="settings-banner-dismiss" onClick={() => setMessage("")} aria-label="Dismiss message">×</button>
       </div>
-      <div className="settings-actions"><SignOutButton />
-        <button className="button danger" onClick={() => {
-          setConfirmDialog({
-            open: true,
-            title: "Delete Account",
-            description: "Delete your account and every saved resource? This cannot be undone.",
-            confirmLabel: "Delete account",
-            danger: true,
-            onConfirm: async () => {
-              setConfirmDialog(prev => ({ ...prev, open: false }));
-              await api.deleteAccount();
-              navigate("/");
-            }
-          });
-        }}><Trash2 /> Delete account</button></div>
-    </section>
-    {isCoordsAccount && (
-      <section className="settings-section">
-        <div className="settings-heading">
-          <KeyRound />
-          <div>
-            <h2>Passkeys &amp; Recovery</h2>
-            <p>Protect your Coords with passkeys and add a recovery email.</p>
+    )}
+
+    <div className="settings-layout">
+      <nav className="settings-nav" aria-label="Settings sections">
+        <a href="#settings-account">Account</a>
+        {isCoordsAccount && <a href="#settings-security">Passkeys &amp; Recovery</a>}
+        <a href="#settings-appearance">Appearance</a>
+        <a href="#settings-notifications">Notifications</a>
+        <a href="#settings-clusters">Clusters</a>
+        <a href="#settings-folders">Vault Folders</a>
+        <a href="#settings-export">Export</a>
+        <a href="#settings-danger">Danger Zone</a>
+      </nav>
+
+      <div className="settings-content">
+        <section id="settings-account" className="settings-section">
+          <div className="settings-heading">
+            <span className="settings-heading-icon"><UserRound /></span>
+            <div>
+              <h2>Account</h2>
+              <p>Your identity and collection.</p>
+            </div>
           </div>
-        </div>
-        <form
-          className="inline-form"
-          style={{ marginBottom: "14px" }}
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (!recoveryEmailInput.trim()) return;
-            setSecurityBusy(true);
-            setMessage("");
-            try {
-              const res = await api.updateRecoveryEmail(recoveryEmailInput.trim());
-              setRecoveryEmailInput(res.recoveryEmail);
-              await refreshUser();
-              setMessage("Recovery email saved.");
-            } catch (err) {
-              setMessage(err instanceof Error ? err.message : "Could not save recovery email.");
-            } finally {
-              setSecurityBusy(false);
-            }
-          }}
-        >
-          <input
-            type="email"
-            value={recoveryEmailInput}
-            onChange={(e) => setRecoveryEmailInput(e.target.value)}
-            placeholder="Recovery email (optional)"
-          />
-          <button className="button secondary" type="submit" disabled={securityBusy}>
-            Save email
-          </button>
-        </form>
-        {!user?.email && (
-          <p className="enter-hint" style={{ marginTop: "-6px", marginBottom: "12px" }}>
-            No recovery email set. Without one, losing all passkeys means permanently losing access to your data.
-          </p>
-        )}
-        <div className="settings-actions" style={{ flexDirection: "column", alignItems: "stretch", gap: "12px" }}>
-          {passkeys.map((pk) => (
-            <div key={pk.credentialId} className="setting-row" style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
-              <div style={{ minWidth: 0 }}>
-                <strong>{pk.deviceName}</strong>
-                <span>Added {new Date(pk.createdAt).toLocaleDateString()}</span>
+          <div className="account-row">
+            {user?.photoURL ? (
+              <img src={user.photoURL} alt={`${user.displayName}'s avatar`} width="44" height="44" />
+            ) : (
+              <div className="avatar">{user?.displayName?.[0]}</div>
+            )}
+            <div className="account-meta">
+              <strong>{user?.displayName}</strong>
+              <span>{user?.email || "No recovery email set"}</span>
+            </div>
+            {user?.authProvider === "google"
+              ? <span className="verified">Google verified</span>
+              : <span className="verified coords">Coords account</span>}
+          </div>
+          <div className="settings-actions">
+            <SignOutButton />
+          </div>
+        </section>
+
+        {isCoordsAccount && (
+          <section id="settings-security" className="settings-section">
+            <div className="settings-heading">
+              <span className="settings-heading-icon"><KeyRound /></span>
+              <div>
+                <h2>Passkeys &amp; Recovery</h2>
+                <p>Protect your Coords with passkeys and add a recovery email.</p>
               </div>
-              {passkeys.length > 1 && (
+            </div>
+
+            <form
+              className="settings-inline-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!recoveryEmailInput.trim()) return;
+                setSecurityBusy(true);
+                setMessage("");
+                try {
+                  const res = await api.updateRecoveryEmail(recoveryEmailInput.trim());
+                  setRecoveryEmailInput(res.recoveryEmail);
+                  await refreshUser();
+                  setMessage("Recovery email saved.");
+                } catch (err) {
+                  setMessage(err instanceof Error ? err.message : "Could not save recovery email.");
+                } finally {
+                  setSecurityBusy(false);
+                }
+              }}
+            >
+              <input
+                type="email"
+                value={recoveryEmailInput}
+                onChange={(e) => setRecoveryEmailInput(e.target.value)}
+                placeholder="Recovery email (optional)"
+              />
+              <button className="button secondary" type="submit" disabled={securityBusy}>
+                Save email
+              </button>
+            </form>
+
+            {!user?.email && (
+              <p className="settings-hint">
+                No recovery email set. Without one, losing all passkeys means permanently losing access to your data.
+              </p>
+            )}
+
+            <div className="settings-list">
+              {passkeys.map((pk) => (
+                <div key={pk.credentialId} className="setting-row">
+                  <div className="setting-row-text">
+                    <strong>{pk.deviceName}</strong>
+                    <span>Added {new Date(pk.createdAt).toLocaleDateString()}</span>
+                  </div>
+                  {passkeys.length > 1 && (
+                    <button
+                      type="button"
+                      className="button secondary"
+                      disabled={securityBusy}
+                      onClick={async () => {
+                        setSecurityBusy(true);
+                        try {
+                          await api.deletePasskey(pk.credentialId);
+                          setPasskeys((prev) => prev.filter((item) => item.credentialId !== pk.credentialId));
+                          setMessage("Passkey removed.");
+                        } catch (err) {
+                          setMessage(err instanceof Error ? err.message : "Could not remove passkey.");
+                        } finally {
+                          setSecurityBusy(false);
+                        }
+                      }}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="settings-actions">
+              <button
+                type="button"
+                className="button secondary"
+                disabled={securityBusy || registrationInProgress.current}
+                onClick={async () => {
+                  if (registrationInProgress.current) return;
+                  registrationInProgress.current = true;
+                  setSecurityBusy(true);
+                  setMessage("");
+                  try {
+                    const { challengeId, options } = await api.addPasskeyOptions();
+                    const reg = await startRegistration({ optionsJSON: options });
+                    const deviceName = navigator.userAgent.includes("Mobile") ? "Mobile Browser" : "Web Browser";
+                    const added = await api.addPasskeyVerify(challengeId, reg, deviceName);
+                    setPasskeys((prev) => [...prev, added.passkey]);
+                    if (user?.uid) window.localStorage.setItem(`knowhere_device_passkey_${user.uid}`, "1");
+                    setMessage("Passkey added to this device.");
+                  } catch (err) {
+                    setMessage(formatWebAuthnError(err, "register"));
+                  } finally {
+                    setSecurityBusy(false);
+                    registrationInProgress.current = false;
+                  }
+                }}
+              >
+                <Plus /> Add passkey on this device
+              </button>
+            </div>
+
+            <div className="setting-row setting-row-divided">
+              <div className="setting-row-text">
+                <strong>Google Account</strong>
+                <span>
+                  {user?.linkedGoogleEmail
+                    ? `Connected: ${user.linkedGoogleEmail}`
+                    : "Link Google so Continue with Google opens this same Coords space."}
+                </span>
+              </div>
+              {user?.linkedGoogleEmail ? (
                 <button
                   type="button"
                   className="button secondary"
                   disabled={securityBusy}
                   onClick={async () => {
                     setSecurityBusy(true);
+                    setMessage("");
                     try {
-                      await api.deletePasskey(pk.credentialId);
-                      setPasskeys((prev) => prev.filter((item) => item.credentialId !== pk.credentialId));
-                      setMessage("Passkey removed.");
+                      await unlinkGoogleAccount();
+                      setMessage("Google account disconnected.");
                     } catch (err) {
-                      setMessage(err instanceof Error ? err.message : "Could not remove passkey.");
+                      setMessage(err instanceof Error ? err.message : "Could not disconnect Google.");
                     } finally {
                       setSecurityBusy(false);
                     }
                   }}
                 >
-                  Remove
+                  Disconnect
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={securityBusy}
+                  onClick={async () => {
+                    setSecurityBusy(true);
+                    setMessage("");
+                    try {
+                      await linkGoogleAccount();
+                      setMessage("Google account connected to this Coords space.");
+                    } catch (err) {
+                      setMessage(err instanceof Error ? err.message : "Could not connect Google.");
+                    } finally {
+                      setSecurityBusy(false);
+                    }
+                  }}
+                >
+                  Connect Google
                 </button>
               )}
             </div>
-          ))}
-          <div>
+          </section>
+        )}
+
+        <section id="settings-appearance" className="settings-section">
+          <div className="settings-heading">
+            <span className="settings-heading-icon"><Moon /></span>
+            <div>
+              <h2>Appearance</h2>
+              <p>Theme and brand assets.</p>
+            </div>
+          </div>
+          <div className="setting-row">
+            <div className="setting-row-text">
+              <strong>{theme === "dark" ? "Dark mode" : "Light mode"}</strong>
+              <span>Switch between Obsidian Archive (dark) and Archival Linen (light).</span>
+            </div>
+            <div className="settings-segmented" role="group" aria-label="Theme">
+              <button
+                type="button"
+                className={theme === "dark" ? "active" : ""}
+                onClick={() => setTheme?.("dark")}
+              >
+                Dark
+              </button>
+              <button
+                type="button"
+                className={theme === "light" ? "active" : ""}
+                onClick={() => setTheme?.("light")}
+              >
+                Light
+              </button>
+            </div>
+          </div>
+          <div className="setting-row">
+            <div className="setting-row-text">
+              <strong>Logo preview</strong>
+              <span>Full-screen mark for capturing a PNG favicon.</span>
+            </div>
+            <button type="button" className="button secondary" onClick={() => setLogoPreviewOpen(true)}>
+              Preview logo
+            </button>
+          </div>
+        </section>
+
+        <section id="settings-notifications" className="settings-section">
+          <div className="settings-heading">
+            <span className="settings-heading-icon">
+              <BellRing
+                style={{ cursor: "pointer" }}
+                onClick={async () => {
+                  console.log("[Push Settings] Bell icon clicked. pushEnabled:", pushEnabled);
+                  if (!pushEnabled) {
+                    console.warn("[Push Settings] Clicked bell icon but push notifications are disabled.");
+                    setPushStatus("Push notifications are disabled. Please enable them first using the button below.");
+                    return;
+                  }
+                  try {
+                    console.log("[Push Settings] Triggering daily push notification...");
+                    setPushStatus("Sending AI notification...");
+                    const res = await api.triggerDailyPush();
+                    console.log("[Push Settings] Daily push response:", res);
+                    if (res.sentCount === 0) {
+                      const msg = res.message || "No overdue missions or forgotten items to recommend.";
+                      console.log("[Push Settings] 0 notifications sent. Reason:", msg);
+                      setPushStatus(`Server succeeded, but sent 0 notifications: ${msg}`);
+                    } else {
+                      setPushStatus(`AI Notification sent! Check your device. (Sent: ${res.sentCount}, Failed: ${res.failCount || 0})`);
+                    }
+                  } catch (e: any) {
+                    console.error("[Push Settings] Error triggering daily push:", e);
+                    setPushStatus("Error: " + e.message);
+                  }
+                }}
+              />
+            </span>
+            <div>
+              <h2>Notifications</h2>
+              <p>Daily rediscovery and due-date reminders.</p>
+            </div>
+          </div>
+          <div className="setting-row">
+            <div className="setting-row-text">
+              <strong>Push Notifications</strong>
+              <span>Receive daily reminders for forgotten items and overdue missions.</span>
+            </div>
+            <div className="settings-actions-inline">
+              <button className={`button ${pushEnabled ? "danger" : "primary"}`} onClick={togglePush}>
+                {pushEnabled ? "Disable" : "Enable"}
+              </button>
+            </div>
+          </div>
+          {pushStatus && <p className="status-message" role="status">{pushStatus}</p>}
+          <details className="settings-diagnostics">
+            <summary>Diagnostics</summary>
+            <div className="settings-diagnostics-body">
+              <span>Send a test notification to registered web &amp; Android FCM devices.</span>
+              <button
+                className="button secondary"
+                onClick={async () => {
+                  setPushStatus("Sending test notification...");
+                  try {
+                    const res = await api.sendTestPush();
+                    setPushStatus(`Test notification sent! (Delivered: ${res.sentCount}, Failed: ${res.failCount || 0})`);
+                  } catch (e: any) {
+                    setPushStatus("Error: " + (e?.message || "Failed to send test notification."));
+                  }
+                }}
+              >
+                Send Test Notification
+              </button>
+            </div>
+          </details>
+        </section>
+
+        <section id="settings-clusters" className="settings-section">
+          <div className="settings-heading">
+            <span className="settings-heading-icon"><GripVertical /></span>
+            <div>
+              <h2>Clusters</h2>
+              <p>Create, rename, reorder, and manage your clusters.</p>
+            </div>
+          </div>
+          <div className="category-create">
+            <input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="New cluster name" />
             <button
-              type="button"
-              className="button secondary"
-              disabled={securityBusy || registrationInProgress.current}
+              className="button primary"
               onClick={async () => {
-                if (registrationInProgress.current) return;
-                registrationInProgress.current = true;
-                setSecurityBusy(true);
-                setMessage("");
-                try {
-                  const { challengeId, options } = await api.addPasskeyOptions();
-                  const reg = await startRegistration({ optionsJSON: options });
-                  const deviceName = navigator.userAgent.includes("Mobile") ? "Mobile Browser" : "Web Browser";
-                  const added = await api.addPasskeyVerify(challengeId, reg, deviceName);
-                  setPasskeys((prev) => [...prev, added.passkey]);
-                  if (user?.uid) window.localStorage.setItem(`knowhere_device_passkey_${user.uid}`, "1");
-                  setMessage("Passkey added to this device.");
-                } catch (err) {
-                  setMessage(err instanceof Error ? err.message : "Could not add passkey.");
-                } finally {
-                  setSecurityBusy(false);
-                  registrationInProgress.current = false;
+                if (newCategory.trim()) {
+                  await addCategory(newCategory);
+                  setNewCategory("");
                 }
               }}
             >
-              <Plus /> Add passkey on this device
+              <Plus /> Create
             </button>
           </div>
-          <div className="setting-row" style={{ padding: "8px 0" }}>
-            <div style={{ minWidth: 0 }}>
-              <strong>Google Account</strong>
-              <span>
-                {user?.linkedGoogleEmail
-                  ? `Connected: ${user.linkedGoogleEmail}`
-                  : "Link Google so Continue with Google opens this same Coords space."}
-              </span>
-            </div>
-            {user?.linkedGoogleEmail ? (
-              <button
-                type="button"
-                className="button secondary"
-                disabled={securityBusy}
-                onClick={async () => {
-                  setSecurityBusy(true);
-                  setMessage("");
-                  try {
-                    await unlinkGoogleAccount();
-                    setMessage("Google account disconnected.");
-                  } catch (err) {
-                    setMessage(err instanceof Error ? err.message : "Could not disconnect Google.");
-                  } finally {
-                    setSecurityBusy(false);
-                  }
-                }}
-              >
-                Disconnect
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="button secondary"
-                disabled={securityBusy}
-                onClick={async () => {
-                  setSecurityBusy(true);
-                  setMessage("");
-                  try {
-                    await linkGoogleAccount();
-                    setMessage("Google account connected to this Coords space.");
-                  } catch (err) {
-                    setMessage(err instanceof Error ? err.message : "Could not connect Google.");
-                  } finally {
-                    setSecurityBusy(false);
-                  }
-                }}
-              >
-                Connect Google
-              </button>
-            )}
+          <div className="category-list">
+            {categories.map((category, index) => (
+              <div className="category-row" key={category.id}>
+                <GripVertical className="drag-icon" />
+                <input
+                  defaultValue={category.name}
+                  disabled={category.isDefault}
+                  onBlur={(e) => e.target.value !== category.name && renameCategory(category.id, e.target.value)}
+                />
+                <span className="hud-meta">{resources.filter((resource) => resource.categoryId === category.id).length} discoveries</span>
+                <div className="reorder-buttons">
+                  <button
+                    disabled={index === 0}
+                    onClick={() => {
+                      const next = [...categories];
+                      [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                      reorderCategories(next);
+                    }}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    disabled={index === categories.length - 1}
+                    onClick={() => {
+                      const next = [...categories];
+                      [next[index + 1], next[index]] = [next[index], next[index + 1]];
+                      reorderCategories(next);
+                    }}
+                  >
+                    ↓
+                  </button>
+                </div>
+                {!category.isDefault && (
+                  <button
+                    className="icon-button danger-text"
+                    aria-label={`Delete ${category.name}`}
+                    onClick={() => {
+                      const general = categories.find((item) => item.isDefault);
+                      if (general) {
+                        setConfirmDialog({
+                          open: true,
+                          title: `Delete ${category.name}`,
+                          description: "Are you sure? Its resources will move to General.",
+                          confirmLabel: "Delete cluster",
+                          danger: true,
+                          onConfirm: async () => {
+                            setConfirmDialog((prev) => ({ ...prev, open: false }));
+                            await removeCategory(category.id, general.id);
+                          },
+                        });
+                      }
+                    }}
+                  >
+                    <Trash2 />
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
-        </div>
-      </section>
-    )}
-    <section className="settings-section"><div className="settings-heading"><GripVertical /><div><h2>Clusters</h2><p>Create, rename, reorder, and manage your clusters.</p></div></div>
-      <div className="category-create"><input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="New cluster name" />
-        <button className="button primary" onClick={async () => { if (newCategory.trim()) { await addCategory(newCategory); setNewCategory(""); } }}><Plus /> Create</button></div>
-      <div className="category-list">{categories.map((category, index) => <div className="category-row" key={category.id}>
-        <GripVertical className="drag-icon" />
-        <input defaultValue={category.name} disabled={category.isDefault} onBlur={(e) => e.target.value !== category.name && renameCategory(category.id, e.target.value)} />
-        <span className="hud-meta">{resources.filter((resource) => resource.categoryId === category.id).length} discoveries</span>
-        <div className="reorder-buttons"><button disabled={index === 0} onClick={() => {
-          const next = [...categories]; [next[index-1], next[index]] = [next[index], next[index-1]]; reorderCategories(next);
-        }}>↑</button><button disabled={index === categories.length-1} onClick={() => {
-          const next = [...categories]; [next[index+1], next[index]] = [next[index], next[index+1]]; reorderCategories(next);
-        }}>↓</button></div>
-        {!category.isDefault && <button className="icon-button danger-text" aria-label={`Delete ${category.name}`} onClick={() => {
-          const general = categories.find((item) => item.isDefault);
-          if (general) {
-            setConfirmDialog({
-              open: true,
-              title: `Delete ${category.name}`,
-              description: `Are you sure? Its resources will move to General.`,
-              confirmLabel: "Delete cluster",
-              danger: true,
-              onConfirm: async () => {
-                setConfirmDialog(prev => ({ ...prev, open: false }));
-                await removeCategory(category.id, general.id);
-              }
-            });
-          }
-        }}><Trash2 /></button>}
-      </div>)}</div>
-    </section>
-    <section className="settings-section">
-      <div className="settings-heading">
-        <Archive />
-        <div>
-          <h2>Vault Folders</h2>
-          <p>Access other sectors of your collection.</p>
-        </div>
+        </section>
+
+        <section id="settings-folders" className="settings-section">
+          <div className="settings-heading">
+            <span className="settings-heading-icon"><Archive /></span>
+            <div>
+              <h2>Vault Folders</h2>
+              <p>View archived and deleted items.</p>
+            </div>
+          </div>
+          <div className="setting-row">
+            <div className="setting-row-text">
+              <strong>Archive</strong>
+              <span>View your archived discoveries.</span>
+            </div>
+            <button type="button" className="button secondary" onClick={() => navigate("/archive")}>
+              Open Archive
+            </button>
+          </div>
+          <div className="setting-row">
+            <div className="setting-row-text">
+              <strong>Trash</strong>
+              <span>View deleted items and empty trash.</span>
+            </div>
+            <button type="button" className="button secondary" onClick={() => navigate("/trash")}>
+              Open Trash
+            </button>
+          </div>
+        </section>
+
+        <section id="settings-export" className="settings-section">
+          <div className="settings-heading">
+            <span className="settings-heading-icon"><Download /></span>
+            <div>
+              <h2>Export</h2>
+              <p>Download a portable copy of your full collection.</p>
+            </div>
+          </div>
+          <div className="setting-row">
+            <div className="setting-row-text">
+              <strong>{resources.length} discoveries</strong>
+              <span>Includes clusters, metadata, notes, and file references.</span>
+            </div>
+            <div className="settings-actions-inline">
+              <button className="button secondary" onClick={() => exportData("json")}>Export JSON</button>
+              <button className="button secondary" onClick={() => exportData("csv")}>Export CSV</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="settings-danger" className="settings-section settings-section-danger">
+          <div className="settings-heading">
+            <span className="settings-heading-icon settings-heading-icon-danger"><Lock /></span>
+            <div>
+              <h2>Vault &amp; Danger Zone</h2>
+              <p>Irreversible actions for your vault and account.</p>
+            </div>
+          </div>
+          <div className="setting-row">
+            <div className="setting-row-text">
+              <strong>Reset Vault PIN</strong>
+              <span>Permanently deletes all your locked discoveries. This cannot be undone.</span>
+            </div>
+            <button
+              className="button danger"
+              disabled={!profile?.hasVaultPin}
+              onClick={() => {
+                setConfirmDialog({
+                  open: true,
+                  title: "Reset Vault PIN",
+                  description: "Are you absolutely sure? This will PERMANENTLY DELETE all your locked discoveries and reset your Vault PIN. This cannot be undone.",
+                  confirmLabel: "Reset Vault",
+                  danger: true,
+                  onConfirm: async () => {
+                    setConfirmDialog((p) => ({ ...p, open: false }));
+                    await api.resetVault();
+                    await refresh();
+                  },
+                });
+              }}
+            >
+              Reset PIN
+            </button>
+          </div>
+          <div className="setting-row">
+            <div className="setting-row-text">
+              <strong>Permanently delete account</strong>
+              <span>Erase your account, clusters, and every saved resource.</span>
+            </div>
+            <button
+              className="button danger"
+              onClick={() => {
+                setConfirmDialog({
+                  open: true,
+                  title: "Delete Account",
+                  description: "Delete your account and every saved resource? This cannot be undone.",
+                  confirmLabel: "Delete account",
+                  danger: true,
+                  onConfirm: async () => {
+                    setConfirmDialog((prev) => ({ ...prev, open: false }));
+                    await api.deleteAccount();
+                    navigate("/");
+                  },
+                });
+              }}
+            >
+              <Trash2 /> Delete account
+            </button>
+          </div>
+        </section>
       </div>
-      <div className="setting-row">
-        <div>
-          <strong>Archive</strong>
-          <span>View your archived discoveries.</span>
-        </div>
-        <button type="button" className="button secondary" onClick={() => navigate("/archive")}>
-          Open Archive
-        </button>
-      </div>
-      <div className="setting-row">
-        <div>
-          <strong>Trash</strong>
-          <span>View discarded signals and empty trash.</span>
-        </div>
-        <button type="button" className="button secondary" onClick={() => navigate("/trash")}>
-          Open Trash
-        </button>
-      </div>
-    </section>
-    <section className="settings-section"><div className="settings-heading"><Moon /><div><h2>Appearance</h2><p>Theme and brand assets.</p></div></div>
-      <div className="setting-row"><div><strong>{theme === "dark" ? "Dark mode" : "Light mode"}</strong><span>Use the toggle in the page header to switch themes.</span></div></div>
-      <div className="setting-row"><div><strong>Logo preview</strong><span>Full-screen mark for capturing a PNG favicon.</span></div>
-        <button type="button" className="button secondary" onClick={() => setLogoPreviewOpen(true)}>Preview logo</button></div>
-    </section>
-    <section className="settings-section">
-      <div className="settings-heading">
-        <BellRing 
-          style={{ cursor: "pointer" }}
-          onClick={async () => {
-            console.log("[Push Settings] Bell icon clicked. pushEnabled:", pushEnabled);
-            if (!pushEnabled) {
-              console.warn("[Push Settings] Clicked bell icon but push notifications are disabled.");
-              setPushStatus("Push notifications are disabled. Please enable them first using the button below.");
-              return;
-            }
-            try {
-              console.log("[Push Settings] Triggering daily push notification...");
-              setPushStatus("Sending AI notification...");
-              const res = await api.triggerDailyPush();
-              console.log("[Push Settings] Daily push response:", res);
-              if (res.sentCount === 0) {
-                const msg = res.message || "No overdue missions or forgotten items to recommend.";
-                console.log("[Push Settings] 0 notifications sent. Reason:", msg);
-                setPushStatus(`Server succeeded, but sent 0 notifications: ${msg}`);
-              } else {
-                setPushStatus(`AI Notification sent! Check your device. (Sent: ${res.sentCount}, Failed: ${res.failCount || 0})`);
-              }
-            } catch (e: any) {
-              console.error("[Push Settings] Error triggering daily push:", e);
-              setPushStatus("Error: " + e.message);
-            }
-          }}
-        />
-        <div>
-          <h2>Notifications</h2>
-          <p>Passive reminders for your vault.</p>
-        </div>
-      </div>
-      <div className="setting-row">
-        <div><strong>Push Notifications</strong><span>Receive daily reminders for forgotten items and overdue missions.</span></div>
-        <div className="settings-actions">
-          <button className={`button ${pushEnabled ? 'danger' : 'primary'}`} onClick={togglePush}>
-            {pushEnabled ? 'Disable' : 'Enable'}
-          </button>
-        </div>
-      </div>
-      {pushStatus && <p className="status-message" role="status" style={{fontSize: '13px', color: 'var(--muted)', marginTop: '8px'}}>{pushStatus}</p>}
-      <details style={{marginTop: '12px', opacity: 0.72}}>
-        <summary style={{cursor: 'pointer', fontSize: '12px', color: 'var(--muted)', userSelect: 'none'}}>Diagnostics</summary>
-        <div style={{marginTop: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px'}}>
-          <span style={{fontSize: '12px', color: 'var(--muted)'}}>Send a test notification to registered web &amp; Android FCM devices.</span>
-          <button className="button secondary" style={{fontSize: '12px', padding: '6px 12px'}} onClick={async () => {
-            setPushStatus("Sending test notification...");
-            try {
-              const res = await api.sendTestPush();
-              setPushStatus(`Test notification sent! (Delivered: ${res.sentCount}, Failed: ${res.failCount || 0})`);
-            } catch (e: any) {
-              setPushStatus("Error: " + (e?.message || "Failed to send test notification."));
-            }
-          }}>Send Test Notification</button>
-        </div>
-      </details>
-    </section>
-    <section className="settings-section"><div className="settings-heading"><Lock /><div><h2>Vault</h2><p>Manage your classified discoveries.</p></div></div>
-      <div className="setting-row"><div><strong>Reset Vault PIN</strong><span>Permanently deletes all your locked discoveries. This cannot be undone.</span></div>
-        <button className="button danger" disabled={!profile?.hasVaultPin} onClick={() => {
-          setConfirmDialog({
-            open: true,
-            title: "Reset Vault PIN",
-            description: "Are you absolutely sure? This will PERMANENTLY DELETE all your locked discoveries and reset your Vault PIN. This cannot be undone.",
-            confirmLabel: "Reset Vault",
-            danger: true,
-            onConfirm: async () => {
-              setConfirmDialog(p => ({ ...p, open: false }));
-              await api.resetVault();
-              await refresh();
-            }
-          });
-        }}>Reset PIN</button></div>
-    </section>
-    <section className="settings-section"><div className="settings-heading"><Download /><div><h2>Export</h2><p>Download a portable copy of your full collection.</p></div></div>
-      <div className="setting-row"><div><strong>{resources.length} discoveries</strong><span>Includes clusters, metadata, notes, and file references.</span></div>
-        <div className="settings-actions"><button className="button secondary" onClick={() => exportData("json")}>Export JSON</button>
-          <button className="button secondary" onClick={() => exportData("csv")}>Export CSV</button></div></div>
-      {message && <p className="status-message" role="status">{message}</p>}
-    </section>
+    </div>
+
     <LogoPreviewModal open={logoPreviewOpen} onClose={() => setLogoPreviewOpen(false)} />
 
     {confirmDialog.open && (
-      <div className="modal-overlay" onClick={() => setConfirmDialog(p => ({ ...p, open: false }))} style={{position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.62)', backdropFilter: 'blur(6.8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px'}}>
-        <div className="modal-content" onClick={e => e.stopPropagation()} style={{background: 'var(--surface)', padding: '24px', borderRadius: '16px', maxWidth: '400px', width: '100%', border: '1px solid var(--line)', boxShadow: 'var(--shadow)'}}>
-          <h3 style={{margin: '0 0 8px 0'}}>{confirmDialog.title}</h3>
-          <p style={{margin: '0 0 24px 0', color: 'var(--muted)', fontSize: '14px', lineHeight: '1.5'}}>{confirmDialog.description}</p>
-          <div style={{display: 'flex', gap: '12px', justifyContent: 'flex-end'}}>
-            <button className="button secondary" onClick={() => setConfirmDialog(p => ({ ...p, open: false }))}>Cancel</button>
-            <button className={`button ${confirmDialog.danger ? 'danger' : 'primary'}`} onClick={confirmDialog.onConfirm}>{confirmDialog.confirmLabel}</button>
+      <div className="settings-modal-backdrop" onClick={() => setConfirmDialog((p) => ({ ...p, open: false }))}>
+        <div className="settings-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+          <h3>{confirmDialog.title}</h3>
+          <p>{confirmDialog.description}</p>
+          <div className="settings-modal-actions">
+            <button className="button secondary" onClick={() => setConfirmDialog((p) => ({ ...p, open: false }))}>Cancel</button>
+            <button className={`button ${confirmDialog.danger ? "danger" : "primary"}`} onClick={confirmDialog.onConfirm}>
+              {confirmDialog.confirmLabel}
+            </button>
           </div>
         </div>
       </div>

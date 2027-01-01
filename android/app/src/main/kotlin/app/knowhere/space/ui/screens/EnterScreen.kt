@@ -233,23 +233,16 @@ fun EnterScreen(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = buildAnnotatedString {
-                        append("Enter ")
-                        withStyle(SpanStyle(color = colors.accent, fontStyle = FontStyle.Italic)) {
-                            append("Knowhere.")
-                        }
-                    },
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = colors.text
-                )
-                Text(
-                    text = "Sign in with your 6-character Coords or continue with Google.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.muted
-                )
-            }
+            Text(
+                text = buildAnnotatedString {
+                    append("Enter ")
+                    withStyle(SpanStyle(color = colors.accent, fontStyle = FontStyle.Italic)) {
+                        append("your space.")
+                    }
+                },
+                style = MaterialTheme.typography.headlineMedium,
+                color = colors.text
+            )
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -281,7 +274,7 @@ fun EnterScreen(
                                     )
                                     errorMessage = null
                                 },
-                                label = { Text("Enter or Create Coords") },
+                                label = { Text("Coords") },
                                 placeholder = {
                                     Text(
                                         text = "AB-1234",
@@ -431,7 +424,7 @@ fun EnterScreen(
                                     value = email,
                                     onValueChange = { email = it; errorMessage = null },
                                     label = { Text("Recovery email (Optional)") },
-                                    placeholder = { Text("you@example.com (optional)") },
+                                    placeholder = { Text("you@example.com") },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(
                                         keyboardType = KeyboardType.Email,
@@ -440,7 +433,7 @@ fun EnterScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 Text(
-                                    text = "Without an email, losing your passkeys means permanently losing your data. Editable anytime in Settings.",
+                                    text = "Used only to recover your space if you lose your passkey.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.muted
                                 )

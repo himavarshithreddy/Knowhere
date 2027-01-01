@@ -95,6 +95,15 @@ export function getRpConfig(req?: Request) {
       if (trimmed) origins.add(`android:apk-key-hash:${trimmed}`);
     }
   }
+  // Also auto-derive android:apk-key-hash origins from ANDROID_SHA256_FINGERPRINTS
+  if (process.env.ANDROID_SHA256_FINGERPRINTS?.trim()) {
+    for (const fp of process.env.ANDROID_SHA256_FINGERPRINTS.split(",")) {
+      const hex = fp.trim().replace(/:/g, "");
+      if (hex.length === 64) {
+        origins.add(`android:apk-key-hash:${Buffer.from(hex, "hex").toString("base64url")}`);
+      }
+    }
+  }
   if (req?.headers.origin) {
     origins.add(req.headers.origin);
   }

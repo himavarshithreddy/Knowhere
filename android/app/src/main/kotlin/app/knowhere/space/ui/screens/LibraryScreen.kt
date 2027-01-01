@@ -1,5 +1,6 @@
 package app.knowhere.space.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -132,6 +133,14 @@ fun LibraryScreen(
         browseMode == "categories" &&
         selectedCategoryId == null &&
         !isSearching
+
+    BackHandler(enabled = mode == LibraryMode.LIBRARY && (selectedCategoryId != null || browseMode == "resources")) {
+        if (selectedCategoryId != null) {
+            selectedCategoryId = null
+        } else if (browseMode == "resources") {
+            browseMode = "categories"
+        }
+    }
 
     val filteredResources = remember(
         baseResources,

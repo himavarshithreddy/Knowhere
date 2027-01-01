@@ -18,7 +18,7 @@ export default defineConfig({
       manifest: {
         name: "Knowhere",
         short_name: "Knowhere",
-        description: "Your private second brain — save what matters and remember it when it counts.",
+        description: "Your private second brain. Save what matters and remember it when it counts.",
         theme_color: "#090A0D",
         background_color: "#090A0D",
         display: "standalone",

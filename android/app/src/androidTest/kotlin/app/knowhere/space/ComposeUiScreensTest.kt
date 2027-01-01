@@ -100,7 +100,7 @@ class ComposeUiScreensTest {
         composeRule.onNodeWithText("Kotlin Coroutines").assertIsDisplayed()
         composeRule.onNodeWithText("Grocery List").assertIsDisplayed()
 
-        composeRule.onNodeWithText("Scan for signals...").performTextInput("Kotlin")
+        composeRule.onNodeWithText("Search links, notes, and transcripts...").performTextInput("Kotlin")
         composeRule.onNodeWithText("Kotlin Coroutines").assertIsDisplayed()
     }
 

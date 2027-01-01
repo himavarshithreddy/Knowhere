@@ -114,7 +114,7 @@ describe("Enter Page (Coords & Passkey UX)", () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Recovery email \(Optional\)/i)).toBeInTheDocument();
-      expect(screen.getByText(/Without an email, losing your passkeys means permanently losing your data/i)).toBeInTheDocument();
+      expect(screen.getByText(/Used only to recover your space if you lose your passkey/i)).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /Create Passkey & Open/i })).toBeInTheDocument();
     });
 
@@ -290,7 +290,7 @@ describe("Enter Page (Coords & Passkey UX)", () => {
     fireEvent.change(screen.getByLabelText("Coords"), { target: { value: "CD5678" } });
     await waitFor(() => expect(screen.getByText(/Recovery email \(Optional\)/i)).toBeInTheDocument());
 
-    const optEmail = screen.getByPlaceholderText(/you@example\.com \(optional\)/i);
+    const optEmail = screen.getByPlaceholderText(/you@example\.com/i);
     fireEvent.change(optEmail, { target: { value: "not-an-email" } });
     fireEvent.submit(optEmail.closest("form")!);
     expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid recovery email.");
@@ -336,7 +336,7 @@ describe("Enter Page (Coords & Passkey UX)", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Private Vault/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Private Vault/i).length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText(/Stop losing the best things/i)).toBeInTheDocument();
     });
 

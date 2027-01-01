@@ -12,7 +12,7 @@ Knowhere is a private, AI-powered knowledge vault designed to store links, video
 6. **Tiered Anti-Procrastination Push Notifications**: Leveraging the intelligence layer, Knowhere sends uncompromising, intense Push Notifications to break procrastination habits, based on memory decay and missed opportunities.
 
 ## Target Audience
-Individuals who consume high volumes of information (researchers, developers, designers, students) and suffer from "bookmark bankruptcy"—saving things but never reading them or organizing them. Knowhere's uncompromising intelligence engine forces users to confront their backlog and complete their missions.
+Individuals who consume high volumes of information (researchers, developers, designers, students) and suffer from "bookmark bankruptcy," saving things but never reading them or organizing them. Knowhere's uncompromising intelligence engine forces users to confront their backlog and complete their missions.
 
 ## Technical Details
 - Frontend: React, Vite, Framer Motion

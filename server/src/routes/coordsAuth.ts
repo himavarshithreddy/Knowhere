@@ -32,7 +32,7 @@ coordsAuthRouter.get("/suggestions", rateLimit("coords-suggestions", 30, 60_000)
 
 coordsAuthRouter.post("/enter", rateLimit("coords-enter", 20, 60_000), async (req, res) => {
   const coords = parseCoords(String(req.body.coords ?? req.body.code ?? ""));
-  if (!coords) return res.status(400).json({ error: "Coords look like AB-1234 — two letters and four numbers." });
+  if (!coords) return res.status(400).json({ error: "Coords look like AB-1234: two letters and four numbers." });
 
   const email = String(req.body.email ?? "").trim().toLowerCase();
   const lookup = coordsLookup(coords);
@@ -131,7 +131,7 @@ coordsAuthRouter.post("/recover/complete", rateLimit("coords-recover-complete", 
   const rawCoords = String(req.body.coords ?? "").trim();
   const coords = rawCoords ? parseCoords(rawCoords) : null;
   if (!idToken) return res.status(400).json({ error: "Recovery verification is required." });
-  if (rawCoords && !coords) return res.status(400).json({ error: "Coords look like AB-1234 — two letters and four numbers." });
+  if (rawCoords && !coords) return res.status(400).json({ error: "Coords look like AB-1234: two letters and four numbers." });
 
   try {
     const decoded = await firebaseAuth().verifyIdToken(idToken);
@@ -170,7 +170,7 @@ coordsAuthRouter.post("/recover/complete", rateLimit("coords-recover-complete", 
 
 coordsAuthRouter.post("/passkey/register/options", rateLimit("coords-pk-reg-opt", 20, 60_000), async (req, res) => {
   const coords = parseCoords(String(req.body.coords ?? ""));
-  if (!coords) return res.status(400).json({ error: "Coords look like AB-1234 — two letters and four numbers." });
+  if (!coords) return res.status(400).json({ error: "Coords look like AB-1234: two letters and four numbers." });
 
   const email = String(req.body.email ?? "").trim().toLowerCase();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -240,7 +240,7 @@ coordsAuthRouter.post("/passkey/login/options", rateLimit("coords-pk-log-opt", 3
   }
 
   const coords = parseCoords(rawCoords);
-  if (!coords) return res.status(400).json({ error: "Coords look like AB-1234 — two letters and four numbers." });
+  if (!coords) return res.status(400).json({ error: "Coords look like AB-1234: two letters and four numbers." });
 
   const lookup = coordsLookup(coords);
   const existing = await User.findOne({ accessCodeLookup: lookup, authProvider: { $in: coordsProviders } });

@@ -189,13 +189,13 @@ function DetailEditor({ resource, categories, onClose }: { resource: Resource; c
       </div>
     )}
     <label className="field">
-      <span>Why this matters</span>
+      <span>Context note</span>
       <textarea value={description} onChange={(e) => setDescription(e.target.value)}
-        onBlur={persist} rows={4} />
+        onBlur={persist} rows={3} placeholder="Why does this matter?" />
       {saved && <small className="saved">Saved</small>}
     </label>
     {(resource as any).aiDescription && (resource as any).aiDescription !== resource.description && (
-      <div className="ai-description" style={{ marginTop: "-8px", marginBottom: "16px", padding: "12px", backgroundColor: "var(--panel-inner)", border: "1px solid var(--line)", borderRadius: "var(--radius-md)", fontSize: "13.5px", color: "var(--muted)", borderLeft: "2px solid var(--accent)" }}>
+      <div className="ai-description" style={{ marginTop: "-8px", marginBottom: "16px", padding: "12px", backgroundColor: "var(--panel-inner)", border: "1px solid var(--line)", borderRadius: "var(--radius-md)", fontSize: "13.5px", color: "var(--muted)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px", fontFamily: "var(--font-mono)", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--accent)", fontWeight: 600 }}>
            AI Summary
         </div>

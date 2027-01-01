@@ -117,7 +117,12 @@ fun DashboardScreen(
             }
         } else if (error != null && dashboard == null) {
             item {
-                Text(error ?: "Failed to load dashboard.", color = colors.danger)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(error ?: "Failed to load dashboard.", color = colors.danger)
+                    OutlinedButton(onClick = { loadDashboard() }) {
+                        Text("Retry")
+                    }
+                }
             }
         }
 
@@ -169,7 +174,7 @@ fun DashboardScreen(
 
             if (data.transmissions.isNotEmpty()) {
                 item {
-                    SectionHeader("TRANSMISSIONS FROM KNOWHERE")
+                    SectionHeader("TRANSMISSIONS")
                 }
                 items(data.transmissions.size) { idx ->
                     val tx = data.transmissions[idx]
@@ -216,6 +221,33 @@ fun DashboardScreen(
                             AssistChip(
                                 onClick = { onTagClick(cluster.tag) },
                                 label = { Text("#${cluster.tag} (${cluster.resourceCount})") }
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (data.transmissions.isEmpty() &&
+                data.activeMissions.isEmpty() &&
+                data.brokenPromises.isEmpty() &&
+                data.opportunities.isEmpty()
+            ) {
+                item {
+                    Surface(
+                        color = colors.surface,
+                        border = BorderStroke(1.dp, colors.line),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("Your archive is quiet", style = MaterialTheme.typography.titleMedium, color = colors.text)
+                            Text(
+                                text = "Tap + to save your first link, video, or note — relevant signals and active missions will appear here.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.muted
                             )
                         }
                     }

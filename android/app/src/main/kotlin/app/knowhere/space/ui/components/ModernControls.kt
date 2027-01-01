@@ -120,7 +120,7 @@ fun KnowhereFilterPill(
 fun KnowhereSearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
-    placeholder: String = "Scan for signals...",
+    placeholder: String = "Search links, notes, and transcripts...",
     modifier: Modifier = Modifier
 ) {
     val colors = LocalKnowhereColors.current

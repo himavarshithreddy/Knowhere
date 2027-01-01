@@ -236,7 +236,7 @@ export function ResourceForm({ open, onClose, initialCategory }: Props) {
       onClose();
       
       addToast({
-        message: "Saved — the AI is organizing it in the background.",
+        message: "Saved. The AI is organizing it in the background.",
         type: "success"
       });
 
@@ -311,9 +311,9 @@ export function ResourceForm({ open, onClose, initialCategory }: Props) {
               <textarea id="note-body" ref={noteRef} value={body} onChange={(e) => setBody(e.target.value)} rows={8}
                 placeholder="Write what you want to remember..." required /></div>}
             
-            <div className="field"><label htmlFor="resource-description">Why does this belong in your archive?</label>
+            <div className="field"><label htmlFor="resource-description">Context note (optional)</label>
               <textarea id="resource-description" value={description} onChange={(e) => setDescription(e.target.value)}
-                rows={4} placeholder="Context for future retrieval" /></div>
+                rows={2} placeholder="Why are you saving this?" /></div>
           </div>
           
           <div className="form-col-right">
@@ -366,35 +366,37 @@ export function ResourceForm({ open, onClose, initialCategory }: Props) {
               </div>
             </div>
 
-            <div className="field"><label htmlFor="resource-intent">Classification</label>
-              <select id="resource-intent" value={intentType} onChange={(e) => setIntentType(e.target.value)}>
-                <option value="unclassified">✨ Auto-classify (AI)</option>
-                <option value="knowledge">Knowledge (Reference, Article, etc)</option>
-                <option value="mission">Mission (Project, Idea, Goal)</option>
-              </select>
-            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px" }}>
+              <div className="field"><label htmlFor="resource-intent">Classification</label>
+                <select id="resource-intent" value={intentType} onChange={(e) => setIntentType(e.target.value)}>
+                  <option value="unclassified">Auto-classify (AI)</option>
+                  <option value="knowledge">Knowledge</option>
+                  <option value="mission">Mission</option>
+                </select>
+              </div>
 
-            <div className="field">
-              <label htmlFor="resource-reminder">Remind me in...</label>
-              <select id="resource-reminder" value={reminderMode} onChange={(e) => setReminderMode(e.target.value)}>
-                <option value="none">No reminder</option>
-                <option value="tonight">Tonight (10:00 PM)</option>
-                <option value="tomorrow">Tomorrow (11:00 AM)</option>
-                <option value="day_after">Day After Tomorrow (11:00 AM)</option>
-                <option value="custom">Custom Date & Time</option>
-              </select>
-              {reminderMode === "custom" && (
-                <div style={{ marginTop: "8px" }}>
-                  <input
-                    type="datetime-local"
-                    value={customReminderDate}
-                    onChange={(e) => setCustomReminderDate(e.target.value)}
-                    required
-                    placeholder="Select date and time"
-                  />
-                </div>
-              )}
+              <div className="field">
+                <label htmlFor="resource-reminder">Remind me in...</label>
+                <select id="resource-reminder" value={reminderMode} onChange={(e) => setReminderMode(e.target.value)}>
+                  <option value="none">No reminder</option>
+                  <option value="tonight">Tonight (10:00 PM)</option>
+                  <option value="tomorrow">Tomorrow (11:00 AM)</option>
+                  <option value="day_after">In 2 days (11:00 AM)</option>
+                  <option value="custom">Custom date &amp; time</option>
+                </select>
+              </div>
             </div>
+            {reminderMode === "custom" && (
+              <div className="field" style={{ marginTop: "-4px" }}>
+                <input
+                  type="datetime-local"
+                  value={customReminderDate}
+                  onChange={(e) => setCustomReminderDate(e.target.value)}
+                  required
+                  placeholder="Select date and time"
+                />
+              </div>
+            )}
 
             <div className="field">
               <button 

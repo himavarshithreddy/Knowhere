@@ -114,11 +114,22 @@ fun MissionsScreen(
 
         if (displayed.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = "No ${tab.label.lowercase()} missions.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.muted
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                ) {
+                    Text(
+                        text = "No ${tab.label.lowercase()} missions.",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.text
+                    )
+                    Text(
+                        text = "Open any discovery in Library and set its intent to Mission.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.muted
+                    )
+                }
             }
         } else {
             LazyColumn(

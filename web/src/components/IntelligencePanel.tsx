@@ -115,8 +115,7 @@ export function IntelligencePanel({ data }: Props) {
                     background: "var(--panel-inner)", 
                     padding: "14px 16px", 
                     borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--line)",
-                    borderLeft: "3px solid var(--accent)"
+                    border: "1px solid var(--line)"
                   }}>
                     <div style={{ fontSize: "14.5px", fontWeight: 500, color: "var(--text)", marginBottom: "4px" }}>{advice.action}</div>
                     <div style={{ fontSize: "13px", color: "var(--muted)" }}>{advice.reason}</div>

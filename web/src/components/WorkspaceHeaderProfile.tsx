@@ -131,7 +131,7 @@ export function WorkspaceHeaderProfile() {
               </>
             )}
             <dt>Email</dt>
-            <dd>{user.email || "—"}</dd>
+            <dd>{user.email || "Not set"}</dd>
           </dl>
           <footer className="profile-popover-actions">
             <Link to="/settings" className="button secondary" onClick={() => setOpen(false)}>

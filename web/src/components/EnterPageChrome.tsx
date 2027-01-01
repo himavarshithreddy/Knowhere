@@ -107,7 +107,7 @@ export function EnterPageChrome({
     };
 
     const onResize = () => {
-      if (window.innerWidth >= 768) {
+      if (window.innerWidth > 900) {
         setMobileOpen(false);
       }
     };
@@ -151,7 +151,7 @@ export function EnterPageChrome({
           </nav>
         )}
         <div className="enter-header-actions">
-          <ThemeToggle />
+          <ThemeToggle variant={isLanding ? "header" : "icon"} />
           {action}
           {isLanding && (
             <button

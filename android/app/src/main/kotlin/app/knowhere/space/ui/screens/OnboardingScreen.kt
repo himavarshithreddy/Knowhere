@@ -183,9 +183,9 @@ fun OnboardingScreen(
                         )
                         Box(
                             modifier = Modifier
-                                .height(6.dp)
+                                .height(4.dp)
                                 .width(width)
-                                .clip(CircleShape)
+                                .clip(RoundedCornerShape(2.dp))
                                 .background(if (active) colors.accent else colors.line)
                         )
                     }
@@ -209,7 +209,7 @@ fun OnboardingScreen(
                         .height(50.dp)
                 ) {
                     Text(
-                        text = if (pagerState.currentPage < 3) "Continue" else "Enter Knowhere",
+                        text = if (pagerState.currentPage < 3) "Continue" else "Get Started",
                         style = MaterialTheme.typography.titleMedium
                     )
                     Spacer(Modifier.size(8.dp))
@@ -250,7 +250,7 @@ private fun CaptureSlide() {
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("01 / SPATIAL ATLAS", style = MaterialTheme.typography.labelSmall, color = colors.accent)
+                Text("01 / CAPTURE", style = MaterialTheme.typography.labelSmall, color = colors.accent)
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     tabs.forEach { tab ->
@@ -423,7 +423,7 @@ private fun RecallSlide() {
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("03 / RECALL STUDIO · MCP", style = MaterialTheme.typography.labelSmall, color = colors.accent)
+                Text("03 / SEARCH & AI", style = MaterialTheme.typography.labelSmall, color = colors.accent)
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
@@ -498,7 +498,7 @@ private fun MomentumVaultSlide() {
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("04 / MOMENTUM & SANCTUARY", style = MaterialTheme.typography.labelSmall, color = colors.brand)
+                Text("04 / MISSIONS & VAULT", style = MaterialTheme.typography.labelSmall, color = colors.brand)
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
@@ -532,7 +532,7 @@ private fun MomentumVaultSlide() {
                     ) {
                         Icon(Icons.Rounded.Lock, contentDescription = null, tint = colors.brand, modifier = Modifier.size(20.dp))
                         Column {
-                            Text("PRIVATE VAULT · PIN + BIOMETRIC", style = MaterialTheme.typography.labelSmall, color = colors.brand)
+                            Text("PRIVATE VAULT · 4-DIGIT PIN", style = MaterialTheme.typography.labelSmall, color = colors.brand)
                             Text("Sensitive ideas stay sealed until unlocked", style = MaterialTheme.typography.bodySmall, color = colors.text)
                         }
                     }
@@ -552,7 +552,7 @@ private fun MomentumVaultSlide() {
                 color = colors.text
             )
             Text(
-                text = "Track Missions with checklists and gentle reminders, or lock private discoveries inside your biometric Vault.",
+                text = "Track Missions with checklists and gentle reminders, or lock private discoveries inside your PIN-locked Vault.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.muted
             )

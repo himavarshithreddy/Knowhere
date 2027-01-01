@@ -23,15 +23,13 @@ const PALETTES = {
     dust: "#f2ede2",
     coreLight: "#e29d4e",
     blending: THREE.AdditiveBlending,
-    cardOpacity: 0.05,
-    cardEdgeOpacity: 0.24,
-    coreOpacity: 0.42,
-    glowOpacity: 0.08,
-    dustOpacity: 0.85,
-    coreLightIntensity: 1.4,
-    starSizeScale: 1.0,
-    nebulaAlpha: 0.09,
-    dustSize: 0.28,
+    coreOpacity: 0.28,
+    glowOpacity: 0.05,
+    dustOpacity: 0.42,
+    coreLightIntensity: 1.0,
+    starSizeScale: 0.9,
+    nebulaAlpha: 0.05,
+    dustSize: 0.24,
   },
   light: {
     stars: "#565e6a",
@@ -45,15 +43,13 @@ const PALETTES = {
     dust: "#565e6a",
     coreLight: "#b36422",
     blending: THREE.NormalBlending,
-    cardOpacity: 0.05,
-    cardEdgeOpacity: 0.16,
-    coreOpacity: 0.28,
-    glowOpacity: 0.05,
-    dustOpacity: 0.36,
-    coreLightIntensity: 1.0,
-    starSizeScale: 1.0,
-    nebulaAlpha: 0.06,
-    dustSize: 0.26,
+    coreOpacity: 0.2,
+    glowOpacity: 0.04,
+    dustOpacity: 0.24,
+    coreLightIntensity: 0.8,
+    starSizeScale: 0.9,
+    nebulaAlpha: 0.04,
+    dustSize: 0.22,
   },
 } as const;
 
@@ -116,7 +112,7 @@ export function CosmicScene() {
     /* ═══════════════════════════════
        STAR FIELD
        ═══════════════════════════════ */
-    const STAR_COUNT = isMobile ? 400 : Math.round(2000 * mobileFactor);
+    const STAR_COUNT = isMobile ? 250 : Math.round(900 * mobileFactor);
     const starPos = new Float32Array(STAR_COUNT * 3);
     const starSizes = new Float32Array(STAR_COUNT);
     const starPhases = new Float32Array(STAR_COUNT);
@@ -154,7 +150,7 @@ export function CosmicScene() {
     /* ═════════════════════════════
        ACCENT STARS — larger
        ═════════════════════════════ */
-    const GOLD_COUNT = isMobile ? 50 : Math.round(150 * mobileFactor);
+    const GOLD_COUNT = isMobile ? 30 : Math.round(65 * mobileFactor);
     const goldPos = new Float32Array(GOLD_COUNT * 3);
     const goldSizes = new Float32Array(GOLD_COUNT);
     const goldPhases = new Float32Array(GOLD_COUNT);
@@ -238,41 +234,6 @@ export function CosmicScene() {
       nebulaMats.push(mat);
     }
 
-    /* ═══════════════════════════
-       ORBITAL CONTENT FRAGMENTS
-       ═══════════════════════════ */
-    const fragments: THREE.Group[] = [];
-    const cardMats: THREE.MeshBasicMaterial[] = [];
-    const edgeMats: THREE.LineBasicMaterial[] = [];
-    const FRAG_COUNT = isMobile ? 4 : 8;
-
-    for (let i = 0; i < FRAG_COUNT; i++) {
-      const group = new THREE.Group();
-
-      const cardGeo = new THREE.PlaneGeometry(2.8, 1.8);
-      const cardMat = new THREE.MeshBasicMaterial({
-        color: palette.card,
-        transparent: true,
-        opacity: palette.cardOpacity,
-        side: THREE.DoubleSide,
-      });
-      const card = new THREE.Mesh(cardGeo, cardMat);
-      group.add(card);
-      cardMats.push(cardMat);
-
-      const edgeGeo = new THREE.EdgesGeometry(cardGeo);
-      const edgeMat = new THREE.LineBasicMaterial({
-        color: palette.card,
-        transparent: true,
-        opacity: palette.cardEdgeOpacity,
-      });
-      group.add(new THREE.LineSegments(edgeGeo, edgeMat));
-      edgeMats.push(edgeMat);
-
-      scene.add(group);
-      fragments.push(group);
-    }
-
     /* ═══════════════
        CENTRAL CORE
        ═══════════════ */
@@ -305,7 +266,7 @@ export function CosmicScene() {
     /* ═══════════════════
        INTERACTIVE DUST
        ═══════════════════ */
-    const DUST_COUNT = isMobile ? 100 : Math.round(500 * mobileFactor);
+    const DUST_COUNT = isMobile ? 80 : Math.round(240 * mobileFactor);
     const dustPositions = new Float32Array(DUST_COUNT * 3);
     const dustHome = new Float32Array(DUST_COUNT * 3);
     const dustVel = new Float32Array(DUST_COUNT * 3);
@@ -383,16 +344,6 @@ export function CosmicScene() {
         mat.needsUpdate = true;
       });
 
-      // Fragments
-      cardMats.forEach((m) => {
-        m.color.set(palette.card);
-        m.opacity = palette.cardOpacity;
-      });
-      edgeMats.forEach((m) => {
-        m.color.set(palette.card);
-        m.opacity = palette.cardEdgeOpacity;
-      });
-
       // Core
       coreMat.color.set(palette.core);
       coreMat.opacity = palette.coreOpacity;
@@ -459,18 +410,6 @@ export function CosmicScene() {
     timer.connect(document);
     let frameId = 0;
 
-    const positionStaticFragments = () => {
-      for (let i = 0; i < FRAG_COUNT; i++) {
-        const frag = fragments[i];
-        const angle = (i * Math.PI * 2) / FRAG_COUNT;
-        const radius = 10 + i * 1.8;
-        frag.position.x = Math.cos(angle) * radius;
-        frag.position.y = Math.sin(i * 0.7) * 3;
-        frag.position.z = Math.sin(angle) * radius;
-        frag.lookAt(camera.position);
-      }
-    };
-
     const render = () => {
       if (!prefersReducedMotion) {
         frameId = requestAnimationFrame(render);
@@ -508,18 +447,6 @@ export function CosmicScene() {
       for (const neb of nebulae) {
         (neb.material as THREE.ShaderMaterial).uniforms.uTime.value = t;
         neb.rotation.z += neb.userData.rotSpeed;
-      }
-
-      // Orbital fragments
-      for (let i = 0; i < FRAG_COUNT; i++) {
-        const frag = fragments[i];
-        const angle =
-          t * 0.15 * (0.6 + i * 0.08) + (i * Math.PI * 2) / FRAG_COUNT;
-        const radius = 10 + i * 1.8;
-        frag.position.x = Math.cos(angle) * radius;
-        frag.position.y = Math.sin(t * 0.25 + i * 0.7) * 3;
-        frag.position.z = Math.sin(angle) * radius;
-        frag.lookAt(camera.position);
       }
 
       // Core pulse
@@ -561,7 +488,6 @@ export function CosmicScene() {
     };
 
     if (prefersReducedMotion) {
-      positionStaticFragments();
       renderer.render(scene, camera);
     } else {
       render();

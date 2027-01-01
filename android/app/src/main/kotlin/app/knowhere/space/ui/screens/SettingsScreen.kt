@@ -4,29 +4,44 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +59,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.knowhere.space.BuildConfig
 import app.knowhere.space.KnowhereApp
@@ -157,8 +176,11 @@ fun SettingsScreen(
         val generalId = dataState.categories.firstOrNull { it.isDefault }?.id
         AlertDialog(
             onDismissRequest = { pendingDeleteCluster = null },
-            title = { Text("Delete cluster \"${cat.name}\"?") },
-            text = { Text("Its discoveries will be moved to General.") },
+            containerColor = colors.surface,
+            titleContentColor = colors.text,
+            textContentColor = colors.muted,
+            title = { Text("Delete cluster \"${cat.name}\"?", style = MaterialTheme.typography.titleMedium) },
+            text = { Text("Its discoveries will be moved to General.", style = MaterialTheme.typography.bodyMedium) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingDeleteCluster = null
@@ -172,7 +194,7 @@ fun SettingsScreen(
                 }) { Text("Delete", color = colors.danger) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDeleteCluster = null }) { Text("Cancel") }
+                TextButton(onClick = { pendingDeleteCluster = null }) { Text("Cancel", color = colors.muted) }
             }
         )
     }
@@ -180,8 +202,11 @@ fun SettingsScreen(
     if (showResetVaultConfirm) {
         AlertDialog(
             onDismissRequest = { showResetVaultConfirm = false },
-            title = { Text("Reset Vault PIN?") },
-            text = { Text("Resetting your Vault PIN will permanently delete all locked discoveries. This cannot be undone.") },
+            containerColor = colors.surface,
+            titleContentColor = colors.text,
+            textContentColor = colors.muted,
+            title = { Text("Reset Vault PIN?", style = MaterialTheme.typography.titleMedium) },
+            text = { Text("Resetting your Vault PIN will permanently delete all locked discoveries. This cannot be undone.", style = MaterialTheme.typography.bodyMedium) },
             confirmButton = {
                 TextButton(onClick = {
                     showResetVaultConfirm = false
@@ -193,7 +218,7 @@ fun SettingsScreen(
                 }) { Text("Reset Vault", color = colors.danger) }
             },
             dismissButton = {
-                TextButton(onClick = { showResetVaultConfirm = false }) { Text("Cancel") }
+                TextButton(onClick = { showResetVaultConfirm = false }) { Text("Cancel", color = colors.muted) }
             }
         )
     }
@@ -201,8 +226,11 @@ fun SettingsScreen(
     if (showDeleteAccountConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteAccountConfirm = false },
-            title = { Text("Delete account?") },
-            text = { Text("This permanently deletes your Knowhere account, clusters, resources, and uploaded files.") },
+            containerColor = colors.surface,
+            titleContentColor = colors.text,
+            textContentColor = colors.muted,
+            title = { Text("Delete account?", style = MaterialTheme.typography.titleMedium) },
+            text = { Text("This permanently deletes your Knowhere account, clusters, resources, and uploaded files.", style = MaterialTheme.typography.bodyMedium) },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteAccountConfirm = false
@@ -217,59 +245,101 @@ fun SettingsScreen(
                 }) { Text("Delete Forever", color = colors.danger) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteAccountConfirm = false }) { Text("Cancel") }
+                TextButton(onClick = { showDeleteAccountConfirm = false }) { Text("Cancel", color = colors.muted) }
             }
         )
     }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Text("SETTINGS", style = MaterialTheme.typography.labelSmall, color = colors.accent)
-            Text("Preferences", style = MaterialTheme.typography.headlineMedium, color = colors.text)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("SETTINGS", style = MaterialTheme.typography.labelSmall, color = colors.accent)
+                Text("Preferences", style = MaterialTheme.typography.headlineMedium, color = colors.text)
+            }
         }
 
         // Account
         item {
-            SettingsCard("ACCOUNT") {
-                Text(user.displayName, style = MaterialTheme.typography.titleMedium, color = colors.text)
-                Text(user.email, style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                Text(
-                    text = if (user.authProvider == "google") "Google verified" else "Coords account",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.accent
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                authRepo.logout()
-                                dataRepo.clear()
-                            }
-                        },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                        modifier = Modifier.weight(1f)
+            SettingsCard(
+                title = "ACCOUNT",
+                subtitle = "Your identity and Knowhere space",
+                icon = Icons.Rounded.Person
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surface2)
+                        .border(1.dp, colors.line, RoundedCornerShape(10.dp))
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(colors.accent.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text(" Sign Out", maxLines = 1, softWrap = false)
+                        Text(
+                            text = user.displayName.firstOrNull()?.uppercase() ?: "K",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.accent,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
-                    OutlinedButton(
-                        onClick = { showDeleteAccountConfirm = true },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Delete Account", color = colors.danger, maxLines = 1, softWrap = false)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = user.displayName,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = user.email.ifBlank { "No recovery email set" },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
+                    Text(
+                        text = if (user.authProvider == "google") "Google verified" else "Coords account",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.accent
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            authRepo.logout()
+                            dataRepo.clear()
+                        }
+                    },
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, colors.line),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Sign Out", maxLines = 1, softWrap = false)
                 }
             }
         }
 
         if (isCoordsAccount) {
             item {
-                SettingsCard("PASSKEYS & RECOVERY") {
+                SettingsCard(
+                    title = "PASSKEYS & RECOVERY",
+                    subtitle = "Protect your Coords with passkeys and recovery email",
+                    icon = Icons.Rounded.Key
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -294,7 +364,9 @@ fun SettingsScreen(
                                     }
                                 }
                             },
-                            enabled = !securityBusy && recoveryEmailInput.trim().isNotEmpty()
+                            enabled = !securityBusy && recoveryEmailInput.trim().isNotEmpty(),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent)
                         ) {
                             Text("Save")
                         }
@@ -306,15 +378,26 @@ fun SettingsScreen(
                             color = colors.muted
                         )
                     }
+                    if (passkeys.isNotEmpty()) {
+                        HorizontalDivider(color = colors.line)
+                    }
                     passkeys.forEach { pk ->
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 2.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
-                                Text(pk.deviceName, style = MaterialTheme.typography.bodyMedium, color = colors.text)
-                                Text(pk.createdAt.take(10), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = pk.deviceName,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.text,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text("Added ${pk.createdAt.take(10)}", style = MaterialTheme.typography.bodySmall, color = colors.muted)
                             }
                             if (passkeys.size > 1) {
                                 TextButton(
@@ -356,25 +439,32 @@ fun SettingsScreen(
                             }
                         },
                         enabled = !securityBusy,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, colors.line),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(" Add passkey on this device")
+                        Spacer(Modifier.width(6.dp))
+                        Text("Add passkey on this device")
                     }
+                    HorizontalDivider(color = colors.line)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Google Account", style = MaterialTheme.typography.bodyMedium, color = colors.text)
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Google Account", style = MaterialTheme.typography.titleMedium, color = colors.text)
                             Text(
                                 text = user.linkedGoogleEmail?.let { "Connected: $it" }
                                     ?: "Link Google so Continue with Google opens this Coords space.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = colors.muted
+                                color = colors.muted,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+                        Spacer(Modifier.width(12.dp))
                         if (!user.linkedGoogleEmail.isNullOrBlank()) {
                             TextButton(
                                 onClick = {
@@ -406,7 +496,9 @@ fun SettingsScreen(
                                         }
                                     }
                                 },
-                                enabled = !securityBusy
+                                enabled = !securityBusy,
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, colors.line)
                             ) {
                                 Text("Connect")
                             }
@@ -418,15 +510,19 @@ fun SettingsScreen(
 
         // Appearance
         item {
-            SettingsCard("APPEARANCE") {
+            SettingsCard(
+                title = "APPEARANCE",
+                subtitle = "Theme and visual surface",
+                icon = Icons.Rounded.DarkMode
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("Dark mode", style = MaterialTheme.typography.titleMedium, color = colors.text)
-                        Text(if (isDark) "Cosmic slate" else "Warm parchment", style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                        Text(if (isDark) "Obsidian Archive" else "Archival Linen", style = MaterialTheme.typography.bodySmall, color = colors.muted)
                     }
                     Switch(
                         checked = isDark,
@@ -438,62 +534,13 @@ fun SettingsScreen(
             }
         }
 
-        // Vault Folders & PIN
-        item {
-            SettingsCard("VAULT & FOLDERS") {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = onOpenArchive, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.Archive, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(" Archive")
-                    }
-                    OutlinedButton(onClick = onOpenTrash, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(" Trash")
-                    }
-                }
-                OutlinedButton(
-                    onClick = { showResetVaultConfirm = true },
-                    enabled = dataState.profile?.hasVaultPin == true,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = if (dataState.profile?.hasVaultPin == true) "Reset Vault PIN" else "Vault PIN not set",
-                        color = if (dataState.profile?.hasVaultPin == true) colors.danger else colors.muted
-                    )
-                }
-            }
-        }
-
-        // Export
-        item {
-            SettingsCard("EXPORT") {
-                Text(
-                    text = "Download a copy of your saved discoveries and clusters.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.muted
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(
-                        onClick = { startExport("json") },
-                        enabled = !exporting,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(if (exporting) "Preparing..." else "Export JSON")
-                    }
-                    OutlinedButton(
-                        onClick = { startExport("csv") },
-                        enabled = !exporting,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(if (exporting) "Preparing..." else "Export CSV")
-                    }
-                }
-            }
-        }
-
         // Clusters
         item {
-            SettingsCard("CLUSTERS (${dataState.categories.size})") {
+            SettingsCard(
+                title = "CLUSTERS (${dataState.categories.size})",
+                subtitle = "Create, reorder, and organize your clusters",
+                icon = Icons.Rounded.Tune
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -518,18 +565,26 @@ fun SettingsScreen(
                                 }
                             }
                         },
+                        shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent)
                     ) { Text("Create") }
                 }
 
                 dataState.categories.forEachIndexed { index, cat ->
+                    if (index == 0) HorizontalDivider(color = colors.line)
                     val count = dataState.resources.count { it.categoryId == cat.id && it.deletedAt == null }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(cat.name, style = MaterialTheme.typography.titleMedium, color = colors.text)
+                            Text(
+                                text = cat.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             Text("$count discoveries", style = MaterialTheme.typography.labelSmall, color = colors.muted)
                         }
                         IconButton(
@@ -562,16 +617,75 @@ fun SettingsScreen(
                             }
                         }
                     }
+                    if (index < dataState.categories.lastIndex) {
+                        HorizontalDivider(color = colors.line)
+                    }
                 }
             }
         }
 
-        // Export
+        // Vault Folders
         item {
-            SettingsCard("EXPORT (${dataState.resources.size} DISCOVERIES)") {
+            SettingsCard(
+                title = "VAULT FOLDERS",
+                subtitle = "Access archived and discarded discoveries",
+                icon = Icons.Rounded.Archive
+            ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    listOf("json" to "Export JSON", "csv" to "Export CSV").forEach { (fmt, label) ->
-                        OutlinedButton(
+                    OutlinedButton(
+                        onClick = onOpenArchive,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, colors.line),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.Archive, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Archive")
+                    }
+                    OutlinedButton(
+                        onClick = onOpenTrash,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, colors.line),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Trash")
+                    }
+                }
+            }
+        }
+
+        // Export (unified Save + Share)
+        item {
+            SettingsCard(
+                title = "EXPORT (${dataState.resources.size} DISCOVERIES)",
+                subtitle = "Download or share a portable copy of your collection",
+                icon = Icons.Rounded.Download
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(
+                        onClick = { startExport("json") },
+                        enabled = !exporting,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, colors.line),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(if (exporting) "Preparing..." else "Export JSON")
+                    }
+                    OutlinedButton(
+                        onClick = { startExport("csv") },
+                        enabled = !exporting,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, colors.line),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(if (exporting) "Preparing..." else "Export CSV")
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf("json" to "Share JSON", "csv" to "Share CSV").forEach { (fmt, label) ->
+                        TextButton(
                             onClick = {
                                 scope.launch {
                                     dataRepo.exportLibrary(fmt)
@@ -587,7 +701,7 @@ fun SettingsScreen(
                                 }
                             },
                             modifier = Modifier.weight(1f)
-                        ) { Text(label) }
+                        ) { Text(label, color = colors.muted) }
                     }
                 }
             }
@@ -595,7 +709,11 @@ fun SettingsScreen(
 
         // App Updates
         item {
-            SettingsCard("APP UPDATES (v${BuildConfig.VERSION_NAME})") {
+            SettingsCard(
+                title = "APP UPDATES (v${BuildConfig.VERSION_NAME})",
+                subtitle = "Check for newer Knowhere Android releases",
+                icon = Icons.Rounded.SystemUpdate
+            ) {
                 updateStatus?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = colors.muted)
                 }
@@ -622,6 +740,8 @@ fun SettingsScreen(
                             }
                         },
                         enabled = !checkingUpdate,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, colors.line),
                         modifier = Modifier.weight(1f)
                     ) { Text(if (checkingUpdate) "Checking..." else "Check for Updates") }
 
@@ -634,12 +754,46 @@ fun SettingsScreen(
                                         .onFailure { updateStatus = it.message ?: "Download failed." }
                                 }
                             },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
                             modifier = Modifier.weight(1f)
                         ) { Text("Install v${info.versionName}") }
                     }
                 }
             }
         }
+
+        // Vault PIN & Danger Zone
+        item {
+            SettingsCard(
+                title = "VAULT & DANGER ZONE",
+                subtitle = "Irreversible actions for your vault and account",
+                icon = Icons.Rounded.Lock,
+                danger = true
+            ) {
+                OutlinedButton(
+                    onClick = { showResetVaultConfirm = true },
+                    enabled = dataState.profile?.hasVaultPin == true,
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, if (dataState.profile?.hasVaultPin == true) colors.danger.copy(alpha = 0.4f) else colors.line),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (dataState.profile?.hasVaultPin == true) "Reset Vault PIN" else "Vault PIN not set",
+                        color = if (dataState.profile?.hasVaultPin == true) colors.danger else colors.muted
+                    )
+                }
+                OutlinedButton(
+                    onClick = { showDeleteAccountConfirm = true },
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, colors.danger.copy(alpha = 0.4f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Delete Account", color = colors.danger, maxLines = 1, softWrap = false)
+                }
+            }
+        }
+
         // Subtle Diagnostics (collapsed by default)
         item {
             Column(
@@ -659,6 +813,7 @@ fun SettingsScreen(
                 if (showDiagnostics) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = colors.surface),
                         border = BorderStroke(1.dp, colors.line)
                     ) {
@@ -690,6 +845,8 @@ fun SettingsScreen(
                                     }
                                 },
                                 enabled = !sendingTestPush,
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, colors.line),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(if (sendingTestPush) "Sending..." else "Send Test Notification")
@@ -705,19 +862,37 @@ fun SettingsScreen(
 @Composable
 private fun SettingsCard(
     title: String,
+    subtitle: String? = null,
+    icon: ImageVector? = null,
+    danger: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colors = LocalKnowhereColors.current
+    val tint = if (danger) colors.danger else colors.accent
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = colors.surface),
-        border = BorderStroke(1.dp, colors.line)
+        border = BorderStroke(1.dp, if (danger) colors.danger.copy(alpha = 0.28f) else colors.line)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.labelSmall, color = colors.muted)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (icon != null) {
+                    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = MaterialTheme.typography.labelSmall, color = if (danger) colors.danger else colors.muted)
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                    }
+                }
+            }
             content()
         }
     }

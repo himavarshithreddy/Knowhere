@@ -432,8 +432,8 @@ class UiLogicAndTargetedBehaviorTest {
         for (i in 0 until 9) {
             scroller.performScrollToIndex(i)
             composeRule.waitForIdle()
-            composeRule.onAllNodesWithText(" Archive").let { if (it.fetchSemanticsNodes().isNotEmpty()) it[0].performClick() }
-            composeRule.onAllNodesWithText(" Trash").let { if (it.fetchSemanticsNodes().isNotEmpty()) it[0].performClick() }
+            composeRule.onAllNodesWithText("Archive").let { if (it.fetchSemanticsNodes().isNotEmpty()) it[0].performClick() }
+            composeRule.onAllNodesWithText("Trash").let { if (it.fetchSemanticsNodes().isNotEmpty()) it[0].performClick() }
             composeRule.onAllNodesWithText("Check for Updates").let {
                 if (it.fetchSemanticsNodes().isNotEmpty()) {
                     it[0].performClick()

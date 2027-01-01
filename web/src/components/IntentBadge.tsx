@@ -23,14 +23,14 @@ export function IntentBadge({ intent, className = "", onClick }: Props) {
       onClick={onClick}
       className={`intent-badge ${onClick ? "interactive" : ""} ${className}`}
       style={{
-        backgroundColor: config.bg,
+        backgroundColor: "transparent",
         color: config.color,
         border: `1px solid ${config.border}`,
         display: "inline-flex",
         alignItems: "center",
         gap: "5px",
-        padding: "2px 8px",
-        borderRadius: "var(--radius-sm)",
+        padding: "2px 7px",
+        borderRadius: "var(--radius-xs)",
         fontFamily: "var(--font-mono)",
         fontSize: "11px",
         fontWeight: 500,

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * Custom futuristic cursor — a sleek spaceship-arrow SVG that
@@ -68,22 +69,23 @@ export function CustomCursor() {
     };
   }, [isInteractive]);
 
-  return (
+  const cursorSvg = (
     <svg
       ref={dotRef}
       className="cursor-ship"
-      viewBox="0 0 180 250"
+      viewBox="0 0 20 24"
       xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
     >
-      <path 
-        d="M -11.863 37.456 L -0.402 223.594 C 0.784 242.853 25.861 249.432 36.348 233.235 L 72.211 177.847 L 137.970 172.378 C 157.199 170.779 163.237 145.566 146.819 135.429 L -11.863 37.456 Z" 
-        fill="#000" 
-        opacity="0.1" 
-      />
-      <path 
-        d="M 92.491 127.817 L 148.459 123.163 C 167.687 121.564 173.726 96.351 157.308 86.214 L 31.467 8.518 C 17.669 -0.002 0.001 10.579 0.998 26.764 L 10.087 174.379 C 11.272 193.638 36.350 200.217 46.837 184.020 L 77.361 136.878 C 80.728 131.677 86.316 128.331 92.491 127.817 Z" 
-        fill="currentColor" 
+      <path
+        d="M2.5 2.2L17.2 11.4L10.3 13.3L7.2 19.8L2.5 2.2Z"
+        fill="currentColor"
+        stroke="var(--bg)"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
       />
     </svg>
   );
+
+  return typeof document !== "undefined" ? createPortal(cursorSvg, document.body) : cursorSvg;
 }

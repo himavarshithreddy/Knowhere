@@ -12,7 +12,7 @@ const SANCTUARY_PILLARS = [
   },
   {
     title: "Full Ownership",
-    body: "Export your entire library—notes, links, and summaries—anytime you want.",
+    body: "Export your entire library (notes, links, and summaries) anytime you want.",
   },
 ];
 
@@ -22,7 +22,7 @@ export function SanctuarySection() {
   return (
     <section className="kw-band" id="sanctuary" aria-labelledby="sanctuary-heading">
       <div className="kw-band-head">
-        <span className="kw-index">04 / PRIVACY</span>
+        <span className="kw-index">Privacy &amp; Ownership</span>
         <h2 id="sanctuary-heading" className="kw-display-h2">
           Private by design. <em>Yours alone.</em>
         </h2>
@@ -33,7 +33,7 @@ export function SanctuarySection() {
           <div className="vault-preview-head">
             <div className="vault-preview-status">
               <Lock size={15} aria-hidden="true" />
-              <span>Private Vault · 4-Digit PIN &amp; Biometrics</span>
+              <span>Private Vault · 4-Digit PIN</span>
             </div>
             <button
               type="button"
@@ -61,7 +61,7 @@ export function SanctuarySection() {
             <p className="vault-item-body">
               {vaultLocked
                 ? "Hidden from home widgets, reminders, and AI assistants."
-                : "2027 Private Reflections — visible only after your PIN or fingerprint."}
+                : "2027 Private Reflections. Visible only after entering your 4-digit PIN."}
             </p>
           </div>
         </div>

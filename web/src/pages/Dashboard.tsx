@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
-import { Ghost, LoaderCircle, Sparkles, Target, Plus, Lightbulb, LayoutDashboard, Map, Compass } from "lucide-react";
+import { Ghost, LoaderCircle, Sparkles, Target, Plus, Lightbulb, LayoutDashboard, Compass } from "lucide-react";
 import type { Resource } from "@knowhere/shared";
 import { api } from "../lib/api";
 import { useData } from "../contexts/DataContext";
@@ -149,10 +149,10 @@ export function Dashboard() {
             {data.transmissions.length > 0 && (
               <section>
                 <h2 style={{ fontSize: "22px", display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
-                  <Sparkles size={24} color="var(--accent)" /> Transmissions from Knowhere
+                  <Sparkles size={22} color="var(--accent)" /> Transmissions
                 </h2>
-                <p style={{ color: "var(--muted)", marginBottom: "24px", marginTop: "-8px", fontSize: "14px" }}>
-                  Signals from your past self that might be relevant today.
+                <p style={{ color: "var(--muted)", marginBottom: "20px", marginTop: "-8px", fontSize: "14px" }}>
+                  Relevant signals from your archive.
                 </p>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "24px" }}>
                   <AnimatePresence>
@@ -171,12 +171,23 @@ export function Dashboard() {
             )}
 
             {/* Interest Map */}
-            <section>
-              <h2 style={{ fontSize: "22px", display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
-                <Map size={24} color="var(--accent)" /> Interest Map
-              </h2>
-              <InterestMap />
-            </section>
+            <InterestMap />
+
+            {/* Empty First-Run Workspace */}
+            {data.transmissions.length === 0 &&
+              data.activeMissions.length === 0 &&
+              data.brokenPromises.length === 0 &&
+              data.opportunities.length === 0 && (
+              <div className="empty-state" style={{ padding: "40px 24px", minHeight: "auto", background: "var(--panel-bg)", borderRadius: "var(--radius-lg)", border: "1px solid var(--line)" }}>
+                <h2 style={{ margin: "0 0 8px", fontFamily: "var(--font-editorial)", fontWeight: 400, fontSize: "26px" }}>Your archive is quiet</h2>
+                <p style={{ margin: "0 0 18px", color: "var(--muted)", maxWidth: "420px" }}>
+                  Save your first link, video, or note. Relevant signals, active missions, and opportunities will surface here automatically.
+                </p>
+                <button type="button" className="button primary" onClick={() => setFormOpen(true)}>
+                  <Plus size={16} /> Log your first discovery
+                </button>
+              </div>
+            )}
 
             {/* Active Missions */}
             <section>
@@ -190,8 +201,8 @@ export function Dashboard() {
                   ))}
                 </div>
               ) : (
-                <div className="empty-state" style={{ padding: "32px", minHeight: "auto", background: "var(--bg-tertiary)", borderRadius: "12px", border: "1px dashed var(--border)" }}>
-                  <p style={{ margin: 0, color: "var(--muted)" }}>No active missions. Start a project or goal from your library.</p>
+                <div className="empty-state" style={{ padding: "24px", minHeight: "auto", background: "var(--panel-inner)", borderRadius: "var(--radius-md)", border: "1px dashed var(--line)" }}>
+                  <p style={{ margin: 0, color: "var(--muted)" }}>No active missions yet.</p>
                 </div>
               )}
             </section>

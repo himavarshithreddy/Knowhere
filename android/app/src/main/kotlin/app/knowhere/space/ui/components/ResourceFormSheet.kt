@@ -343,8 +343,9 @@ fun ResourceFormSheet(
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text("Why did you save this?") },
-                minLines = 2,
+                label = { Text("Context (optional)") },
+                minLines = 1,
+                maxLines = 3,
                 modifier = Modifier.fillMaxWidth()
             )
 

@@ -1,6 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
-import { BrandMark } from "../BrandMark";
 
 type AuthModalProps = {
   open: boolean;
@@ -165,16 +164,10 @@ export function AuthModal({ open, onClose, children }: AuthModalProps) {
         tabIndex={-1}
       >
         <div className="auth-modal-head">
-          <div className="auth-modal-heading-group">
-            <span className="auth-modal-eyebrow">SPACE ACCESS</span>
-            <h2 id="auth-modal-title" className="auth-modal-title">
-              <span className="auth-modal-kicker">Enter</span>
-              <BrandMark />
-            </h2>
-            <p className="auth-modal-subtitle">
-              Passwordless access via Coords &amp; Passkey, or Google.
-            </p>
-          </div>
+          <h2 id="auth-modal-title" className="auth-modal-title">
+            <span className="auth-modal-kicker">Enter</span>
+            <em className="auth-modal-accent">your space.</em>
+          </h2>
           <button
             type="button"
             className="auth-modal-close"

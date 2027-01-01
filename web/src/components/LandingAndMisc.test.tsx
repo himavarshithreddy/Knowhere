@@ -85,17 +85,16 @@ describe("Landing & Misc UI Components", () => {
       </MemoryRouter>
     );
 
-    // Hero live thought pin
-    const pinInput = screen.getByLabelText("Drop a thought onto the map");
-    fireEvent.change(pinInput, { target: { value: "Design systems age well with clear rules" } });
-    fireEvent.click(screen.getByRole("button", { name: "Pin thought to map" }));
-    expect(screen.getByText(/Captured live/i)).toBeInTheDocument();
+    // Hero signal-to-memory constellation
+    expect(
+      screen.getByLabelText("How Knowhere transforms captures into connected recall")
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Transcription · AI Summary · Tagging/i)).toBeInTheDocument();
 
-    // Journey beats morphing
-    fireEvent.click(screen.getByRole("tab", { name: /Understands every video/i }));
-    expect(screen.getByText(/Step 02 · Spoken Transcript/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: /Connects across time/i }));
-    expect(screen.getByText(/Step 03 · Auto-Linked/i)).toBeInTheDocument();
+    // Thought Journey quiet 3-step flow
+    expect(screen.getByText(/Save in one tap/i)).toBeInTheDocument();
+    expect(screen.getByText(/Understands every video/i)).toBeInTheDocument();
+    expect(screen.getByText(/Connects across time/i)).toBeInTheDocument();
 
     // Recall Studio search + AI switch
     fireEvent.click(screen.getByRole("button", { name: "kyoto" }));
@@ -103,9 +102,7 @@ describe("Landing & Misc UI Components", () => {
     fireEvent.click(screen.getByRole("tab", { name: "ChatGPT" }));
     expect(screen.getByText(/Kyoto coffee spot I saved/i)).toBeInTheDocument();
 
-    // Momentum & Sanctuary toggles
-    fireEvent.click(screen.getByRole("button", { name: "Open Memory" }));
-    expect(screen.getByText(/Marked helpful/i)).toBeInTheDocument();
+    // Sanctuary Vault toggle
     fireEvent.click(screen.getByRole("button", { name: /Preview Unlocked/i }));
     expect(screen.getByText(/2027 Private Reflections/i)).toBeInTheDocument();
 
@@ -113,7 +110,7 @@ describe("Landing & Misc UI Components", () => {
     expect(onOpenAuth).toHaveBeenCalled();
   });
 
-  it("SpatialAtlasHero filters nodes, jumps via connections, and handles authenticated CTA", () => {
+  it("SpatialAtlasHero selects constellation nodes, updates live caption, and handles authenticated CTA", () => {
     const onOpenAuth = vi.fn();
     const { rerender } = render(
       <MemoryRouter>
@@ -121,13 +118,16 @@ describe("Landing & Misc UI Components", () => {
       </MemoryRouter>
     );
 
-    const missionsFilter = screen.getByRole("button", { name: "Missions" });
-    fireEvent.click(missionsFilter);
-    expect(missionsFilter).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText(/Active Mission · Reminder Tonight/i)).toBeInTheDocument();
+    expect(screen.getByText(/Every save is transcribed, summarized by AI/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /→ Editorial Grid Study/i }));
-    expect(screen.getByText(/Personal Note · Last week/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /ChatGPT & Claude/i }));
+    expect(screen.getByText(/Connect Knowhere via MCP/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Reels & YouTube/i }));
+    expect(screen.getByText(/transcribes spoken words and timestamps key quotes/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Enter Knowhere/i }));
+    expect(onOpenAuth).toHaveBeenCalled();
 
     rerender(
       <MemoryRouter>
@@ -137,7 +137,7 @@ describe("Landing & Misc UI Components", () => {
     expect(screen.getByRole("link", { name: /Open Your Brain/i })).toHaveAttribute("href", "/dashboard");
   });
 
-  it("MomentumStream toggles mission steps and reminder options, and CosmicFooter passes prefill Coords", () => {
+  it("MomentumStream renders resurfaced discovery and mission progress, and CosmicFooter switches CTA by auth state", () => {
     const onOpenAuth = vi.fn();
     const { rerender } = render(
       <MemoryRouter>
@@ -146,16 +146,12 @@ describe("Landing & Misc UI Components", () => {
       </MemoryRouter>
     );
 
-    const step3 = screen.getByRole("button", { name: /Publish updated studio site/i });
-    fireEvent.click(step3);
-    expect(screen.getByText("Active Mission · 3/3 steps")).toBeInTheDocument();
+    expect(screen.getByText("Prepare Product Launch")).toBeInTheDocument();
+    expect(screen.getByText("Active Mission · 2/3 steps")).toBeInTheDocument();
+    expect(screen.getByText(/Scheduled reminder: Tonight · 10 PM/i)).toBeInTheDocument();
 
-    const tomorrowBtn = screen.getByRole("button", { name: "Tomorrow · 11 AM" });
-    fireEvent.click(tomorrowBtn);
-    expect(tomorrowBtn).toHaveAttribute("aria-pressed", "true");
-
-    fireEvent.click(screen.getByRole("button", { name: "KX-4821" }));
-    expect(onOpenAuth).toHaveBeenCalledWith("KX-4821");
+    fireEvent.click(screen.getByRole("button", { name: /Enter Knowhere/i }));
+    expect(onOpenAuth).toHaveBeenCalled();
 
     rerender(
       <MemoryRouter>

@@ -112,7 +112,6 @@ export function EnterAuth({ placement = "hero", initialCoords = "" }: EnterAuthP
       const result = await enterWithCoords(nextCoords, nextEmail);
       if ("needsEmail" in result) {
         setMode("email");
-        setMessage("New Coords. Register a passkey to protect your space.");
         setStatus("idle");
         return;
       }
@@ -122,7 +121,6 @@ export function EnterAuth({ placement = "hero", initialCoords = "" }: EnterAuthP
         e instanceof Error ? e.message : "Could not enter Knowhere.";
       setError(msg);
       setStatus("idle");
-      lastCoordsAttempt.current = "";
       if (msg.toLowerCase().includes("claimed")) {
         setCoords("");
         void loadSuggestions();
@@ -261,7 +259,7 @@ export function EnterAuth({ placement = "hero", initialCoords = "" }: EnterAuthP
             >
               <label className="field coords-field">
                 <div className="coords-label-row">
-                  <span>Enter or Create Coords</span>
+                  <span>Coords</span>
                   <span className={`coords-format-badge${coords.length === 7 ? " is-ready" : ""}`}>
                     {coords.length === 7 ? (
                       <>
@@ -276,7 +274,10 @@ export function EnterAuth({ placement = "hero", initialCoords = "" }: EnterAuthP
                   <input
                     className="coords-input"
                     value={coords}
-                    onChange={(e) => setCoords(formatCoordsInput(e.target.value))}
+                    onChange={(e) => {
+                      lastCoordsAttempt.current = "";
+                      setCoords(formatCoordsInput(e.target.value));
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && coords.length === 7 && status !== "loading") {
                         e.preventDefault();
@@ -321,14 +322,42 @@ export function EnterAuth({ placement = "hero", initialCoords = "" }: EnterAuthP
                         <ArrowRight size={15} aria-hidden="true" />
                       </>
                     ) : (
-                      <span>Enter 6-character Coords</span>
+                      <span>Continue</span>
                     )}
                   </button>
+
+                  {error && (
+                    <div className="form-error" role="alert">
+                      <span>{error}</span>
+                      {coords.length !== 7 && error.toLowerCase().includes("passkey") && (
+                        <div className="form-error-action">
+                          <button
+                            type="button"
+                            className="text-button"
+                            onClick={() => {
+                              setMode("recover");
+                              setError("");
+                              setMessage("");
+                              setEmail("");
+                            }}
+                          >
+                            Lost your passkey? Recover via email
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {message && (
+                    <p className="enter-message" role="status">
+                      {message}
+                    </p>
+                  )}
 
                   <div className="coords-suggestions">
                     <div className="coords-suggestions-head">
                       <span className="coords-suggestions-label">
-                        New here? Pick fresh Coords
+                        Fresh Coords
                       </span>
                       <button
                         type="button"
@@ -389,13 +418,12 @@ export function EnterAuth({ placement = "hero", initialCoords = "" }: EnterAuthP
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com (optional)"
+                      placeholder="you@example.com"
                       autoFocus
                     />
                   </label>
                   <p className="enter-hint">
-                    Without an email, losing your passkeys means permanently
-                    losing your data. Editable anytime in Settings.
+                    Used only to recover your space if you lose your passkey.
                   </p>
                   <div className="enter-actions">
                     <button
@@ -425,7 +453,7 @@ export function EnterAuth({ placement = "hero", initialCoords = "" }: EnterAuthP
                         </>
                       ) : (
                         <>
-                          Create Passkey &amp; Open <BrandMark />
+                          Create Passkey &amp; Open
                         </>
                       )}
                     </button>
@@ -455,29 +483,14 @@ export function EnterAuth({ placement = "hero", initialCoords = "" }: EnterAuthP
           )}
         </AnimatePresence>
 
-        {message && (
+        {mode !== "coords" && message && (
           <p className="enter-message" role="status">
             {message}
           </p>
         )}
-        {error && (
+        {mode !== "coords" && error && (
           <div className="form-error" role="alert">
             <span>{error}</span>
-            {mode === "coords" && error.toLowerCase().includes("passkey") && (
-              <div className="form-error-action">
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => {
-                    setMode("recover");
-                    setError("");
-                    setMessage("");
-                  }}
-                >
-                  Lost your passkey? Recover via email →
-                </button>
-              </div>
-            )}
           </div>
         )}
       </div>
@@ -566,10 +579,10 @@ export function Enter() {
 
   const navLinks = (
     <>
-      <a href="#atlas">Atlas</a>
-      <a href="#journey">Journey</a>
+      <a href="#atlas">Overview</a>
+      <a href="#journey">How it works</a>
       <a href="#recall">Recall</a>
-      <a href="#momentum">Momentum</a>
+      <a href="#momentum">Missions</a>
       <a href="#sanctuary">Privacy</a>
     </>
   );

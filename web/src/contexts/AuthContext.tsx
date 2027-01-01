@@ -7,6 +7,7 @@ import {
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import { api, type AuthUser } from "../lib/api";
 import { auth } from "../lib/firebase";
+import { formatWebAuthnError } from "../lib/webauthnError";
 
 const RECOVERY_EMAIL_KEY = "knowhereRecoveryEmail";
 const recoveryMessage = "If an account exists for that email, a recovery link is on its way.";
@@ -85,7 +86,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const registerCoordsWithPasskey = async (coords: string, email?: string) => {
     const { challengeId, options } = await api.passkeyRegisterOptions(coords, email);
-    const registrationResponse = await startRegistration({ optionsJSON: options });
+    let registrationResponse;
+    try {
+      registrationResponse = await startRegistration({ optionsJSON: options });
+    } catch (err) {
+      throw new Error(formatWebAuthnError(err, "register"));
+    }
     const deviceName = navigator.userAgent.includes("Mobile") ? "Mobile Browser" : "Web Browser";
     await api.passkeyRegisterVerify(challengeId, registrationResponse, deviceName);
     const session = await refreshUser();
@@ -98,7 +104,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!optRes.challengeId || !optRes.options) {
       throw new Error("No passkey found for these Coords.");
     }
-    const authResponse = await startAuthentication({ optionsJSON: optRes.options });
+    let authResponse;
+    try {
+      authResponse = await startAuthentication({ optionsJSON: optRes.options });
+    } catch (err) {
+      throw new Error(formatWebAuthnError(err, "login"));
+    }
     await api.passkeyLoginVerify(optRes.challengeId, authResponse);
     await refreshUser();
     return { ok: true as const };
@@ -122,7 +133,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!optRes.challengeId || !optRes.options) {
       throw new Error("Passkey verification is required.");
     }
-    const authResponse = await startAuthentication({ optionsJSON: optRes.options });
+    let authResponse;
+    try {
+      authResponse = await startAuthentication({ optionsJSON: optRes.options });
+    } catch (err) {
+      throw new Error(formatWebAuthnError(err, "login"));
+    }
     await api.passkeyLoginVerify(optRes.challengeId, authResponse);
     await refreshUser();
     return { ok: true as const, created: false };

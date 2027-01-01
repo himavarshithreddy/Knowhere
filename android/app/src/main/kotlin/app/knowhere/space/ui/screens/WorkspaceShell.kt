@@ -1,5 +1,6 @@
 package app.knowhere.space.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -162,6 +163,13 @@ fun WorkspaceShell(
             if (res == SnackbarResult.ActionPerformed) {
                 dataRepo.updateResource(resource.id, mapOf("deletedAt" to null))
             }
+        }
+    }
+
+    BackHandler(enabled = activeTab != WorkspaceTab.HOME) {
+        activeTab = when (activeTab) {
+            WorkspaceTab.ARCHIVE, WorkspaceTab.TRASH -> WorkspaceTab.SETTINGS
+            else -> WorkspaceTab.HOME
         }
     }
 

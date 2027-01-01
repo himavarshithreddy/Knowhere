@@ -184,10 +184,10 @@ export function Library({ mode = "library" }: { mode?: "library" | "favorites" |
       : `${visible.length} ${visible.length === 1 ? "discovery" : "discoveries"}`;
 
   const empty = {
-    library: ["This sector is uncharted", "Log your first discovery (link, note, image, or PDF)."],
+    library: ["No discoveries yet", "Log your first discovery (link, note, image, or PDF)."],
     favorites: ["No favorites yet", "Mark discoveries with the heart icon."],
-    archive: ["Nothing archived", "Archived discoveries stay searchable and out of your main vault."],
-    trash: ["Trash is empty", "Discarded signals remain recoverable for 30 days."]
+    archive: ["Nothing archived", "Archived items stay searchable and out of your main library."],
+    trash: ["Trash is empty", "Deleted items remain recoverable for 30 days."]
   }[mode];
 
   const openForm = () => {
@@ -300,7 +300,7 @@ export function Library({ mode = "library" }: { mode?: "library" | "favorites" |
       <div className="toolbar-cluster toolbar-cluster-primary">
         <label className="search-box toolbar-search">
           <Search />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Scan for signals..." aria-label="Search signals" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search links, notes, and transcripts..." aria-label="Search discoveries" />
         </label>
         {mode !== "trash" ? (
           <button type="button" className="button primary new-resource" onClick={openForm}>
@@ -379,7 +379,7 @@ export function Library({ mode = "library" }: { mode?: "library" | "favorites" |
           <button type="button" className={view === "grid" ? "active" : ""} onClick={() => updatePreferences({ view: "grid" })} aria-label="Grid view"><Grid2X2 /></button>
           <button type="button" className={view === "list" ? "active" : ""} onClick={() => updatePreferences({ view: "list" })} aria-label="List view"><List /></button>
           {!showingCategories && (
-            <button type="button" className={view === "detail" ? "active" : ""} onClick={() => updatePreferences({ view: "detail" })} aria-label="Detail view — show full descriptions"><AlignLeft /></button>
+            <button type="button" className={view === "detail" ? "active" : ""} onClick={() => updatePreferences({ view: "detail" })} aria-label="Detail view: show full descriptions"><AlignLeft /></button>
           )}
         </div>
       </div>
@@ -397,7 +397,7 @@ export function Library({ mode = "library" }: { mode?: "library" | "favorites" |
               view={categoryView} onOpen={() => openCategory(item.id)} />)}
           </div>
           : <div className="empty-state"><div className="empty-mark"><BrandMark compact /></div>
-            <h2>No clusters charted</h2>
+            <h2>No clusters yet</h2>
             <p>Create a cluster in Settings, then log your first discovery.</p></div>
       ) : visible.length ? <>
         <div className={`resource-grid ${resourceView}`}><AnimatePresence>
@@ -408,8 +408,8 @@ export function Library({ mode = "library" }: { mode?: "library" | "favorites" |
         {limit < visible.length && <div ref={observerTarget} style={{ height: 1, width: "100%" }} />}
       </>
         : <div className="empty-state"><div className="empty-mark"><BrandMark compact /></div>
-          <h2>{query ? `No signals for “${query}”` : showingCategoryResources ? "Nothing in this cluster" : empty[0]}</h2>
-          <p>{query ? "Try another frequency or clear the active filters." : showingCategoryResources ? "Log a discovery here to fill this cluster." : empty[1]}</p>
+          <h2>{query ? `No matches for “${query}”` : showingCategoryResources ? "Nothing in this cluster" : empty[0]}</h2>
+          <p>{query ? "Try another keyword or clear your active filters." : showingCategoryResources ? "Log a discovery here to fill this cluster." : empty[1]}</p>
           {mode === "library" && !query && <button className="button primary" onClick={openForm}><Plus /> Log your first discovery</button>}</div>}
     <button className={`global-fab ${(formOpen || selected) ? "hide-on-mobile" : ""}`} onClick={openForm} aria-label="Log discovery"><Plus /></button>
     <ResourceForm open={formOpen} onClose={closeForm} initialCategory={formCategory} />

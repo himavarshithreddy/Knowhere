@@ -132,7 +132,7 @@ describe("Library page", () => {
 
     expect(screen.getByText("General (2)")).toBeInTheDocument();
 
-    const search = screen.getByPlaceholderText(/Scan for signals/i);
+    const search = screen.getByPlaceholderText(/Search links, notes, and transcripts/i);
     fireEvent.change(search, { target: { value: "Redis" } });
     expect(screen.getByText("Redis Caching")).toBeInTheDocument();
 
@@ -201,7 +201,7 @@ describe("Library page", () => {
     fireEvent.click(screen.getByLabelText("List view"));
     expect(updatePreferencesMock).toHaveBeenCalledWith({ view: "list" });
 
-    fireEvent.click(screen.getByLabelText("Detail view — show full descriptions"));
+    fireEvent.click(screen.getByLabelText("Detail view: show full descriptions"));
     expect(updatePreferencesMock).toHaveBeenCalledWith({ view: "detail" });
 
     fireEvent.click(screen.getByText("fav-r1"));
@@ -214,8 +214,8 @@ describe("Library page", () => {
 
     // Open detail & click empty search state
     fireEvent.click(screen.getByText("Redis Caching"));
-    fireEvent.change(screen.getByPlaceholderText(/Scan for signals/i), { target: { value: "zzzznomatch" } });
-    expect(screen.getByText(/No signals for/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText(/Search links, notes, and transcripts/i), { target: { value: "zzzznomatch" } });
+    expect(screen.getByText(/No matches for/i)).toBeInTheDocument();
   });
 
   it("opens category from clusters view and renders archive mode", () => {
@@ -275,7 +275,7 @@ describe("Library page", () => {
         <Library mode="library" />
       </MemoryRouter>
     );
-    expect(screen.getByText("No clusters charted")).toBeInTheDocument();
+    expect(screen.getByText("No clusters yet")).toBeInTheDocument();
 
     rerender(
       <MemoryRouter initialEntries={["/favorites"]}>

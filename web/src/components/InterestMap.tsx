@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Activity } from "lucide-react";
+import { Activity, Map } from "lucide-react";
 import { api } from "../lib/api";
 
 type InterestCluster = {
@@ -31,29 +31,34 @@ export function InterestMap() {
   if (clusters.length === 0) return null;
 
   return (
-    <div className="interest-map">
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
-        {clusters.map((cluster) => (
-          <div key={cluster.topic} style={{
-            background: "var(--panel-bg)",
-            border: "1px solid var(--line)",
-            borderRadius: "var(--radius-sm)",
-            padding: "8px 14px",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            fontSize: "13px"
-          }}>
-            <span style={{ textTransform: "capitalize", fontWeight: 500 }}>{cluster.topic}</span>
-            <span style={{ color: "var(--muted)", fontSize: "12px" }}>{cluster.resourceCount}</span>
-            {cluster.recentActivity && (
-              <span title="Recent activity">
-                <Activity size={14} color="var(--success)" />
-              </span>
-            )}
-          </div>
-        ))}
+    <section>
+      <h2 style={{ fontSize: "22px", display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
+        <Map size={22} color="var(--accent)" /> Interest Map
+      </h2>
+      <div className="interest-map">
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+          {clusters.map((cluster) => (
+            <div key={cluster.topic} style={{
+              background: "var(--panel-bg)",
+              border: "1px solid var(--line)",
+              borderRadius: "var(--radius-sm)",
+              padding: "8px 14px",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              fontSize: "13px"
+            }}>
+              <span style={{ textTransform: "capitalize", fontWeight: 500 }}>{cluster.topic}</span>
+              <span style={{ color: "var(--muted)", fontSize: "12px" }}>{cluster.resourceCount}</span>
+              {cluster.recentActivity && (
+                <span title="Recent activity">
+                  <Activity size={14} color="var(--success)" />
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

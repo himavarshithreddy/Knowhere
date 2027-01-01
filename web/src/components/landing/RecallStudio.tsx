@@ -74,7 +74,7 @@ export function RecallStudio() {
   return (
     <section className="kw-band" id="recall" aria-labelledby="recall-heading">
       <div className="kw-band-head">
-        <span className="kw-index">02 / INSTANT RECALL</span>
+        <span className="kw-index">Instant recall</span>
         <h2 id="recall-heading" className="kw-display-h2">
           Search by <em>meaning.</em> Or ask your AI.
         </h2>
@@ -87,7 +87,7 @@ export function RecallStudio() {
       <div className="recall-studio-grid">
         <div className="recall-pane">
           <div className="recall-pane-head">
-            <h3>Search Your Brain</h3>
+            <h3>Search Your Library</h3>
             <span>Matches notes &amp; video transcripts</span>
           </div>
 
@@ -132,7 +132,7 @@ export function RecallStudio() {
 
         <div className="recall-pane">
           <div className="recall-pane-head">
-            <h3>ChatGPT &amp; Claude</h3>
+            <h3>ChatGPT &amp; Claude (MCP)</h3>
             <div className="recall-ai-switch" role="tablist" aria-label="AI assistant examples">
               {AI_DIALOGUES.map((d, idx) => (
                 <button

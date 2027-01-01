@@ -6,17 +6,15 @@ type CosmicFooterProps = {
   onOpenAuth?: (prefillCoords?: string) => void;
 };
 
-const SAMPLE_COORDS = ["KX-4821", "MN-7390", "VR-2054"];
-
 export function CosmicFooter({
   isAuthenticated = false,
   onOpenAuth,
 }: CosmicFooterProps) {
   return (
     <footer className="kw-footer" id="enter-footer">
-      <div className="kw-footer-cta">
+      <div className="kw-footer-cta kw-footer-cta--centered">
         <div className="kw-footer-cta-copy">
-          <span className="kw-index">OPEN YOUR SPACE</span>
+          <span className="kw-index">Open your space</span>
           <h2 className="kw-footer-title">
             Stop losing the best things <em>you discover.</em>
           </h2>
@@ -48,26 +46,6 @@ export function CosmicFooter({
             </Link>
           </div>
         </div>
-
-        {!isAuthenticated && onOpenAuth && (
-          <div className="kw-footer-coords-box">
-            <span className="kw-footer-coords-label">
-              Or start immediately with a Coordinate:
-            </span>
-            <div className="kw-footer-coords-list">
-              {SAMPLE_COORDS.map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  className="kw-footer-coord-btn"
-                  onClick={() => onOpenAuth(code)}
-                >
-                  {code}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="kw-footer-bottom">
@@ -79,18 +57,18 @@ export function CosmicFooter({
         </div>
 
         <nav className="kw-footer-nav" aria-label="Footer navigation">
-          <a href="#atlas">Atlas</a>
-          <a href="#journey">Journey</a>
+          <a href="#atlas">Overview</a>
+          <a href="#journey">How it works</a>
           <a href="#recall">Recall</a>
-          <a href="#momentum">Momentum</a>
+          <a href="#momentum">Missions</a>
           <a href="#sanctuary">Privacy</a>
           <Link to="/recover">Recover Coords</Link>
         </nav>
 
         <p className="kw-footer-credit">
-          © 2026 Knowhere · Built by{" "}
+          &copy; {new Date().getFullYear()} Knowhere &middot; Built by{" "}
           <a
-            href="https://github.com/himavarshithreddy"
+            href="https://github.com/Siddu1976"
             target="_blank"
             rel="noopener noreferrer"
           >

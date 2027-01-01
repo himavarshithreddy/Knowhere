@@ -142,6 +142,7 @@ class ComposeUiExhaustiveTest {
         composeRule.onNodeWithText("AB-1234").assertIsDisplayed()
         composeRule.onNodeWithText("Coords account").assertIsDisplayed()
         composeRule.onNodeWithText("Dark mode").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("Reset Vault PIN"))
         composeRule.onNodeWithText("Reset Vault PIN").assertIsEnabled()
         composeRule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("Check for Updates"))
         composeRule.onAllNodes(hasText("Export JSON"))[0].assertIsDisplayed()

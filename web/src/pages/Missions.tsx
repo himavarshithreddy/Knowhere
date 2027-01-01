@@ -129,7 +129,7 @@ export function Missions() {
               dateText = format(target, "MMM d");
               if (!isCompleted) {
                 if (isPast(target) && !isToday(target)) dateColor = "var(--danger)";
-                else if (isToday(target)) dateColor = "#ffd43b";
+                else if (isToday(target)) dateColor = "var(--accent)";
               }
             }
 
