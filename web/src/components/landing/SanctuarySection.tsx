@@ -3,16 +3,16 @@ import { Eye, EyeOff, Lock } from "lucide-react";
 
 const SANCTUARY_PILLARS = [
   {
-    title: "Passwordless Coords (AB-1234)",
-    body: "Enter with a 6-character code protected by your device passkey, with optional email recovery or Google linking.",
+    title: "Passkey Coords (AB-1234)",
+    body: "Sign in with a 6-character code and your device passkey—no passwords required. Add email recovery or Google anytime.",
   },
   {
-    title: "Android Share & Home Widget",
-    body: "Save right over any app, work offline, and see one meaningful save on your Home Screen each day.",
+    title: "Android Share & Widget",
+    body: "Share straight from Instagram, YouTube, or any app, even offline. Wake up to one meaningful save on your Home Screen each day.",
   },
   {
-    title: "Full Ownership",
-    body: "Export your entire library (notes, links, and summaries) anytime you want.",
+    title: "Full Data Ownership",
+    body: "Export your notes, links, and summaries as JSON or CSV whenever you want.",
   },
 ];
 
@@ -22,9 +22,8 @@ export function SanctuarySection() {
   return (
     <section className="kw-band" id="sanctuary" aria-labelledby="sanctuary-heading">
       <div className="kw-band-head">
-        <span className="kw-index">Privacy &amp; Ownership</span>
         <h2 id="sanctuary-heading" className="kw-display-h2">
-          Private by design. <em>Yours alone.</em>
+          Private when it needs to be. <em>Yours always.</em>
         </h2>
       </div>
 
@@ -43,11 +42,11 @@ export function SanctuarySection() {
             >
               {vaultLocked ? (
                 <>
-                  <Eye size={14} aria-hidden="true" /> Preview Unlocked
+                  <Eye size={14} aria-hidden="true" /> Preview unlocked
                 </>
               ) : (
                 <>
-                  <EyeOff size={14} aria-hidden="true" /> Lock Vault
+                  <EyeOff size={14} aria-hidden="true" /> Lock vault
                 </>
               )}
             </button>

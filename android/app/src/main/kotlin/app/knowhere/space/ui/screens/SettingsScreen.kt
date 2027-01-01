@@ -340,17 +340,18 @@ fun SettingsScreen(
                     subtitle = "Protect your Coords with passkeys and recovery email",
                     icon = Icons.Rounded.Key
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         OutlinedTextField(
                             value = recoveryEmailInput,
                             onValueChange = { recoveryEmailInput = it },
-                            label = { Text("Recovery email (Optional)") },
+                            label = { Text("Recovery email (optional)") },
+                            placeholder = { Text("you@example.com") },
                             singleLine = true,
-                            modifier = Modifier.weight(1f)
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
                         )
                         Button(
                             onClick = {
@@ -365,10 +366,11 @@ fun SettingsScreen(
                                 }
                             },
                             enabled = !securityBusy && recoveryEmailInput.trim().isNotEmpty(),
-                            shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent)
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Save")
+                            Text("Save recovery email")
                         }
                     }
                     if (user.email.isBlank()) {
@@ -876,18 +878,32 @@ private fun SettingsCard(
         border = BorderStroke(1.dp, if (danger) colors.danger.copy(alpha = 0.28f) else colors.line)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (icon != null) {
-                    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+                    Icon(
+                        icon,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(18.dp)
+                    )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = MaterialTheme.typography.labelSmall, color = if (danger) colors.danger else colors.muted)
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = title.lowercase().split(" ").joinToString(" ") { w ->
+                            if (w == "·") w else w.replaceFirstChar { it.uppercase() }
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (danger) colors.danger else colors.text
+                    )
                     if (!subtitle.isNullOrBlank()) {
                         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.muted)
                     }

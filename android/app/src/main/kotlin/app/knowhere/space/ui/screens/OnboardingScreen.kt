@@ -96,21 +96,14 @@ fun OnboardingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "YOUR SECOND BRAIN",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.accent
-                    )
-                    Text(
-                        text = buildAnnotatedString {
-                            append("Knowhere")
-                            withStyle(SpanStyle(color = colors.brand)) { append(".") }
-                        },
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = colors.text
-                    )
-                }
+                Text(
+                    text = buildAnnotatedString {
+                        append("Knowhere")
+                        withStyle(SpanStyle(color = colors.brand)) { append(".") }
+                    },
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.text
+                )
 
                 TextButton(onClick = onFinish) {
                     Text("Skip", color = colors.muted)
@@ -233,7 +226,7 @@ private fun CaptureSlide() {
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("01 / CAPTURE", style = MaterialTheme.typography.labelSmall, color = colors.accent)
+                Text("Capture · Share from Instagram & YouTube", style = MaterialTheme.typography.labelMedium, color = colors.accent)
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     tabs.forEach { tab ->
@@ -285,16 +278,17 @@ private fun CaptureSlide() {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = buildAnnotatedString {
-                    append("Everything you save, ")
+                    append("Your mind moves on. ")
                     withStyle(SpanStyle(color = colors.accent, fontStyle = FontStyle.Italic)) {
-                        append("connected.")
+                        append("Knowhere")
                     }
+                    append(" keeps it.")
                 },
                 style = MaterialTheme.typography.displaySmall,
                 color = colors.text
             )
             Text(
-                text = "Save links, Reels, YouTube videos, notes, and PDFs in a second. One calm home instead of fifty lost tabs.",
+                text = "Share straight from the Instagram or YouTube app, or save articles, PDFs, and notes—no copying links.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.muted
             )
@@ -316,7 +310,7 @@ private fun UnderstandSlide() {
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("02 / SPOKEN TRANSCRIPTS", style = MaterialTheme.typography.labelSmall, color = colors.brand)
+                Text("Understand · Spoken transcripts", style = MaterialTheme.typography.labelMedium, color = colors.brand)
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
@@ -384,7 +378,7 @@ private fun UnderstandSlide() {
                 color = colors.text
             )
             Text(
-                text = "Spoken words from YouTube and Reels are transcribed and summarized automatically so you never scrub a timeline again.",
+                text = "Spoken audio from Reels and YouTube videos is transcribed and summarized automatically, with key takeaways organized by topic.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.muted
             )
@@ -406,7 +400,7 @@ private fun RecallSlide() {
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("03 / SEARCH & AI", style = MaterialTheme.typography.labelSmall, color = colors.accent)
+                Text("Rediscover & Access · Sample match", style = MaterialTheme.typography.labelMedium, color = colors.accent)
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
@@ -450,7 +444,7 @@ private fun RecallSlide() {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = buildAnnotatedString {
-                    append("Remember it ")
+                    append("Brought back ")
                     withStyle(SpanStyle(color = colors.accent, fontStyle = FontStyle.Italic)) {
                         append("where you work.")
                     }
@@ -459,7 +453,7 @@ private fun RecallSlide() {
                 color = colors.text
             )
             Text(
-                text = "Bring your saved links, notes, and video timestamps straight into ChatGPT and Claude whenever a question comes up.",
+                text = "Find a half-remembered quote and bring the right save back inside ChatGPT, Claude, Library, Widgets, and Notifications.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.muted
             )
@@ -481,7 +475,7 @@ private fun MomentumVaultSlide() {
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("04 / MISSIONS & VAULT", style = MaterialTheme.typography.labelSmall, color = colors.brand)
+                Text("Missions & Private Vault", style = MaterialTheme.typography.labelMedium, color = colors.brand)
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
@@ -526,16 +520,16 @@ private fun MomentumVaultSlide() {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = buildAnnotatedString {
-                    append("Turn saves into ")
+                    append("Follow through, ")
                     withStyle(SpanStyle(color = colors.brand, fontStyle = FontStyle.Italic)) {
-                        append("action or privacy.")
+                        append("or keep it private.")
                     }
                 },
                 style = MaterialTheme.typography.displaySmall,
                 color = colors.text
             )
             Text(
-                text = "Track Missions with checklists and gentle reminders, or lock private discoveries inside your PIN-locked Vault.",
+                text = "Turn saves into Missions with custom date & time reminders, or lock private discoveries behind your 4-digit Vault PIN.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.muted
             )

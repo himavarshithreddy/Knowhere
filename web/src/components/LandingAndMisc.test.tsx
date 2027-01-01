@@ -85,16 +85,17 @@ describe("Landing & Misc UI Components", () => {
       </MemoryRouter>
     );
 
-    // Hero signal-to-memory constellation
-    expect(
-      screen.getByLabelText("How Knowhere transforms captures into connected recall")
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Transcription · AI Summary · Tagging/i)).toBeInTheDocument();
+    // Hero minimal editorial section
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Your mind moves on/i);
+    expect(screen.getByRole("link", { name: /See how it works/i })).toHaveAttribute("href", "#journey");
 
-    // Thought Journey quiet 3-step flow
-    expect(screen.getByText(/Save in one tap/i)).toBeInTheDocument();
-    expect(screen.getByText(/Understands every video/i)).toBeInTheDocument();
-    expect(screen.getByText(/Connects across time/i)).toBeInTheDocument();
+    // Thought Journey 4-stage flow
+    expect(screen.getByRole("heading", { name: "Capture" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Understand" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Rediscover" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Access" })).toBeInTheDocument();
+    expect(screen.getByText("Instagram Reels")).toBeInTheDocument();
+    expect(screen.getByText("Notifications")).toBeInTheDocument();
 
     // Recall Studio search + AI switch
     fireEvent.click(screen.getByRole("button", { name: "kyoto" }));
@@ -103,14 +104,14 @@ describe("Landing & Misc UI Components", () => {
     expect(screen.getByText(/Kyoto coffee spot I saved/i)).toBeInTheDocument();
 
     // Sanctuary Vault toggle
-    fireEvent.click(screen.getByRole("button", { name: /Preview Unlocked/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Preview unlocked/i }));
     expect(screen.getByText(/2027 Private Reflections/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole("button", { name: /Enter Knowhere/i })[0]);
     expect(onOpenAuth).toHaveBeenCalled();
   });
 
-  it("SpatialAtlasHero selects constellation nodes, updates live caption, and handles authenticated CTA", () => {
+  it("SpatialAtlasHero renders clear copy and handles auth/CTA state", () => {
     const onOpenAuth = vi.fn();
     const { rerender } = render(
       <MemoryRouter>
@@ -118,13 +119,8 @@ describe("Landing & Misc UI Components", () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/Every save is transcribed, summarized by AI/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /ChatGPT & Claude/i }));
-    expect(screen.getByText(/Connect Knowhere via MCP/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Reels & YouTube/i }));
-    expect(screen.getByText(/transcribes spoken words and timestamps key quotes/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Knowhere keeps it/i);
+    expect(screen.getByText(/Share straight from Instagram or YouTube/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Enter Knowhere/i }));
     expect(onOpenAuth).toHaveBeenCalled();
@@ -134,7 +130,7 @@ describe("Landing & Misc UI Components", () => {
         <SpatialAtlasHero isAuthenticated={true} onOpenAuth={onOpenAuth} />
       </MemoryRouter>
     );
-    expect(screen.getByRole("link", { name: /Open Your Brain/i })).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByRole("link", { name: /Open Library/i })).toHaveAttribute("href", "/dashboard");
   });
 
   it("MomentumStream renders resurfaced discovery and mission progress, and CosmicFooter switches CTA by auth state", () => {
@@ -147,18 +143,19 @@ describe("Landing & Misc UI Components", () => {
     );
 
     expect(screen.getByText("Prepare Product Launch")).toBeInTheDocument();
-    expect(screen.getByText("Active Mission · 2/3 steps")).toBeInTheDocument();
-    expect(screen.getByText(/Scheduled reminder: Tonight · 10 PM/i)).toBeInTheDocument();
+    expect(screen.getByText("Sample Mission · 2/3 done")).toBeInTheDocument();
+    expect(screen.getByText(/Example reminder: Tonight · 10 PM/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Enter Knowhere/i }));
     expect(onOpenAuth).toHaveBeenCalled();
 
     rerender(
       <MemoryRouter>
+        <MomentumStream />
         <CosmicFooter isAuthenticated={true} onOpenAuth={onOpenAuth} />
       </MemoryRouter>
     );
-    expect(screen.getByRole("link", { name: /Open Your Brain/i })).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByRole("link", { name: /Open Library/i })).toHaveAttribute("href", "/dashboard");
   });
 
   it("EnterPageChrome variant='landing' manages mobile drawer open, auto-close, Escape focus restoration, and Tab trap", () => {

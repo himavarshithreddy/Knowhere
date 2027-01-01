@@ -1,5 +1,7 @@
 package app.knowhere.space.ui.components
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,15 +18,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -37,6 +43,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -127,6 +134,11 @@ fun ResourceFormSheet(
     var newCategoryName by remember { mutableStateOf("") }
     var showNewCategory by remember { mutableStateOf(false) }
     var reminderMode by remember { mutableStateOf("none") }
+    var customReminderDateTime by remember {
+        mutableStateOf(
+            ZonedDateTime.now().plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0)
+        )
+    }
     var metadata by remember { mutableStateOf<ExtractedMetadataDto?>(null) }
     var previewLoading by remember { mutableStateOf(false) }
     var selectedFileUri by remember { mutableStateOf<Uri?>(sharedPayload?.fileUri) }
@@ -172,7 +184,10 @@ fun ResourceFormSheet(
         previewLoading = false
     }
 
-    fun computeRemindAt(): String? = computeRemindAtIso(reminderMode)
+    fun computeRemindAt(): String? = computeRemindAtIso(
+        reminderMode = reminderMode,
+        customDateTime = if (reminderMode == "custom") customReminderDateTime else null
+    )
 
     fun executeSave() {
         saving = true
@@ -264,10 +279,19 @@ fun ResourceFormSheet(
 
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 RESOURCE_TYPES.forEachIndexed { index, item ->
+                    val selected = type == item
                     SegmentedButton(
-                        selected = type == item,
+                        selected = selected,
                         onClick = { type = item; error = null },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = RESOURCE_TYPES.size)
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = RESOURCE_TYPES.size),
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = colors.accent.copy(alpha = 0.16f),
+                            activeContentColor = colors.accent,
+                            activeBorderColor = colors.accent,
+                            inactiveContainerColor = colors.bg,
+                            inactiveContentColor = colors.muted,
+                            inactiveBorderColor = colors.line
+                        )
                     ) {
                         Text(item.replaceFirstChar { it.uppercase() })
                     }
@@ -386,24 +410,136 @@ fun ResourceFormSheet(
                 }
             }
 
+            val chipColors = FilterChipDefaults.filterChipColors(
+                containerColor = colors.bg,
+                labelColor = colors.muted,
+                iconColor = colors.muted,
+                selectedContainerColor = colors.accent.copy(alpha = 0.16f),
+                selectedLabelColor = colors.accent,
+                selectedLeadingIconColor = colors.accent
+            )
+
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 categories.forEach { cat ->
+                    val isSelected = selectedCategoryId == cat.id
                     FilterChip(
-                        selected = selectedCategoryId == cat.id,
+                        selected = isSelected,
                         onClick = { selectedCategoryId = cat.id },
-                        label = { Text(cat.name) }
+                        label = { Text(cat.name) },
+                        colors = chipColors,
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isSelected,
+                            borderColor = colors.line,
+                            selectedBorderColor = colors.accent,
+                            borderWidth = 1.dp,
+                            selectedBorderWidth = 1.dp
+                        )
                     )
                 }
             }
 
             Text("REMINDER", style = MaterialTheme.typography.labelSmall, color = colors.muted)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("none" to "None", "tonight" to "Tonight", "tomorrow" to "Tomorrow", "day_after" to "2 Days").forEach { (key, label) ->
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(
+                    "none" to "None",
+                    "tonight" to "Tonight",
+                    "tomorrow" to "Tomorrow",
+                    "day_after" to "2 Days",
+                    "custom" to "Custom"
+                ).forEach { (key, label) ->
+                    val isSelected = reminderMode == key
                     FilterChip(
-                        selected = reminderMode == key,
+                        selected = isSelected,
                         onClick = { reminderMode = key },
-                        label = { Text(label) }
+                        label = { Text(label) },
+                        colors = chipColors,
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isSelected,
+                            borderColor = colors.line,
+                            selectedBorderColor = colors.accent,
+                            borderWidth = 1.dp,
+                            selectedBorderWidth = 1.dp
+                        )
                     )
+                }
+            }
+
+            if (reminderMode == "custom") {
+                val dateFmt = remember { DateTimeFormatter.ofPattern("EEE, MMM d, yyyy") }
+                val timeFmt = remember { DateTimeFormatter.ofPattern("h:mm a") }
+                Surface(
+                    color = colors.surface2,
+                    border = BorderStroke(1.dp, colors.line),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Reminder set for ${customReminderDateTime.format(dateFmt)} at ${customReminderDateTime.format(timeFmt)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.text
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    DatePickerDialog(
+                                        context,
+                                        { _, year, month, dayOfMonth ->
+                                            customReminderDateTime = customReminderDateTime
+                                                .withYear(year)
+                                                .withMonth(month + 1)
+                                                .withDayOfMonth(dayOfMonth)
+                                        },
+                                        customReminderDateTime.year,
+                                        customReminderDateTime.monthValue - 1,
+                                        customReminderDateTime.dayOfMonth
+                                    ).apply {
+                                        datePicker.minDate = System.currentTimeMillis() - 1000L
+                                    }.show()
+                                },
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, colors.line),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.text),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Rounded.CalendarToday, contentDescription = null, modifier = Modifier.size(15.dp), tint = colors.accent)
+                                Spacer(Modifier.size(6.dp))
+                                Text("Date")
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    TimePickerDialog(
+                                        context,
+                                        { _, hourOfDay, minute ->
+                                            customReminderDateTime = customReminderDateTime
+                                                .withHour(hourOfDay)
+                                                .withMinute(minute)
+                                                .withSecond(0)
+                                        },
+                                        customReminderDateTime.hour,
+                                        customReminderDateTime.minute,
+                                        false
+                                    ).show()
+                                },
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, colors.line),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.text),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Rounded.Schedule, contentDescription = null, modifier = Modifier.size(15.dp), tint = colors.accent)
+                                Spacer(Modifier.size(6.dp))
+                                Text("Time")
+                            }
+                        }
+                    }
                 }
             }
 
@@ -425,7 +561,14 @@ fun ResourceFormSheet(
                         } else {
                             locked = next
                         }
-                    }
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = colors.onAccent,
+                        checkedTrackColor = colors.accent,
+                        uncheckedThumbColor = colors.muted,
+                        uncheckedTrackColor = colors.surface2,
+                        uncheckedBorderColor = colors.line
+                    )
                 )
             }
 

@@ -366,7 +366,7 @@ export function ResourceForm({ open, onClose, initialCategory }: Props) {
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px" }}>
+            <div className="form-meta-grid">
               <div className="field"><label htmlFor="resource-intent">Classification</label>
                 <select id="resource-intent" value={intentType} onChange={(e) => setIntentType(e.target.value)}>
                   <option value="unclassified">Auto-classify (AI)</option>
@@ -376,8 +376,24 @@ export function ResourceForm({ open, onClose, initialCategory }: Props) {
               </div>
 
               <div className="field">
-                <label htmlFor="resource-reminder">Remind me in...</label>
-                <select id="resource-reminder" value={reminderMode} onChange={(e) => setReminderMode(e.target.value)}>
+                <label htmlFor="resource-reminder">Remind me</label>
+                <select
+                  id="resource-reminder"
+                  value={reminderMode}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setReminderMode(next);
+                    if (next === "custom" && !customReminderDate) {
+                      const d = new Date();
+                      d.setDate(d.getDate() + 1);
+                      d.setHours(10, 0, 0, 0);
+                      const pad = (n: number) => String(n).padStart(2, "0");
+                      setCustomReminderDate(
+                        `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+                      );
+                    }
+                  }}
+                >
                   <option value="none">No reminder</option>
                   <option value="tonight">Tonight (10:00 PM)</option>
                   <option value="tomorrow">Tomorrow (11:00 AM)</option>
@@ -387,21 +403,28 @@ export function ResourceForm({ open, onClose, initialCategory }: Props) {
               </div>
             </div>
             {reminderMode === "custom" && (
-              <div className="field" style={{ marginTop: "-4px" }}>
+              <div className="field">
+                <label htmlFor="resource-custom-reminder">Reminder date &amp; time</label>
                 <input
+                  id="resource-custom-reminder"
                   type="datetime-local"
                   value={customReminderDate}
+                  min={(() => {
+                    const n = new Date();
+                    const pad = (v: number) => String(v).padStart(2, "0");
+                    return `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}T${pad(n.getHours())}:${pad(n.getMinutes())}`;
+                  })()}
                   onChange={(e) => setCustomReminderDate(e.target.value)}
                   required
-                  placeholder="Select date and time"
                 />
               </div>
             )}
 
             <div className="field">
-              <button 
-                type="button" 
-                className={`button ${locked ? "primary" : "secondary"}`} 
+              <button
+                type="button"
+                className={`vault-toggle-control${locked ? " is-active" : ""}`}
+                aria-pressed={locked}
                 onClick={() => {
                   if (!locked && profile && !profile.hasVaultPin) {
                     setShowPinSetup(true);
@@ -409,9 +432,8 @@ export function ResourceForm({ open, onClose, initialCategory }: Props) {
                     setLocked(!locked);
                   }
                 }}
-                style={{ width: "100%", justifyContent: "center" }}
               >
-                {locked ? <><Lock size={16}/> Vault Enabled</> : <><LockOpen size={16}/> Send to Vault</>}
+                {locked ? <><Lock size={16} aria-hidden="true" /> Locked in Vault</> : <><LockOpen size={16} aria-hidden="true" /> Send to Vault</>}
               </button>
             </div>
             

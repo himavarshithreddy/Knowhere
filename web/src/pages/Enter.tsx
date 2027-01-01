@@ -577,6 +577,13 @@ export function Enter() {
     keywords: SEO.home.keywords,
   });
 
+  useEffect(() => {
+    document.documentElement.setAttribute("data-volume", "scenic");
+    return () => {
+      document.documentElement.removeAttribute("data-volume");
+    };
+  }, []);
+
   const navLinks = (
     <>
       <a href="#atlas">Overview</a>
@@ -589,7 +596,7 @@ export function Enter() {
 
   const headerAction = user ? (
     <Link to="/dashboard" className="header-cta-btn">
-      Go to Dashboard
+      Open Library
     </Link>
   ) : (
     <button

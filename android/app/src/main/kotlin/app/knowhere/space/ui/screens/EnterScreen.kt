@@ -189,21 +189,14 @@ fun EnterScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "YOUR SECOND BRAIN",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.accent
-                    )
-                    Text(
-                        text = buildAnnotatedString {
-                            append("Knowhere")
-                            withStyle(SpanStyle(color = colors.brand)) { append(".") }
-                        },
-                        style = MaterialTheme.typography.displaySmall,
-                        color = colors.text
-                    )
-                }
+                Text(
+                    text = buildAnnotatedString {
+                        append("Knowhere")
+                        withStyle(SpanStyle(color = colors.brand)) { append(".") }
+                    },
+                    style = MaterialTheme.typography.displaySmall,
+                    color = colors.text
+                )
                 if (onReplayOnboarding != null) {
                     TextButton(onClick = onReplayOnboarding) {
                         Text("Tour", color = colors.muted)
@@ -211,16 +204,24 @@ fun EnterScreen(
                 }
             }
 
-            Text(
-                text = buildAnnotatedString {
-                    append("Enter ")
-                    withStyle(SpanStyle(color = colors.accent, fontStyle = FontStyle.Italic)) {
-                        append("your space.")
-                    }
-                },
-                style = MaterialTheme.typography.headlineMedium,
-                color = colors.text
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = buildAnnotatedString {
+                        append("Your mind moves on.\n")
+                        withStyle(SpanStyle(color = colors.accent, fontStyle = FontStyle.Italic)) {
+                            append("Knowhere")
+                        }
+                        append(" keeps it.")
+                    },
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.text
+                )
+                Text(
+                    text = "Share from Instagram or YouTube, transcribe spoken audio, and recall what matters inside ChatGPT, Claude, or your Library.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.muted
+                )
+            }
 
             Card(
                 modifier = Modifier.fillMaxWidth(),

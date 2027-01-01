@@ -23,8 +23,8 @@ const PALETTES = {
     dust: "#f2ede2",
     coreLight: "#e29d4e",
     blending: THREE.AdditiveBlending,
-    coreOpacity: 0.28,
-    glowOpacity: 0.05,
+    coreOpacity: 0.16,
+    glowOpacity: 0.04,
     dustOpacity: 0.42,
     coreLightIntensity: 1.0,
     starSizeScale: 0.9,
@@ -235,33 +235,147 @@ export function CosmicScene() {
     }
 
     /* ═══════════════
-       CENTRAL CORE
+       CENTRAL CORE, HALO & ASTRONOMICAL ASTROLABE
        ═══════════════ */
+    const coreGroup = new THREE.Group();
+    const updateCoreAnchor = () => {
+      // Center the focal core & orbital meridian rings harmoniously behind the calm editorial hero.
+      if (window.innerWidth >= 1024) {
+        coreGroup.position.set(0, 1.2, -4);
+      } else if (window.innerWidth >= 768) {
+        coreGroup.position.set(0, 2, -5);
+      } else {
+        coreGroup.position.set(0, 2.5, -6);
+      }
+    };
+    updateCoreAnchor();
+    scene.add(coreGroup);
+
     const coreMat = new THREE.MeshBasicMaterial({
       color: palette.core,
       transparent: true,
-      opacity: palette.coreOpacity,
+      opacity: currentTheme === "dark" ? 0.42 : 0.28,
     });
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.8, 32, 32), coreMat);
-    scene.add(core);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.62, 32, 32), coreMat);
+    coreGroup.add(core);
 
-    const glowMat = new THREE.MeshBasicMaterial({
+    // Soft radial shader halo (zero hard sphere edge)
+    const haloMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: palette.blending,
+      uniforms: {
+        uColor: { value: new THREE.Color(palette.core) },
+        uOpacity: { value: currentTheme === "dark" ? 0.26 : 0.14 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          float d = length(vUv - 0.5) * 2.0;
+          float g = exp(-d * d * 4.2);
+          gl_FragColor = vec4(uColor, g * uOpacity);
+        }
+      `,
+    });
+    const glowSphere = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), haloMat);
+    coreGroup.add(glowSphere);
+
+    // Delicate orbital meridian rings around the core
+    const createOrbitRing = (radius: number, color: string, opacity: number) => {
+      const segments = 128;
+      const pts: THREE.Vector3[] = [];
+      for (let i = 0; i < segments; i++) {
+        const theta = (i / segments) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(theta) * radius, Math.sin(theta) * radius, 0));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({
+        color,
+        transparent: true,
+        opacity,
+      });
+      return new THREE.LineLoop(geo, mat);
+    };
+
+    const ringInner = createOrbitRing(6.6, palette.core, currentTheme === "dark" ? 0.34 : 0.22);
+    ringInner.rotation.set(Math.PI * 0.36, Math.PI * 0.12, 0);
+    coreGroup.add(ringInner);
+
+    const ringOuter = createOrbitRing(11.2, palette.nebula1b, currentTheme === "dark" ? 0.24 : 0.17);
+    ringOuter.rotation.set(-Math.PI * 0.28, Math.PI * 0.24, 0);
+    coreGroup.add(ringOuter);
+
+    const ringFar = createOrbitRing(16.4, palette.stars, currentTheme === "dark" ? 0.11 : 0.08);
+    ringFar.rotation.set(Math.PI * 0.44, -Math.PI * 0.16, 0.2);
+    coreGroup.add(ringFar);
+
+    // Orbiting memory nodes (representing connected saves in orbit)
+    interface OrbitNode {
+      mesh: THREE.Mesh;
+      ring: THREE.LineLoop;
+      radius: number;
+      angle: number;
+      speed: number;
+      worldPos: THREE.Vector3;
+    }
+    const orbitNodes: OrbitNode[] = [];
+    const nodeGeo = new THREE.SphereGeometry(0.18, 16, 16);
+    const nodeSpecs = [
+      { ring: ringInner, radius: 6.6, angle: 0.4, speed: 0.22, color: palette.core, scale: 1.05 },
+      { ring: ringInner, radius: 6.6, angle: 3.5, speed: 0.22, color: palette.nebula1b, scale: 0.85 },
+      { ring: ringOuter, radius: 11.2, angle: 1.2, speed: -0.14, color: palette.nebula1b, scale: 1.15 },
+      { ring: ringOuter, radius: 11.2, angle: 4.1, speed: -0.14, color: palette.core, scale: 0.9 },
+      { ring: ringFar, radius: 16.4, angle: 2.3, speed: 0.09, color: palette.stars, scale: 0.95 },
+    ];
+    for (const spec of nodeSpecs) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: spec.color,
+        transparent: true,
+        opacity: currentTheme === "dark" ? 0.85 : 0.6,
+      });
+      const mesh = new THREE.Mesh(nodeGeo, mat);
+      mesh.scale.setScalar(spec.scale);
+      mesh.position.set(Math.cos(spec.angle) * spec.radius, Math.sin(spec.angle) * spec.radius, 0);
+      spec.ring.add(mesh);
+      orbitNodes.push({
+        mesh,
+        ring: spec.ring,
+        radius: spec.radius,
+        angle: spec.angle,
+        speed: spec.speed,
+        worldPos: new THREE.Vector3(),
+      });
+    }
+
+    // Dynamic constellation tethers linking orbiting nodes as they drift near each other
+    const MAX_TETHERS = 10;
+    const tetherPositions = new Float32Array(MAX_TETHERS * 2 * 3);
+    const tetherGeo = new THREE.BufferGeometry();
+    tetherGeo.setAttribute("position", new THREE.BufferAttribute(tetherPositions, 3));
+    const tetherMat = new THREE.LineBasicMaterial({
       color: palette.core,
       transparent: true,
-      opacity: palette.glowOpacity,
+      opacity: currentTheme === "dark" ? 0.16 : 0.11,
+      depthWrite: false,
     });
-    const glowSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(3, 32, 32),
-      glowMat
-    );
-    scene.add(glowSphere);
+    const tetherLines = new THREE.LineSegments(tetherGeo, tetherMat);
+    scene.add(tetherLines);
 
     const coreLight = new THREE.PointLight(
       palette.coreLight,
       palette.coreLightIntensity,
-      60
+      80
     );
-    scene.add(coreLight);
+    coreGroup.add(coreLight);
 
     /* ═══════════════════
        INTERACTIVE DUST
@@ -344,13 +458,28 @@ export function CosmicScene() {
         mat.needsUpdate = true;
       });
 
-      // Core
+      // Core, halo & orbital astrolabe
       coreMat.color.set(palette.core);
-      coreMat.opacity = palette.coreOpacity;
-      glowMat.color.set(palette.core);
-      glowMat.opacity = palette.glowOpacity;
+      coreMat.opacity = theme === "dark" ? 0.42 : 0.28;
+      haloMat.uniforms.uColor.value.set(palette.core);
+      haloMat.uniforms.uOpacity.value = theme === "dark" ? 0.26 : 0.14;
+      haloMat.blending = palette.blending;
+      haloMat.needsUpdate = true;
       coreLight.color.set(palette.coreLight);
       coreLight.intensity = palette.coreLightIntensity;
+      (ringInner.material as THREE.LineBasicMaterial).color.set(palette.core);
+      (ringInner.material as THREE.LineBasicMaterial).opacity = theme === "dark" ? 0.34 : 0.22;
+      (ringOuter.material as THREE.LineBasicMaterial).color.set(palette.nebula1b);
+      (ringOuter.material as THREE.LineBasicMaterial).opacity = theme === "dark" ? 0.24 : 0.17;
+      (ringFar.material as THREE.LineBasicMaterial).color.set(palette.stars);
+      (ringFar.material as THREE.LineBasicMaterial).opacity = theme === "dark" ? 0.11 : 0.08;
+      tetherMat.color.set(palette.core);
+      tetherMat.opacity = theme === "dark" ? 0.16 : 0.11;
+      orbitNodes.forEach((n, idx) => {
+        const m = n.mesh.material as THREE.MeshBasicMaterial;
+        m.color.set(idx === 0 || idx === 3 ? palette.core : idx === 4 ? palette.stars : palette.nebula1b);
+        m.opacity = theme === "dark" ? 0.85 : 0.6;
+      });
 
       // Dust
       dustMat.uniforms.uColor.value.set(palette.dust);
@@ -389,6 +518,7 @@ export function CosmicScene() {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      updateCoreAnchor();
     };
 
     window.addEventListener("mousemove", onMouseMove);
@@ -409,6 +539,7 @@ export function CosmicScene() {
     const timer = new THREE.Timer();
     timer.connect(document);
     let frameId = 0;
+    let smoothScroll = 0;
 
     const render = () => {
       if (!prefersReducedMotion) {
@@ -419,24 +550,26 @@ export function CosmicScene() {
       const t = timer.getElapsed();
 
       // Smooth mouse lerp
-      mouse.x += (target.x - mouse.x) * 0.04;
-      mouse.y += (target.y - mouse.y) * 0.04;
+      mouse.x += (target.x - mouse.x) * 0.05;
+      mouse.y += (target.y - mouse.y) * 0.05;
 
-      // Camera parallax + scroll depth
+      // Smooth scroll lerp for cinematic camera depth
       const maxScroll = Math.max(
         document.documentElement.scrollHeight - window.innerHeight,
         1
       );
-      const scrollFrac = scrollY / maxScroll;
-      camera.position.x = mouse.x * 3;
-      camera.position.y = mouse.y * 2;
-      camera.position.z = 50 - scrollFrac * 25;
+      const scrollFrac = Math.min(Math.max(scrollY / maxScroll, 0), 1);
+      smoothScroll += (scrollFrac - smoothScroll) * 0.06;
+
+      camera.position.x = mouse.x * 4.2;
+      camera.position.y = mouse.y * 2.6;
+      camera.position.z = 48 - smoothScroll * 22;
       camera.lookAt(0, 0, 0);
 
       // Star rotation
-      stars.rotation.y = t * 0.015;
-      stars.rotation.x = t * 0.008;
-      goldStars.rotation.y = -t * 0.012;
+      stars.rotation.y = t * 0.016 + mouse.x * 0.04;
+      stars.rotation.x = t * 0.008 - mouse.y * 0.03;
+      goldStars.rotation.y = -t * 0.014;
 
       // Update star/dust uniforms
       starMat.uniforms.uTime.value = t;
@@ -449,10 +582,45 @@ export function CosmicScene() {
         neb.rotation.z += neb.userData.rotSpeed;
       }
 
-      // Core pulse
-      const s = 1 + Math.sin(t * 0.7) * 0.12;
+      // Core pulse, halo breathing & scroll-driven astrolabe expansion
+      const s = 1 + Math.sin(t * 0.85) * 0.14;
       core.scale.setScalar(s);
-      glowSphere.scale.setScalar(s * 1.1);
+      glowSphere.scale.setScalar(0.96 + Math.sin(t * 0.6) * 0.08 + smoothScroll * 0.15);
+      glowSphere.quaternion.copy(camera.quaternion);
+      ringInner.rotation.z = t * 0.085;
+      ringOuter.rotation.z = -t * 0.052;
+      ringFar.rotation.z = t * 0.028;
+      coreGroup.scale.setScalar(1 + smoothScroll * 0.34);
+      coreGroup.rotation.y = mouse.x * 0.16 + smoothScroll * 0.25;
+      coreGroup.rotation.x = -mouse.y * 0.12 + smoothScroll * 0.32;
+
+      // Move orbiting memory nodes & update constellation tethers
+      scene.updateMatrixWorld(false);
+      for (const node of orbitNodes) {
+        const a = node.angle + t * node.speed;
+        node.mesh.position.set(Math.cos(a) * node.radius, Math.sin(a) * node.radius, 0);
+        node.mesh.getWorldPosition(node.worldPos);
+      }
+      let tetherCount = 0;
+      const tAttr = tetherGeo.attributes.position as THREE.BufferAttribute;
+      const tArr = tAttr.array as Float32Array;
+      for (let i = 0; i < orbitNodes.length && tetherCount < MAX_TETHERS; i++) {
+        for (let j = i + 1; j < orbitNodes.length && tetherCount < MAX_TETHERS; j++) {
+          const d = orbitNodes[i].worldPos.distanceTo(orbitNodes[j].worldPos);
+          if (d < 16) {
+            const idx = tetherCount * 6;
+            tArr[idx] = orbitNodes[i].worldPos.x;
+            tArr[idx + 1] = orbitNodes[i].worldPos.y;
+            tArr[idx + 2] = orbitNodes[i].worldPos.z;
+            tArr[idx + 3] = orbitNodes[j].worldPos.x;
+            tArr[idx + 4] = orbitNodes[j].worldPos.y;
+            tArr[idx + 5] = orbitNodes[j].worldPos.z;
+            tetherCount++;
+          }
+        }
+      }
+      tetherGeo.setDrawRange(0, tetherCount * 2);
+      tAttr.needsUpdate = true;
 
       // Interactive dust
       const dustAttr = dustGeo.attributes.position as THREE.BufferAttribute;
@@ -519,7 +687,7 @@ export function CosmicScene() {
             obj.material.dispose();
           }
         }
-        if (obj instanceof THREE.LineSegments) {
+        if (obj instanceof THREE.LineSegments || obj instanceof THREE.LineLoop) {
           obj.geometry.dispose();
           (obj.material as THREE.Material).dispose();
         }

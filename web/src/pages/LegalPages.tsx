@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, type ReactNode } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, Mail, ShieldCheck, Trash2, FileText } from "lucide-react";
 import { EnterPageChrome } from "../components/EnterPageChrome";
 import { CosmicFooter } from "../components/landing/CosmicFooter";
@@ -27,20 +27,41 @@ function LegalDocumentLayout({
   children,
 }: LegalLayoutProps) {
   const { user } = useAuth();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname]);
+
+  const legalNav = [
+    { to: "/", label: "Home" },
+    { to: "/privacy", label: "Privacy Policy" },
+    { to: "/terms", label: "Terms" },
+    { to: "/data-deletion", label: "Data Deletion" },
+    { to: "/contact", label: "Contact" },
+  ];
 
   const navLinks = (
     <>
-      <Link to="/">Home</Link>
-      <Link to="/privacy">Privacy Policy</Link>
-      <Link to="/terms">Terms</Link>
-      <Link to="/data-deletion">Data Deletion</Link>
-      <Link to="/contact">Contact</Link>
+      {legalNav.map((item) => {
+        const active = pathname === item.to;
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            className={active ? "is-active" : undefined}
+            aria-current={active ? "page" : undefined}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
     </>
   );
 
   const headerAction = user ? (
     <Link to="/dashboard" className="header-cta-btn">
-      Go to Dashboard
+      Open Library
     </Link>
   ) : (
     <Link to="/?auth=1" className="header-cta-btn">
@@ -81,7 +102,7 @@ function LegalDocumentLayout({
             <article className="legal-card">{children}</article>
           </div>
         </main>
-        <CosmicFooter isAuthenticated={Boolean(user)} />
+        <CosmicFooter variant="compact" isAuthenticated={Boolean(user)} />
       </EnterPageChrome>
     </div>
   );

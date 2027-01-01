@@ -57,16 +57,19 @@ export function RecallStudio() {
   const [query, setQuery] = useState("typography");
   const [aiIndex, setAiIndex] = useState(0);
 
-  const matches = useMemo(() => {
+  const { matches, noExactMatch } = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return MEMORY_BANK.slice(0, 2);
+    if (!q) return { matches: MEMORY_BANK.slice(0, 2), noExactMatch: false };
     const filtered = MEMORY_BANK.filter(
       (item) =>
         item.title.toLowerCase().includes(q) ||
         item.snippet.toLowerCase().includes(q) ||
         item.keywords.some((k) => k.includes(q) || q.includes(k))
     );
-    return (filtered.length > 0 ? filtered : MEMORY_BANK).slice(0, 2);
+    return {
+      matches: filtered.slice(0, 2),
+      noExactMatch: filtered.length === 0,
+    };
   }, [query]);
 
   const activeDialogue = AI_DIALOGUES[aiIndex];
@@ -74,21 +77,20 @@ export function RecallStudio() {
   return (
     <section className="kw-band" id="recall" aria-labelledby="recall-heading">
       <div className="kw-band-head">
-        <span className="kw-index">Instant recall</span>
         <h2 id="recall-heading" className="kw-display-h2">
-          Search by <em>meaning.</em> Or ask your AI.
+          Search what you saved. <em>Or ask your AI.</em>
         </h2>
         <p className="kw-band-lead">
-          Find saves by a half-remembered spoken quote, or connect Knowhere to
-          ChatGPT and Claude so they remember for you.
+          Find a half-remembered quote from a video or note, or connect Knowhere
+          to ChatGPT and Claude so they answer using your own library.
         </p>
       </div>
 
       <div className="recall-studio-grid">
         <div className="recall-pane">
           <div className="recall-pane-head">
-            <h3>Search Your Library</h3>
-            <span>Matches notes &amp; video transcripts</span>
+            <h3>Search your Library</h3>
+            <span>Sample data · notes &amp; transcripts</span>
           </div>
 
           <div className="recall-search-box">
@@ -118,15 +120,23 @@ export function RecallStudio() {
           </div>
 
           <div className="recall-results" aria-live="polite">
-            {matches.map((item) => (
-              <article key={item.id} className="recall-result-row">
-                <div className="recall-result-meta">
-                  <span>{item.type}</span>
-                </div>
-                <h4>{item.title}</h4>
-                <p>{item.snippet}</p>
-              </article>
-            ))}
+            {noExactMatch ? (
+              <p className="recall-no-match">
+                No match in this sample. Try <strong>typography</strong>,{" "}
+                <strong>kyoto</strong>, <strong>memory</strong>, or{" "}
+                <strong>portfolio</strong>.
+              </p>
+            ) : (
+              matches.map((item) => (
+                <article key={item.id} className="recall-result-row">
+                  <div className="recall-result-meta">
+                    <span>{item.type}</span>
+                  </div>
+                  <h4>{item.title}</h4>
+                  <p>{item.snippet}</p>
+                </article>
+              ))
+            )}
           </div>
         </div>
 
@@ -157,7 +167,7 @@ export function RecallStudio() {
 
             <div className="dialogue-bridge">
               <Sparkles size={14} aria-hidden="true" />
-              <span>Pulled from your Knowhere saves</span>
+              <span>Example match from your saves</span>
             </div>
 
             <div className="dialogue-turn dialogue-turn--assistant">

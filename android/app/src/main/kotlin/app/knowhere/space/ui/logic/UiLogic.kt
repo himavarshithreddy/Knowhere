@@ -59,12 +59,14 @@ fun resolvePickedFileType(mimeType: String?): String? {
 
 fun computeRemindAtIso(
     reminderMode: String,
-    now: ZonedDateTime = ZonedDateTime.now()
+    now: ZonedDateTime = ZonedDateTime.now(),
+    customDateTime: ZonedDateTime? = null
 ): String? {
     val target = when (reminderMode) {
         "tonight" -> now.withHour(22).withMinute(0).withSecond(0).withNano(0)
         "tomorrow" -> now.plusDays(1).withHour(11).withMinute(0).withSecond(0).withNano(0)
         "day_after" -> now.plusDays(2).withHour(11).withMinute(0).withSecond(0).withNano(0)
+        "custom" -> customDateTime ?: return null
         else -> return null
     }
     return DateTimeFormatter.ISO_INSTANT.format(target.toInstant())
