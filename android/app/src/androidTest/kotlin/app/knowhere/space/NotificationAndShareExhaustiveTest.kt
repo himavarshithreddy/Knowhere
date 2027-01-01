@@ -101,7 +101,7 @@ class NotificationAndShareExhaustiveTest {
     }
 
     @Test
-    fun actionSendIntent_resolvesToMainActivity() {
+    fun actionSendIntent_resolvesToShareOverlayActivity() {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, "https://theknowhere.space/test")
@@ -109,8 +109,8 @@ class NotificationAndShareExhaustiveTest {
         }
         val resolved = context.packageManager.queryIntentActivities(intent, 0)
         assertTrue(
-            "MainActivity should handle ACTION_SEND text/plain",
-            resolved.any { it.activityInfo.name.contains("MainActivity") }
+            "ShareOverlayActivity should handle ACTION_SEND text/plain",
+            resolved.any { it.activityInfo.name.contains("ShareOverlayActivity") }
         )
     }
 }

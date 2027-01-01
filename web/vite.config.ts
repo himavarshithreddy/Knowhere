@@ -18,9 +18,9 @@ export default defineConfig({
       manifest: {
         name: "Knowhere",
         short_name: "Knowhere",
-        description: "Your private knowledge vault, floating somewhere in the universe.",
-        theme_color: "#10141D",
-        background_color: "#10141D",
+        description: "Your private second brain — save what matters and remember it when it counts.",
+        theme_color: "#090A0D",
+        background_color: "#090A0D",
         display: "standalone",
         icons: [
           {

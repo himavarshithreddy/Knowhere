@@ -23,7 +23,7 @@ function applyTheme(theme: Theme) {
   localStorage.setItem(STORAGE_KEY, theme);
   document.querySelector('meta[name="theme-color"]')?.setAttribute(
     "content",
-    theme === "dark" ? "#10141D" : "#E8DFC8"
+    theme === "dark" ? "#090A0D" : "#F5F1E8"
   );
 }
 

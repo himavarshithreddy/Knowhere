@@ -128,7 +128,8 @@ class ComposeUiScreensTest {
         }
 
         composeRule.onNodeWithText("Missions").assertIsDisplayed()
-        composeRule.onNodeWithText("Active (1)").assertIsDisplayed()
+        composeRule.onNodeWithText("Active").assertIsDisplayed()
+        composeRule.onAllNodes(androidx.compose.ui.test.hasText("1"))[0].assertIsDisplayed()
         composeRule.onNodeWithText("Launch Knowhere Android").assertIsDisplayed()
         composeRule.onNodeWithText("1/2 milestones").assertIsDisplayed()
         composeRule.onNodeWithText("Due 2026-12-31").assertIsDisplayed()

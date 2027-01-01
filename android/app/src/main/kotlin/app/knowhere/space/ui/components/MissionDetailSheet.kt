@@ -88,6 +88,7 @@ fun MissionDetailSheet(
                             .onSuccess { onMessage("Mission updated.") }
                     }
                 },
+                shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Save Title") }

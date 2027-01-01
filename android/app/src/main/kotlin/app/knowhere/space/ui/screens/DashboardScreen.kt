@@ -42,7 +42,6 @@ import app.knowhere.space.data.remote.DashboardResponseDto
 import app.knowhere.space.data.remote.InterestClusterDto
 import app.knowhere.space.data.remote.ResourceDto
 import app.knowhere.space.ui.components.resourceDisplayTitle
-import app.knowhere.space.ui.theme.IntelligencePurple
 import app.knowhere.space.ui.theme.LocalKnowhereColors
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -126,9 +125,9 @@ fun DashboardScreen(
             data.intelligence?.let { intel ->
                 item {
                     Surface(
-                        color = IntelligencePurple.copy(alpha = 0.10f),
-                        border = BorderStroke(1.dp, IntelligencePurple.copy(alpha = 0.25f)),
-                        shape = RoundedCornerShape(16.dp),
+                        color = colors.accent.copy(alpha = 0.08f),
+                        border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.28f)),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -148,7 +147,7 @@ fun DashboardScreen(
                                         Surface(
                                             color = colors.surface,
                                             border = BorderStroke(1.dp, colors.line),
-                                            shape = RoundedCornerShape(10.dp)
+                                            shape = RoundedCornerShape(8.dp)
                                         ) {
                                             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                                                 Text(metric.label, style = MaterialTheme.typography.labelSmall, color = colors.muted)

@@ -34,16 +34,17 @@ export function TransmissionCard({ resource, reason, onOpen, onDismiss }: Props)
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
       style={{
-        background: "linear-gradient(145deg, rgba(30,30,40,0.8) 0%, rgba(20,20,30,0.95) 100%)",
-        border: "1px solid rgba(100,100,255,0.15)",
-        borderRadius: "16px",
+        background: "linear-gradient(145deg, color-mix(in srgb, var(--accent) 8%, var(--panel-bg)) 0%, var(--panel-elevated) 100%)",
+        backdropFilter: "var(--panel-blur)",
+        border: "1px solid color-mix(in srgb, var(--accent) 28%, var(--line))",
+        borderRadius: "var(--radius-lg)",
         padding: "20px",
         position: "relative",
         overflow: "hidden",
-        boxShadow: "0 8px 32px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255,255,255,0.05)"
+        boxShadow: "var(--shadow-panel)"
       }}
     >
-      <div style={{ position: "absolute", top: -50, right: -50, width: 100, height: 100, background: "rgba(100,100,255,0.2)", filter: "blur(40px)", borderRadius: "50%" }} />
+      <div style={{ position: "absolute", top: -50, right: -50, width: 110, height: 110, background: "color-mix(in srgb, var(--accent) 16%, transparent)", filter: "blur(42px)", borderRadius: "50%", pointerEvents: "none" }} />
       
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px", position: "relative", zIndex: 1 }}>
         <div>
@@ -52,16 +53,16 @@ export function TransmissionCard({ resource, reason, onOpen, onDismiss }: Props)
             <Clock size={12} /> Saved {relativeDate(resource.createdAt)}
           </span>
         </div>
-        <button className="icon-button" onClick={handleDismiss} aria-label="Dismiss" style={{ background: "rgba(0,0,0,0.2)" }}>
+        <button className="icon-button" onClick={handleDismiss} aria-label="Dismiss" style={{ background: "var(--panel-inner)", border: "1px solid var(--line)" }}>
           <X size={16} />
         </button>
       </div>
       
-      <h3 style={{ fontSize: "18px", margin: "0 0 8px 0", position: "relative", zIndex: 1 }}>
+      <h3 style={{ fontSize: "17px", color: "var(--text)", margin: "0 0 8px 0", position: "relative", zIndex: 1 }}>
         {resourceDisplayTitle(resource)}
       </h3>
       
-      <p style={{ color: "var(--text-secondary)", fontSize: "14px", margin: "0 0 16px 0", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", position: "relative", zIndex: 1 }}>
+      <p style={{ color: "var(--muted)", fontSize: "13.5px", lineHeight: 1.5, margin: "0 0 16px 0", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", position: "relative", zIndex: 1 }}>
         {reason}
       </p>
 

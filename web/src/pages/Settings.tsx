@@ -37,8 +37,8 @@ export function Settings() {
     if (!isCoordsAccount) return;
     api.getPasskeys()
       .then((res) => {
-        setPasskeys(res.passkeys);
-        setRecoveryEmailInput(res.recoveryEmail ?? "");
+        setPasskeys(Array.isArray(res?.passkeys) ? res.passkeys : []);
+        setRecoveryEmailInput(res?.recoveryEmail ?? "");
       })
       .catch(() => {});
   }, [isCoordsAccount]);
@@ -218,10 +218,10 @@ export function Settings() {
             No recovery email set. Without one, losing all passkeys means permanently losing access to your data.
           </p>
         )}
-        <div className="settings-actions" style={{ flexDirection: "column", alignItems: "stretch", gap: "8px" }}>
+        <div className="settings-actions" style={{ flexDirection: "column", alignItems: "stretch", gap: "12px" }}>
           {passkeys.map((pk) => (
-            <div key={pk.credentialId} className="account-row" style={{ justifyContent: "space-between" }}>
-              <div>
+            <div key={pk.credentialId} className="setting-row" style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
+              <div style={{ minWidth: 0 }}>
                 <strong>{pk.deviceName}</strong>
                 <span>Added {new Date(pk.createdAt).toLocaleDateString()}</span>
               </div>
@@ -248,35 +248,37 @@ export function Settings() {
               )}
             </div>
           ))}
-          <button
-            type="button"
-            className="button secondary"
-            disabled={securityBusy || registrationInProgress.current}
-            onClick={async () => {
-              if (registrationInProgress.current) return;
-              registrationInProgress.current = true;
-              setSecurityBusy(true);
-              setMessage("");
-              try {
-                const { challengeId, options } = await api.addPasskeyOptions();
-                const reg = await startRegistration({ optionsJSON: options });
-                const deviceName = navigator.userAgent.includes("Mobile") ? "Mobile Browser" : "Web Browser";
-                const added = await api.addPasskeyVerify(challengeId, reg, deviceName);
-                setPasskeys((prev) => [...prev, added.passkey]);
-                if (user?.uid) window.localStorage.setItem(`knowhere_device_passkey_${user.uid}`, "1");
-                setMessage("Passkey added to this device.");
-              } catch (err) {
-                setMessage(err instanceof Error ? err.message : "Could not add passkey.");
-              } finally {
-                setSecurityBusy(false);
-                registrationInProgress.current = false;
-              }
-            }}
-          >
-            <Plus /> Add passkey on this device
-          </button>
-          <div className="account-row" style={{ justifyContent: "space-between", marginTop: "6px" }}>
-            <div>
+          <div>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={securityBusy || registrationInProgress.current}
+              onClick={async () => {
+                if (registrationInProgress.current) return;
+                registrationInProgress.current = true;
+                setSecurityBusy(true);
+                setMessage("");
+                try {
+                  const { challengeId, options } = await api.addPasskeyOptions();
+                  const reg = await startRegistration({ optionsJSON: options });
+                  const deviceName = navigator.userAgent.includes("Mobile") ? "Mobile Browser" : "Web Browser";
+                  const added = await api.addPasskeyVerify(challengeId, reg, deviceName);
+                  setPasskeys((prev) => [...prev, added.passkey]);
+                  if (user?.uid) window.localStorage.setItem(`knowhere_device_passkey_${user.uid}`, "1");
+                  setMessage("Passkey added to this device.");
+                } catch (err) {
+                  setMessage(err instanceof Error ? err.message : "Could not add passkey.");
+                } finally {
+                  setSecurityBusy(false);
+                  registrationInProgress.current = false;
+                }
+              }}
+            >
+              <Plus /> Add passkey on this device
+            </button>
+          </div>
+          <div className="setting-row" style={{ padding: "8px 0" }}>
+            <div style={{ minWidth: 0 }}>
               <strong>Google Account</strong>
               <span>
                 {user?.linkedGoogleEmail

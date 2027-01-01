@@ -32,9 +32,9 @@ export function MissionCard({ resource, onOpen }: { resource: Resource; onOpen: 
       onClick={onOpen}
       whileHover={{ y: -2 }}
       style={{
-        background: "var(--bg-card)",
-        border: "1px solid var(--border)",
-        borderRadius: "12px",
+        background: "var(--panel-bg)",
+        border: "1px solid var(--line)",
+        borderRadius: "var(--radius-lg)",
         padding: "16px",
       }}
     >
@@ -60,7 +60,7 @@ export function MissionCard({ resource, onOpen }: { resource: Resource; onOpen: 
       )}
 
       {daysLeft !== null && (
-        <div style={{ fontSize: "12px", color: overdue ? "var(--danger)" : daysLeft <= 7 ? "#ffd43b" : "var(--success)", fontWeight: 500, marginBottom: "12px" }}>
+        <div style={{ fontSize: "12px", color: overdue ? "var(--danger)" : daysLeft <= 7 ? "var(--accent)" : "var(--success)", fontWeight: 500, marginBottom: "12px" }}>
           {overdue ? `Overdue by ${Math.abs(daysLeft)}d` : daysLeft === 0 ? "Due today" : `${daysLeft}d left`}
         </div>
       )}

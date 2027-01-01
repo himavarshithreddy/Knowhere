@@ -29,11 +29,12 @@ export function OpportunityCard({ resource, onOpen }: { resource: Resource; onOp
     <motion.div 
       className="opportunity-card interactive" 
       onClick={onOpen}
-      whileHover={{ y: -2, borderColor: "rgba(255, 212, 59, 0.5)" }}
+      whileHover={{ y: -2, borderColor: "color-mix(in srgb, var(--accent) 45%, var(--line))" }}
       style={{
-        background: "var(--bg-card)",
-        border: "1px solid var(--border)",
-        borderRadius: "12px",
+        background: "var(--panel-bg)",
+        backdropFilter: "var(--panel-blur)",
+        border: "1px solid var(--line)",
+        borderRadius: "var(--radius-lg)",
         padding: "16px",
       }}
     >
@@ -57,7 +58,7 @@ export function OpportunityCard({ resource, onOpen }: { resource: Resource; onOp
       <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "var(--muted)" }}>Still worth exploring?</p>
       
       <div style={{ display: "flex", gap: "8px" }}>
-        <button className="button primary" onClick={handleExplore} style={{ padding: "4px 10px", fontSize: "12px", height: "auto", flex: 1, justifyContent: "center", background: "rgba(255, 212, 59, 0.15)", color: "#ffd43b", border: "1px solid rgba(255, 212, 59, 0.3)" }}>
+        <button className="button primary" onClick={handleExplore} style={{ padding: "5px 12px", fontSize: "12px", height: "auto", flex: 1, justifyContent: "center", background: "color-mix(in srgb, var(--accent) 14%, transparent)", color: "var(--accent)", border: "1px solid color-mix(in srgb, var(--accent) 30%, transparent)" }}>
           <Lightbulb size={12} style={{ marginRight: "4px" }} /> Explore
         </button>
         <button className="button secondary" onClick={handleShelve} style={{ padding: "4px", height: "auto" }} aria-label="Park It">

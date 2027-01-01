@@ -12,48 +12,48 @@ import {
    ═══════════════════════════════════ */
 const PALETTES = {
   dark: {
-    stars: "#e8dfc8",
-    gold: "#d89b4a",
-    nebula1a: "#d89b4a",
-    nebula1b: "#6d7ea8",
-    nebula2a: "#8d9d6f",
-    nebula2b: "#d89b4a",
-    card: "#d89b4a",
-    core: "#d89b4a",
-    dust: "#e8dfc8",
-    coreLight: "#d89b4a",
+    stars: "#f2ede2",
+    gold: "#e29d4e",
+    nebula1a: "#e29d4e",
+    nebula1b: "#80ad86",
+    nebula2a: "#80ad86",
+    nebula2b: "#939aa8",
+    card: "#e29d4e",
+    core: "#e29d4e",
+    dust: "#f2ede2",
+    coreLight: "#e29d4e",
     blending: THREE.AdditiveBlending,
-    cardOpacity: 0.07,
-    cardEdgeOpacity: 0.3,
-    coreOpacity: 0.5,
-    glowOpacity: 0.10,
-    dustOpacity: 1.0,
-    coreLightIntensity: 1.5,
+    cardOpacity: 0.05,
+    cardEdgeOpacity: 0.24,
+    coreOpacity: 0.42,
+    glowOpacity: 0.08,
+    dustOpacity: 0.85,
+    coreLightIntensity: 1.4,
     starSizeScale: 1.0,
-    nebulaAlpha: 0.12,
-    dustSize: 0.3,
+    nebulaAlpha: 0.09,
+    dustSize: 0.28,
   },
   light: {
-    stars: "#3b5a72",
-    gold: "#b5703a",
-    nebula1a: "#3b5a72",
-    nebula1b: "#4a6e48",
-    nebula2a: "#4a6e48",
-    nebula2b: "#3b5a72",
-    card: "#3b5a72",
-    core: "#b5703a",
-    dust: "#3b5a72",
-    coreLight: "#b5703a",
+    stars: "#565e6a",
+    gold: "#b36422",
+    nebula1a: "#b36422",
+    nebula1b: "#3d6b46",
+    nebula2a: "#3d6b46",
+    nebula2b: "#565e6a",
+    card: "#b36422",
+    core: "#b36422",
+    dust: "#565e6a",
+    coreLight: "#b36422",
     blending: THREE.NormalBlending,
-    cardOpacity: 0.12,
-    cardEdgeOpacity: 0.28,
-    coreOpacity: 0.4,
-    glowOpacity: 0.08,
-    dustOpacity: 0.68,
-    coreLightIntensity: 1.2,
-    starSizeScale: 1.4,
-    nebulaAlpha: 0.10,
-    dustSize: 0.38,
+    cardOpacity: 0.05,
+    cardEdgeOpacity: 0.16,
+    coreOpacity: 0.28,
+    glowOpacity: 0.05,
+    dustOpacity: 0.36,
+    coreLightIntensity: 1.0,
+    starSizeScale: 1.0,
+    nebulaAlpha: 0.06,
+    dustSize: 0.26,
   },
 } as const;
 
@@ -71,6 +71,10 @@ export function CosmicScene() {
     const container = containerRef.current;
     if (!container) return;
 
+    const prefersReducedMotion =
+      typeof window.matchMedia === "function" &&
+      (window.matchMedia("(prefers-reduced-motion: reduce)")?.matches ?? false);
+
     /* ── mobile performance detection ── */
     const isMobile = window.innerWidth < 768;
     const mobileFactor = isMobile ? 0.5 : 1;
@@ -79,11 +83,16 @@ export function CosmicScene() {
     let palette = PALETTES[currentTheme];
 
     /* ── renderer ── */
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isMobile && window.devicePixelRatio < 2,
-      alpha: true,
-      powerPreference: isMobile ? "low-power" : "default",
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isMobile && window.devicePixelRatio < 2,
+        alpha: true,
+        powerPreference: isMobile ? "low-power" : "default",
+      });
+    } catch {
+      return;
+    }
     const dpr = Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2);
     renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -446,13 +455,29 @@ export function CosmicScene() {
     /* ══════════════════
        RENDER LOOP
        ══════════════════ */
-    const clock = new THREE.Clock();
-    let frameId: number;
+    const timer = new THREE.Timer();
+    timer.connect(document);
+    let frameId = 0;
+
+    const positionStaticFragments = () => {
+      for (let i = 0; i < FRAG_COUNT; i++) {
+        const frag = fragments[i];
+        const angle = (i * Math.PI * 2) / FRAG_COUNT;
+        const radius = 10 + i * 1.8;
+        frag.position.x = Math.cos(angle) * radius;
+        frag.position.y = Math.sin(i * 0.7) * 3;
+        frag.position.z = Math.sin(angle) * radius;
+        frag.lookAt(camera.position);
+      }
+    };
 
     const render = () => {
-      frameId = requestAnimationFrame(render);
+      if (!prefersReducedMotion) {
+        frameId = requestAnimationFrame(render);
+      }
       if (!isIntersecting.current || document.hidden) return;
-      const t = clock.getElapsedTime();
+      timer.update();
+      const t = timer.getElapsed();
 
       // Smooth mouse lerp
       mouse.x += (target.x - mouse.x) * 0.04;
@@ -535,13 +560,19 @@ export function CosmicScene() {
       renderer.render(scene, camera);
     };
 
-    render();
+    if (prefersReducedMotion) {
+      positionStaticFragments();
+      renderer.render(scene, camera);
+    } else {
+      render();
+    }
 
     /* ══════════
        CLEANUP
        ══════════ */
     return () => {
       cancelAnimationFrame(frameId);
+      timer.disconnect();
       observer.disconnect();
       io.disconnect();
       window.removeEventListener("mousemove", onMouseMove);

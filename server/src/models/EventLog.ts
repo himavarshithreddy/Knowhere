@@ -45,6 +45,7 @@ const notificationLedgerSchema = new Schema({
       "diversity_fallback",       // Normal pick was filtered by diversity, took next best
       "scored_fallback",          // Tier 4: analytics-scored final fallback
       "unread_random",            // Random unread resource (no tier matches)
+      "user_reminder",            // Explicit user-scheduled reminder
     ]
   },
   clicked: { type: Boolean, default: false },

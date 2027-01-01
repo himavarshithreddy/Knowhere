@@ -186,6 +186,7 @@ fun ResourceDetailSheet(
                     }
                 },
                 enabled = !saving,
+                shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -195,8 +196,8 @@ fun ResourceDetailSheet(
             if (!resource.aiDescription.isNullOrBlank()) {
                 Surface(
                     color = colors.surface2,
-                    border = BorderStroke(1.dp, colors.line),
-                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.35f)),
+                    shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -210,7 +211,7 @@ fun ResourceDetailSheet(
                 Surface(
                     color = colors.surface2,
                     border = BorderStroke(1.dp, colors.line),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -275,6 +276,8 @@ fun ResourceDetailSheet(
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(externalUrl)))
                         }
                     },
+                    shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(1.dp, colors.line),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null)

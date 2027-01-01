@@ -38,8 +38,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const id = Math.random().toString(36).substring(2, 9);
     setToasts((prev) => [...prev, { ...toast, id }]);
 
-    // Vibrate device if supported
-    if ("vibrate" in navigator) {
+    // Vibrate device only when user has interacted and browser supports it
+    if ("vibrate" in navigator && (navigator.userActivation?.hasBeenActive ?? false)) {
       try {
         navigator.vibrate([100, 50, 100]);
       } catch (e) {}

@@ -43,7 +43,7 @@ class ComposeUiExhaustiveTest {
                 EnterScreen()
             }
         }
-        composeRule.onNodeWithText("Knowhere").assertIsDisplayed()
+        composeRule.onNodeWithText("Knowhere.").assertIsDisplayed()
         composeRule.onNodeWithText("Continue with Google").assertIsDisplayed()
         composeRule.onNodeWithText("Enter").assertIsNotEnabled()
 
@@ -143,9 +143,9 @@ class ComposeUiExhaustiveTest {
         composeRule.onNodeWithText("Coords account").assertIsDisplayed()
         composeRule.onNodeWithText("Dark mode").assertIsDisplayed()
         composeRule.onNodeWithText("Reset Vault PIN").assertIsEnabled()
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Check for Updates"))
-        composeRule.onNodeWithText("Export JSON").assertIsDisplayed()
-        composeRule.onNodeWithText("Export CSV").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("Check for Updates"))
+        composeRule.onAllNodes(hasText("Export JSON"))[0].assertIsDisplayed()
+        composeRule.onAllNodes(hasText("Export CSV"))[0].assertIsDisplayed()
         composeRule.onNodeWithText("Check for Updates").assertIsDisplayed()
     }
 
@@ -195,7 +195,8 @@ class ComposeUiExhaustiveTest {
                 MissionsScreen(dataState = state, onOpenMission = {})
             }
         }
-        composeRule.onNodeWithText("Active (1)").assertIsDisplayed()
+        composeRule.onNodeWithText("Active").assertIsDisplayed()
+        composeRule.onAllNodes(hasText("1"))[0].assertIsDisplayed()
         composeRule.onNodeWithText("Ship Android").assertIsDisplayed()
         composeRule.onNodeWithText("1/2 milestones").assertIsDisplayed()
     }

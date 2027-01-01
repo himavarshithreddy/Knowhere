@@ -150,9 +150,19 @@ function CoordsSecurityNudges() {
 }
 
 function Shell() {
-  const { profile, loading } = useData();
+  const { profile, loading, error, refresh } = useData();
 
-  if (loading || !profile) return <AppLoader message="Docking at Knowhere..." />;
+  if (loading) return <AppLoader message="Docking at Knowhere..." />;
+  if (!profile) {
+    return (
+      <div className="app-loader">
+        <p className="form-error" role="alert">{error || "Could not load your workspace."}</p>
+        <button type="button" className="button primary" onClick={() => void refresh()}>
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   return <div className="app-shell">
     <CoordsSecurityNudges />

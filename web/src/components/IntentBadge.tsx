@@ -7,11 +7,11 @@ type Props = {
   onClick?: () => void;
 };
 
-const intentConfig: Record<string, { label: string; bg: string; color: string; icon: React.ReactNode }> = {
-  knowledge: { label: "Knowledge", bg: "var(--bg-tertiary)", color: "var(--text-secondary)", icon: <BookOpen size={13} /> },
-  project: { label: "Project", bg: "rgba(168, 85, 247, 0.15)", color: "#c084fc", icon: <Rocket size={13} /> },
-  idea: { label: "Idea", bg: "rgba(234, 179, 8, 0.15)", color: "#facc15", icon: <Lightbulb size={13} /> },
-  goal: { label: "Goal", bg: "rgba(34, 197, 94, 0.15)", color: "#4ade80", icon: <Target size={13} /> }
+const intentConfig: Record<string, { label: string; bg: string; color: string; border: string; icon: React.ReactNode }> = {
+  knowledge: { label: "Knowledge", bg: "var(--panel-inner)", color: "var(--muted)", border: "var(--line)", icon: <BookOpen size={12} /> },
+  project: { label: "Project", bg: "color-mix(in srgb, var(--accent) 13%, transparent)", color: "var(--accent)", border: "color-mix(in srgb, var(--accent) 30%, transparent)", icon: <Rocket size={12} /> },
+  idea: { label: "Idea", bg: "color-mix(in srgb, var(--accent-strong) 12%, transparent)", color: "var(--accent-strong)", border: "color-mix(in srgb, var(--accent-strong) 28%, transparent)", icon: <Lightbulb size={12} /> },
+  goal: { label: "Goal", bg: "color-mix(in srgb, var(--brand) 14%, transparent)", color: "var(--brand)", border: "color-mix(in srgb, var(--brand) 30%, transparent)", icon: <Target size={12} /> }
 };
 
 export function IntentBadge({ intent, className = "", onClick }: Props) {
@@ -25,12 +25,14 @@ export function IntentBadge({ intent, className = "", onClick }: Props) {
       style={{
         backgroundColor: config.bg,
         color: config.color,
+        border: `1px solid ${config.border}`,
         display: "inline-flex",
         alignItems: "center",
-        gap: "4px",
+        gap: "5px",
         padding: "2px 8px",
-        borderRadius: "12px",
-        fontSize: "12px",
+        borderRadius: "var(--radius-sm)",
+        fontFamily: "var(--font-mono)",
+        fontSize: "11px",
         fontWeight: 500,
         whiteSpace: "nowrap",
         cursor: onClick ? "pointer" : "inherit"

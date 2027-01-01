@@ -17,7 +17,7 @@ export function InterestMap() {
     let mounted = true;
     api.getInterests().then(res => {
       if (mounted) {
-        setClusters(res.interests);
+        setClusters(Array.isArray(res?.interests) ? res.interests : []);
         setLoading(false);
       }
     }).catch(err => {
@@ -35,14 +35,14 @@ export function InterestMap() {
       <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
         {clusters.map((cluster) => (
           <div key={cluster.topic} style={{
-            background: "var(--bg-tertiary)",
-            border: "1px solid var(--border)",
-            borderRadius: "20px",
-            padding: "8px 16px",
+            background: "var(--panel-bg)",
+            border: "1px solid var(--line)",
+            borderRadius: "var(--radius-sm)",
+            padding: "8px 14px",
             display: "flex",
             alignItems: "center",
             gap: "8px",
-            fontSize: "14px"
+            fontSize: "13px"
           }}>
             <span style={{ textTransform: "capitalize", fontWeight: 500 }}>{cluster.topic}</span>
             <span style={{ color: "var(--muted)", fontSize: "12px" }}>{cluster.resourceCount}</span>

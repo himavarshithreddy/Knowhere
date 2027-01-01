@@ -121,6 +121,13 @@ async function main() {
   startEmbeddingBackfillJob();
   startPushCron();
   
+  app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error("Unhandled Express error:", err);
+    if (!res.headersSent) {
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   app.listen(config.port, () => {
     console.log(`Knowhere server listening on http://localhost:${config.port}`);
   });

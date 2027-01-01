@@ -107,6 +107,7 @@ fun RecoverScreen(
                             }
                         },
                         enabled = !busy && emailHint.isNotBlank(),
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Continue") }
                 }
@@ -153,6 +154,7 @@ fun RecoverScreen(
                             }
                         },
                         enabled = !busy,
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Yes, that's mine — Sign in") }
                 }
@@ -174,6 +176,7 @@ fun RecoverScreen(
                     onConsumeRecoveryLink()
                     onBackToEnter()
                 },
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Back to Enter")

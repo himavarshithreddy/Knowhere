@@ -45,6 +45,8 @@ export function Dashboard() {
 
   const [data, setData] = useState<DashboardData | null>(initialData);
   const [loading, setLoading] = useState(!initialData);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
   const [formOpen, setFormOpen] = useState(false);
 
@@ -66,19 +68,29 @@ export function Dashboard() {
   useEffect(() => {
     let mounted = true;
     if (!currentUserId) return;
+    setError("");
 
     api.getDashboardData().then(res => {
       if (mounted) {
-        setData(res);
+        setData({
+          ...res,
+          transmissions: Array.isArray(res?.transmissions) ? res.transmissions : [],
+          activeMissions: Array.isArray(res?.activeMissions) ? res.activeMissions : [],
+          brokenPromises: Array.isArray(res?.brokenPromises) ? res.brokenPromises : [],
+          opportunities: Array.isArray(res?.opportunities) ? res.opportunities : [],
+        });
         cachedDashboardData = { userId: currentUserId, data: res };
         setLoading(false);
       }
     }).catch(err => {
       console.error(err);
-      if (mounted) setLoading(false);
+      if (mounted) {
+        setError(err instanceof Error ? err.message : "Could not load dashboard.");
+        setLoading(false);
+      }
     });
     return () => { mounted = false; };
-  }, [resources, currentUserId]); // Re-fetch when global resources or user changes
+  }, [resources, currentUserId, reloadKey]); // Re-fetch when global resources or user changes
 
   const openDetail = (id: string) => {
     setSearchParams((prev) => {
@@ -120,6 +132,13 @@ export function Dashboard() {
         {loading && !data ? (
           <div style={{ display: "flex", justifyContent: "center", padding: "64px" }}>
             <LoaderCircle className="spin" size={32} color="var(--accent)" />
+          </div>
+        ) : error && !data ? (
+          <div className="empty-state" style={{ padding: "40px 24px", minHeight: "auto", background: "var(--panel-bg)", borderRadius: "var(--radius-lg)", border: "1px solid var(--line)" }}>
+            <p className="form-error" role="alert" style={{ marginBottom: "12px" }}>{error}</p>
+            <button type="button" className="button primary" onClick={() => { setLoading(true); setReloadKey((k) => k + 1); }}>
+              Retry
+            </button>
           </div>
         ) : data && (
           <div className="dashboard-content">
@@ -195,7 +214,7 @@ export function Dashboard() {
             {data.opportunities.length > 0 && (
               <section>
                 <h2 style={{ fontSize: "22px", display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
-                  <Lightbulb size={24} color="#ffd43b" /> Opportunities
+                  <Lightbulb size={24} color="var(--accent)" /> Opportunities
                 </h2>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "16px" }}>
                   {data.opportunities.map((o) => (

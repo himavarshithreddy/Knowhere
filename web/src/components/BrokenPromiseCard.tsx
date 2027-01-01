@@ -38,9 +38,9 @@ export function BrokenPromiseCard({ resource, onOpen }: { resource: Resource; on
       onClick={onOpen}
       whileHover={{ y: -2, opacity: 1 }}
       style={{
-        background: "var(--bg-card)",
-        border: "1px dashed var(--border)",
-        borderRadius: "12px",
+        background: "var(--panel-bg)",
+        border: "1px dashed var(--line)",
+        borderRadius: "var(--radius-lg)",
         padding: "16px",
         opacity
       }}
@@ -53,7 +53,7 @@ export function BrokenPromiseCard({ resource, onOpen }: { resource: Resource; on
       <h3 style={{ margin: "0 0 16px 0", fontSize: "16px", color: "var(--text-main)" }}>{resourceDisplayTitle(resource)}</h3>
       
       {daysLeft !== null && (
-        <div style={{ fontSize: "12px", color: overdue ? "var(--danger)" : daysLeft <= 7 ? "#ffd43b" : "var(--success)", fontWeight: 500, marginBottom: "12px" }}>
+        <div style={{ fontSize: "12px", color: overdue ? "var(--danger)" : daysLeft <= 7 ? "var(--accent)" : "var(--success)", fontWeight: 500, marginBottom: "12px" }}>
           {overdue ? `Overdue by ${Math.abs(daysLeft)}d` : daysLeft === 0 ? "Due today" : `${daysLeft}d left`}
         </div>
       )}

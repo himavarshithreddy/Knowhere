@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { BrandMark } from "../components/BrandMark";
 import { EnterPageChrome } from "../components/EnterPageChrome";
+import { WorkspaceAmbient } from "../components/WorkspaceAmbient";
 import { Link, useNavigate } from "react-router-dom";
 import { Compass, LoaderCircle, Mail } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -144,7 +145,8 @@ export function Recover() {
   }, [coords, status]);
 
   return <EnterPageChrome nav={<Link to="/">Back to enter</Link>}>
-    <main className="enter-main enter-main-focus">
+    <WorkspaceAmbient />
+    <main className="enter-main enter-main-focus" style={{ position: "relative", zIndex: 2 }}>
       <motion.section
         className="enter-auth"
         initial={{ opacity: 0, y: 20 }}

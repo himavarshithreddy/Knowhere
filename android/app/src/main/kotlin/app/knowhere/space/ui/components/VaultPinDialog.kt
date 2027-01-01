@@ -178,7 +178,7 @@ fun VaultPinDialog(
                                 modifier = Modifier
                                     .width(46.dp)
                                     .height(58.dp),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = colors.surface2,
                                 border = BorderStroke(
                                     width = if (active) 2.dp else 1.dp,

@@ -594,12 +594,15 @@ fun LibraryScreen(
                             selectedTags = emptySet()
                             sortOrder = "newest"
                         },
+                        shape = MaterialTheme.shapes.medium,
+                        border = BorderStroke(1.dp, colors.line),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text("Reset all")
                     }
                     Button(
                         onClick = { showFiltersSheet = false },
+                        shape = MaterialTheme.shapes.medium,
                         colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
                         modifier = Modifier.weight(1f)
                     ) {

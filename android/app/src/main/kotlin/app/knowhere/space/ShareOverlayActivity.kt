@@ -63,6 +63,7 @@ class ShareOverlayActivity : ComponentActivity() {
                         AuthState.Unauthenticated -> {
                             AlertDialog(
                                 onDismissRequest = { finish() },
+                                shape = androidx.compose.material3.MaterialTheme.shapes.large,
                                 title = { Text("Sign in required") },
                                 text = { Text("Sign in to Knowhere before saving shared discoveries.") },
                                 confirmButton = {

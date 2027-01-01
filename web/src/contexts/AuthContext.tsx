@@ -61,21 +61,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => active && setUser(null))
       .finally(() => active && setLoading(false));
 
-    const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (!firebaseUser || !active || firebaseSessionPaused.current) return;
-      try {
-        const idToken = await firebaseUser.getIdToken();
-        await api.createSession(idToken);
-        if (active) await refreshUser();
-      } catch {
-        if (active) setUser(null);
-      }
-    });
+    const unsub = auth
+      ? onAuthStateChanged(auth, async (firebaseUser) => {
+          if (!firebaseUser || !active || firebaseSessionPaused.current) return;
+          try {
+            const idToken = await firebaseUser.getIdToken();
+            await api.createSession(idToken);
+            if (active) await refreshUser();
+          } catch {
+            if (active) setUser(null);
+          }
+        })
+      : () => {};
 
     return () => { active = false; unsub(); };
   }, [refreshUser]);
 
   const signInWithGoogle = async () => {
+    if (!auth) throw new Error("Firebase Google Sign-In is not configured.");
     await setPersistence(auth, browserLocalPersistence);
     await signInWithPopup(auth, new GoogleAuthProvider());
   };

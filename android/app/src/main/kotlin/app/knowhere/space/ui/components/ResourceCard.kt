@@ -170,8 +170,9 @@ fun ResourceCard(
                     )
                     if (resource.locked) {
                         Surface(
-                            color = colors.bg.copy(alpha = 0.8f),
-                            shape = RoundedCornerShape(99.dp),
+                            color = colors.bg.copy(alpha = 0.85f),
+                            border = BorderStroke(1.dp, colors.line),
+                            shape = RoundedCornerShape(6.dp),
                             modifier = Modifier.align(Alignment.Center)
                         ) {
                             Row(
@@ -271,8 +272,8 @@ private fun TypeBadge(type: String, modifier: Modifier = Modifier) {
     val colors = LocalKnowhereColors.current
     Surface(
         modifier = modifier,
-        color = colors.bg.copy(alpha = 0.85f),
-        shape = RoundedCornerShape(99.dp),
+        color = colors.bg.copy(alpha = 0.88f),
+        shape = RoundedCornerShape(6.dp),
         border = BorderStroke(1.dp, colors.line)
     ) {
         Text(

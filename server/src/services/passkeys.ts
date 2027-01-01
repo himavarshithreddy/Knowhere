@@ -88,9 +88,12 @@ export function getRpConfig(req?: Request) {
       if (trimmed) origins.add(trimmed);
     }
   }
-  // Include Android APK key hash origin if configured
+  // Include Android APK key hash origin(s) if configured (supports comma-separated list)
   if (process.env.ANDROID_APK_KEY_HASH?.trim()) {
-    origins.add(`android:apk-key-hash:${process.env.ANDROID_APK_KEY_HASH.trim()}`);
+    for (const hash of process.env.ANDROID_APK_KEY_HASH.split(",")) {
+      const trimmed = hash.trim();
+      if (trimmed) origins.add(`android:apk-key-hash:${trimmed}`);
+    }
   }
   if (req?.headers.origin) {
     origins.add(req.headers.origin);

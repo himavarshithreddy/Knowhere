@@ -2,6 +2,8 @@ package app.knowhere.space.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +17,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -37,27 +44,35 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.knowhere.space.KnowhereApp
@@ -84,7 +99,8 @@ private fun formatCoordsInput(raw: String): String {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EnterScreen(
-    onOpenRecover: () -> Unit = {}
+    onOpenRecover: () -> Unit = {},
+    onReplayOnboarding: (() -> Unit)? = null
 ) {
     val colors = LocalKnowhereColors.current
     val context = LocalContext.current
@@ -164,6 +180,8 @@ fun EnterScreen(
         }
     }
 
+    val scrollState = rememberScrollState()
+
     Box(modifier = Modifier.fillMaxSize()) {
         CosmicBackground()
 
@@ -171,9 +189,9 @@ fun EnterScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .systemBarsPadding()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 24.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -182,37 +200,52 @@ fun EnterScreen(
             ) {
                 Column {
                     Text(
-                        text = "OBSERVATORY · ENTRY",
+                        text = "YOUR SECOND BRAIN",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.accent
                     )
                     Text(
-                        text = "Knowhere",
+                        text = buildAnnotatedString {
+                            append("Knowhere")
+                            withStyle(SpanStyle(color = colors.brand)) { append(".") }
+                        },
                         style = MaterialTheme.typography.displaySmall,
                         color = colors.text
                     )
                 }
-                IconButton(
-                    onClick = {
-                        scope.launch { KnowhereApp.instance.themePreferences.setDarkTheme(!isDark) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (onReplayOnboarding != null) {
+                        TextButton(onClick = onReplayOnboarding) {
+                            Text("Tour", color = colors.muted)
+                        }
                     }
-                ) {
-                    Icon(
-                        imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                        contentDescription = "Toggle theme",
-                        tint = colors.accent
-                    )
+                    IconButton(
+                        onClick = {
+                            scope.launch { KnowhereApp.instance.themePreferences.setDarkTheme(!isDark) }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                            contentDescription = "Toggle theme",
+                            tint = colors.accent
+                        )
+                    }
                 }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Save what matters. Find it when you need it.",
+                    text = buildAnnotatedString {
+                        append("Enter ")
+                        withStyle(SpanStyle(color = colors.accent, fontStyle = FontStyle.Italic)) {
+                            append("Knowhere.")
+                        }
+                    },
                     style = MaterialTheme.typography.headlineMedium,
                     color = colors.text
                 )
                 Text(
-                    text = "Enter with your 6-character Coords or sign in with Google.",
+                    text = "Sign in with your 6-character Coords or continue with Google.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.muted
                 )
@@ -220,6 +253,7 @@ fun EnterScreen(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = colors.surface.copy(alpha = 0.92f)),
                 border = BorderStroke(1.dp, colors.line)
             ) {
@@ -383,6 +417,7 @@ fun EnterScreen(
                                     Button(
                                         onClick = { submitCoords(coords) },
                                         enabled = !busy && COORDS_REGEX.matches(coords),
+                                        shape = MaterialTheme.shapes.medium,
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = colors.accent,
                                             contentColor = colors.onAccent
@@ -420,9 +455,11 @@ fun EnterScreen(
                                             errorMessage = null
                                             statusMessage = null
                                         },
-                                        modifier = Modifier.weight(1f)
+                                        shape = MaterialTheme.shapes.medium,
+                                        border = BorderStroke(1.dp, colors.line),
+                                        modifier = Modifier.weight(0.75f)
                                     ) {
-                                        Text("Back")
+                                        Text("Back", maxLines = 1)
                                     }
                                     Button(
                                         onClick = {
@@ -434,9 +471,10 @@ fun EnterScreen(
                                             }
                                         },
                                         enabled = !busy,
-                                        modifier = Modifier.weight(1f)
+                                        shape = MaterialTheme.shapes.medium,
+                                        modifier = Modifier.weight(1.25f)
                                     ) {
-                                        Text("Create Passkey")
+                                        Text("Create Passkey", maxLines = 1)
                                     }
                                 }
                             }
@@ -468,6 +506,8 @@ fun EnterScreen(
                                         errorMessage = null
                                         statusMessage = null
                                     },
+                                    shape = MaterialTheme.shapes.medium,
+                                    border = BorderStroke(1.dp, colors.line),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text("Back")
@@ -491,6 +531,7 @@ fun EnterScreen(
                                         }
                                     },
                                     enabled = !busy,
+                                    shape = MaterialTheme.shapes.medium,
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text("Send link")
@@ -556,6 +597,7 @@ fun EnterScreen(
                             }
                         },
                         enabled = !busy,
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.fillMaxWidth(),
                         border = BorderStroke(1.dp, colors.line)
                     ) {

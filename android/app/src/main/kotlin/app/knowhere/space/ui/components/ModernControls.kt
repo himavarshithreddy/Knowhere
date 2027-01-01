@@ -41,7 +41,7 @@ fun KnowhereSegmentedBar(
         modifier = modifier.fillMaxWidth(),
         color = colors.surface,
         border = BorderStroke(1.dp, colors.line),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(10.dp)
     ) {
         Row(
             modifier = Modifier
@@ -54,7 +54,7 @@ fun KnowhereSegmentedBar(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(6.dp))
                         .background(if (selected) colors.accent else colors.surface)
                         .clickable { onSelect(index) }
                         .padding(vertical = 10.dp, horizontal = 12.dp),
@@ -84,14 +84,14 @@ fun KnowhereFilterPill(
     val colors = LocalKnowhereColors.current
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
-        color = if (selected) colors.accent.copy(alpha = 0.16f) else colors.surface,
+        color = if (selected) colors.accent.copy(alpha = 0.14f) else colors.surface,
         border = BorderStroke(
             width = 1.dp,
             color = if (selected) colors.accent else colors.line
         ),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(8.dp)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
@@ -130,7 +130,7 @@ fun KnowhereSearchBar(
             .heightIn(min = 48.dp),
         color = colors.surface,
         border = BorderStroke(1.dp, colors.line),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(10.dp)
     ) {
         Row(
             modifier = Modifier
@@ -145,23 +145,26 @@ fun KnowhereSearchBar(
                 tint = colors.muted,
                 modifier = Modifier.size(20.dp)
             )
-            Box(modifier = Modifier.weight(1f)) {
-                if (query.isEmpty()) {
-                    Text(
-                        text = placeholder,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.muted
-                    )
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.text),
+                cursorBrush = SolidColor(colors.accent),
+                modifier = Modifier.weight(1f),
+                decorationBox = { innerTextField ->
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        if (query.isEmpty()) {
+                            Text(
+                                text = placeholder,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.muted
+                            )
+                        }
+                        innerTextField()
+                    }
                 }
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.text),
-                    cursorBrush = SolidColor(colors.accent),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            )
             if (query.isNotEmpty()) {
                 IconButton(
                     onClick = { onQueryChange("") },

@@ -175,7 +175,7 @@ fun WorkspaceShell(
                         border = androidx.compose.foundation.BorderStroke(1.dp, colors.line),
                         tonalElevation = 2.dp,
                         shadowElevation = 6.dp,
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 6.dp)

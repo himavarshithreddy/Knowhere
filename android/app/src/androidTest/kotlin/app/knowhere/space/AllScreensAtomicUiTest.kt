@@ -34,7 +34,7 @@ class AllScreensAtomicUiTest {
             }
         }
         composeRule.onNodeWithText("ACCOUNT RECOVERY").assertIsDisplayed()
-        composeRule.onNodeWithText("Create new Coords.").assertIsDisplayed()
+        composeRule.onNodeWithText("Confirm your Coords.").assertIsDisplayed()
         composeRule.onNodeWithText("Back to Enter").assertIsDisplayed()
     }
 

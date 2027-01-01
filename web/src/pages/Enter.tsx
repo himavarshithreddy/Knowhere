@@ -10,18 +10,9 @@ import {
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BrandMark } from "../components/BrandMark";
 import { EnterPageChrome } from "../components/EnterPageChrome";
-const LazyCosmicScene = lazy(() => import("../components/landing/CosmicScene").then(m => ({ default: m.CosmicScene })));
-const DiscoveriesFlow = lazy(() => import("../components/landing/DiscoveriesFlow").then(m => ({ default: m.DiscoveriesFlow })));
-const ClustersMap = lazy(() => import("../components/landing/ClustersMap").then(m => ({ default: m.ClustersMap })));
-const MemoryNebula = lazy(() => import("../components/landing/MemoryNebula").then(m => ({ default: m.MemoryNebula })));
-const ObservatorySearch = lazy(() => import("../components/landing/ObservatorySearch").then(m => ({ default: m.ObservatorySearch })));
-const MissionsControl = lazy(() => import("../components/landing/MissionsControl").then(m => ({ default: m.MissionsControl })));
-const KnowledgeGalaxy = lazy(() => import("../components/landing/KnowledgeGalaxy").then(m => ({ default: m.KnowledgeGalaxy })));
-const CosmicFooter = lazy(() => import("../components/landing/CosmicFooter").then(m => ({ default: m.CosmicFooter })));
-
-import { MouseGlow } from "../components/landing/MouseGlow";
-import { HeroDock } from "../components/landing/HeroDock";
-import { ArrowRight, LoaderCircle, Mail } from "lucide-react";
+import { AuthModal } from "../components/landing/AuthModal";
+import { SpatialAtlasHero } from "../components/landing/SpatialAtlasHero";
+import { ArrowRight, Check, KeyRound, LoaderCircle, Mail, RefreshCw, ShieldCheck } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { formatCoordsInput } from "@knowhere/shared";
 import { api } from "../lib/api";
@@ -31,20 +22,52 @@ import { SEO } from "../lib/seo";
 import { appNavigations } from "../lib/navigation";
 import "../landing.css";
 
+const LazyCosmicScene = lazy(() =>
+  import("../components/landing/CosmicScene").then((m) => ({
+    default: m.CosmicScene,
+  }))
+);
+const ThoughtJourney = lazy(() =>
+  import("../components/landing/ThoughtJourney").then((m) => ({
+    default: m.ThoughtJourney,
+  }))
+);
+const RecallStudio = lazy(() =>
+  import("../components/landing/RecallStudio").then((m) => ({
+    default: m.RecallStudio,
+  }))
+);
+const MomentumStream = lazy(() =>
+  import("../components/landing/MomentumStream").then((m) => ({
+    default: m.MomentumStream,
+  }))
+);
+const SanctuarySection = lazy(() =>
+  import("../components/landing/SanctuarySection").then((m) => ({
+    default: m.SanctuarySection,
+  }))
+);
+const CosmicFooter = lazy(() =>
+  import("../components/landing/CosmicFooter").then((m) => ({
+    default: m.CosmicFooter,
+  }))
+);
+
 /* ═══════════════════════════════
-   AUTH LOGIC — preserved exactly
+   AUTH LOGIC — preserved intact
    ═══════════════════════════════ */
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type EnterAuthProps = {
   placement?: "hero" | "standalone";
+  initialCoords?: string;
 };
 
-function EnterAuth({ placement = "hero" }: EnterAuthProps) {
+export function EnterAuth({ placement = "hero", initialCoords = "" }: EnterAuthProps) {
   const { signInWithGoogle, enterWithCoords, requestCoordsRecovery } =
     useAuth();
-  const [coords, setCoords] = useState("");
+  const [coords, setCoords] = useState(initialCoords);
   const [email, setEmail] = useState("");
   const [mode, setMode] = useState<"coords" | "email" | "recover">("coords");
   const [status, setStatus] = useState<"idle" | "loading">("idle");
@@ -89,14 +112,11 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
       const result = await enterWithCoords(nextCoords, nextEmail);
       if ("needsEmail" in result) {
         setMode("email");
-        setMessage(
-          "New Coords. Register a passkey to protect your space."
-        );
+        setMessage("New Coords. Register a passkey to protect your space.");
         setStatus("idle");
         return;
       }
-      if (result.created)
-        setMessage("Knowhere opened. Welcome aboard.");
+      if (result.created) setMessage("Knowhere opened. Welcome aboard.");
     } catch (e) {
       const msg =
         e instanceof Error ? e.message : "Could not enter Knowhere.";
@@ -132,8 +152,7 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
   };
 
   useEffect(() => {
-    if (mode !== "coords" || coords.length !== 7 || status === "loading")
-      return;
+    if (mode !== "coords" || coords.length !== 7 || status === "loading") return;
     if (lastCoordsAttempt.current === coords) return;
     lastCoordsAttempt.current = coords;
     void openWithCoords(coords);
@@ -158,6 +177,18 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
     void sendRecovery(email);
   };
 
+  const handleGoogleSignIn = async () => {
+    if (busy.current) return;
+    setError("");
+    try {
+      await signInWithGoogle();
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Could not sign in with Google."
+      );
+    }
+  };
+
   const wrapperClass =
     placement === "hero" ? "enter-gate landing-gate" : "enter-auth";
 
@@ -174,6 +205,10 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
             >
+              <div className="auth-step-pill">
+                <Mail size={13} aria-hidden="true" />
+                <span>Account Recovery</span>
+              </div>
               <label className="field coords-field">
                 <span>Recovery email</span>
                 <input
@@ -185,7 +220,7 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
                 />
               </label>
               <p className="enter-hint">
-                We'll email a recovery link if this address belongs to an
+                We&apos;ll email a recovery link if this address belongs to an
                 account.
               </p>
               <div className="enter-actions">
@@ -207,7 +242,8 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
                 >
                   {status === "loading" ? (
                     <>
-                      <LoaderCircle className="spin" size={16} /> Sending
+                      <LoaderCircle className="spin" size={16} aria-hidden="true" />{" "}
+                      Sending
                     </>
                   ) : (
                     "Send recovery link"
@@ -223,18 +259,30 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
             >
-              <p className="enter-hint" style={{ marginTop: 0, marginBottom: "16px" }}>
-                Coords act as your unique, passwordless access code (e.g., AB-1234). Enter an existing one to log in, or a new one to sign up.
-              </p>
               <label className="field coords-field">
-                <span>Enter or Create Coords</span>
+                <div className="coords-label-row">
+                  <span>Enter or Create Coords</span>
+                  <span className={`coords-format-badge${coords.length === 7 ? " is-ready" : ""}`}>
+                    {coords.length === 7 ? (
+                      <>
+                        <Check size={11} aria-hidden="true" /> Ready
+                      </>
+                    ) : (
+                      "AA-0000"
+                    )}
+                  </span>
+                </div>
                 <div className="coords-input-wrap">
                   <input
                     className="coords-input"
                     value={coords}
-                    onChange={(e) =>
-                      setCoords(formatCoordsInput(e.target.value))
-                    }
+                    onChange={(e) => setCoords(formatCoordsInput(e.target.value))}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && coords.length === 7 && status !== "loading") {
+                        e.preventDefault();
+                        void openWithCoords(coords);
+                      }
+                    }}
                     placeholder="AB-1234"
                     inputMode="text"
                     autoComplete="off"
@@ -254,51 +302,88 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
               </label>
 
               {mode === "coords" && (
-                <div className="coords-suggestions">
-                  <div className="coords-suggestions-head">
-                    <span className="coords-suggestions-label">
-                      Or pick a new coordinate:
-                    </span>
-                    <button
-                      type="button"
-                      className="text-button"
-                      onClick={() => void loadSuggestions()}
-                      disabled={status === "loading" || suggestionsLoading}
-                    >
-                      {suggestionsLoading ? "Loading…" : "Rescan"}
-                    </button>
-                  </div>
-                  <div
-                    className="coords-suggestions-list"
-                    role="listbox"
-                    aria-label="Suggested Coords"
+                <>
+                  <button
+                    type="button"
+                    className="button primary coords-submit-btn"
+                    disabled={coords.length !== 7 || status === "loading"}
+                    onClick={() => void openWithCoords(coords)}
                   >
-                    {suggestionsLoading ? (
-                      <p className="enter-hint">Scanning…</p>
+                    {status === "loading" ? (
+                      <>
+                        <LoaderCircle className="spin" size={16} aria-hidden="true" />
+                        <span>Checking Coords…</span>
+                      </>
+                    ) : coords.length === 7 ? (
+                      <>
+                        <KeyRound size={15} aria-hidden="true" />
+                        <span>Continue with {coords}</span>
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </>
                     ) : (
-                      suggestions.map((suggestion) => (
-                        <button
-                          key={suggestion}
-                          type="button"
-                          className={`coords-chip${coords === suggestion ? " active" : ""}`}
-                          onClick={() => pickSuggestion(suggestion)}
-                          disabled={status === "loading"}
-                          role="option"
-                          aria-selected={coords === suggestion}
-                        >
-                          {suggestion}
-                        </button>
-                      ))
+                      <span>Enter 6-character Coords</span>
                     )}
+                  </button>
+
+                  <div className="coords-suggestions">
+                    <div className="coords-suggestions-head">
+                      <span className="coords-suggestions-label">
+                        New here? Pick fresh Coords
+                      </span>
+                      <button
+                        type="button"
+                        className="rescan-button"
+                        onClick={() => void loadSuggestions()}
+                        disabled={status === "loading" || suggestionsLoading}
+                      >
+                        <RefreshCw
+                          size={12}
+                          className={suggestionsLoading ? "spin" : undefined}
+                          aria-hidden="true"
+                        />
+                        {suggestionsLoading ? "Loading…" : "Rescan"}
+                      </button>
+                    </div>
+                    <div
+                      className="coords-suggestions-list"
+                      role="listbox"
+                      aria-label="Suggested Coords"
+                    >
+                      {suggestionsLoading ? (
+                        <p className="enter-hint">Scanning…</p>
+                      ) : (
+                        suggestions.map((suggestion) => (
+                          <button
+                            key={suggestion}
+                            type="button"
+                            className={`coords-chip${
+                              coords === suggestion ? " active" : ""
+                            }`}
+                            onClick={() => pickSuggestion(suggestion)}
+                            disabled={status === "loading"}
+                            role="option"
+                            aria-selected={coords === suggestion}
+                          >
+                            <span className="coords-chip-dot" aria-hidden="true" />
+                            <span>{suggestion}</span>
+                          </button>
+                        ))
+                      )}
+                    </div>
                   </div>
-                </div>
+                </>
               )}
 
               {mode === "email" && (
                 <form className="coords-email-form" onSubmit={submitEmail}>
+                  <div className="auth-step-pill is-accent">
+                    <ShieldCheck size={13} aria-hidden="true" />
+                    <span>New Coords {coords} · Attach Passkey</span>
+                  </div>
                   <label className="field coords-field">
                     <span>
-                      <Mail size={14} /> Recovery email (Optional)
+                      <Mail size={14} aria-hidden="true" /> Recovery email
+                      (Optional)
                     </span>
                     <input
                       type="email"
@@ -308,8 +393,9 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
                       autoFocus
                     />
                   </label>
-                  <p className="enter-hint" style={{ marginTop: "-4px", marginBottom: "12px", fontSize: "0.82rem" }}>
-                    Without an email, losing your passkeys means permanently losing your data. Editable anytime in Settings.
+                  <p className="enter-hint">
+                    Without an email, losing your passkeys means permanently
+                    losing your data. Editable anytime in Settings.
                   </p>
                   <div className="enter-actions">
                     <button
@@ -330,11 +416,16 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
                     >
                       {status === "loading" ? (
                         <>
-                          <LoaderCircle className="spin" size={16} /> Registering
+                          <LoaderCircle
+                            className="spin"
+                            size={16}
+                            aria-hidden="true"
+                          />{" "}
+                          Registering
                         </>
                       ) : (
                         <>
-                          Create Passkey & Open <BrandMark />
+                          Create Passkey &amp; Open <BrandMark />
                         </>
                       )}
                     </button>
@@ -343,18 +434,22 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
               )}
 
               {mode === "coords" && (
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => {
-                    setMode("recover");
-                    setError("");
-                    setMessage("");
-                    setEmail("");
-                  }}
-                >
-                  {coords.length === 7 ? "Lost your passkey? Recover via email" : "Forgot your Coords?"}
-                </button>
+                <div className="coords-utility-row">
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => {
+                      setMode("recover");
+                      setError("");
+                      setMessage("");
+                      setEmail("");
+                    }}
+                  >
+                    {coords.length === 7
+                      ? "Lost your passkey? Recover via email"
+                      : "Forgot your Coords?"}
+                  </button>
+                </div>
               )}
             </motion.div>
           )}
@@ -369,7 +464,7 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
           <div className="form-error" role="alert">
             <span>{error}</span>
             {mode === "coords" && error.toLowerCase().includes("passkey") && (
-              <div style={{ marginTop: "6px" }}>
+              <div className="form-error-action">
                 <button
                   type="button"
                   className="text-button"
@@ -393,7 +488,7 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
       <button
         className="google-button"
         type="button"
-        onClick={signInWithGoogle}
+        onClick={() => void handleGoogleSignIn()}
       >
         <svg
           className="google-g-svg"
@@ -421,7 +516,7 @@ function EnterAuth({ placement = "hero" }: EnterAuthProps) {
           />
         </svg>
         Continue with Google
-        <ArrowRight className="google-arrow" />
+        <ArrowRight className="google-arrow" aria-hidden="true" />
       </button>
     </div>
   );
@@ -435,6 +530,21 @@ export function Enter() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const [prefillCoords, setPrefillCoords] = useState("");
+  const [authModalOpen, setAuthModalOpen] = useState(() => {
+    return Boolean(searchParams.get("returnTo") || searchParams.get("auth"));
+  });
+
+  const openAuthModal = (coordsToPrefill = "") => {
+    setPrefillCoords(coordsToPrefill);
+    setAuthModalOpen(true);
+  };
+
+  useEffect(() => {
+    if (!user && (searchParams.get("returnTo") || searchParams.get("auth"))) {
+      setAuthModalOpen(true);
+    }
+  }, [searchParams, user]);
 
   useEffect(() => {
     if (user && !loading && appNavigations <= 1) {
@@ -456,66 +566,68 @@ export function Enter() {
 
   const navLinks = (
     <>
-      <a href="#discoveries">Discover</a>
-      <a href="#clusters">Intelligence</a>
-      <a href="#observatory">Search</a>
-      <a href="#missions">Missions</a>
+      <a href="#atlas">Atlas</a>
+      <a href="#journey">Journey</a>
+      <a href="#recall">Recall</a>
+      <a href="#momentum">Momentum</a>
+      <a href="#sanctuary">Privacy</a>
     </>
+  );
+
+  const headerAction = user ? (
+    <Link to="/dashboard" className="header-cta-btn">
+      Go to Dashboard
+    </Link>
+  ) : (
+    <button
+      type="button"
+      className="header-cta-btn"
+      onClick={() => openAuthModal()}
+    >
+      Enter Knowhere
+    </button>
   );
 
   return (
     <div className="landing-page">
-      <Suspense fallback={null}>
-        <LazyCosmicScene />
-      </Suspense>
-      <MouseGlow />
-
-      <EnterPageChrome nav={navLinks}>
+      <div className="cosmic-backdrop" aria-hidden="true">
+        <Suspense fallback={null}>
+          <LazyCosmicScene />
+        </Suspense>
+      </div>
+      <EnterPageChrome
+        variant="landing"
+        nav={navLinks}
+        action={headerAction}
+        mobileFooter={<Link to="/recover">Recover Coords</Link>}
+      >
         <main id="main-content" className="landing-main">
-          {/* ── Hero with Dock ── */}
-          <section className="landing-hero" id="enter">
-            <HeroDock>
-              {user ? (
-                <div
-                  className="enter-gate landing-gate"
-                  style={{ display: "grid", gap: "11.9px" }}
-                >
-                  <p className="enter-gate-kicker" style={{ margin: 0 }}>
-                    Welcome back
-                  </p>
-                  <p
-                    className="enter-hint"
-                    style={{ margin: 0, fontSize: "11.9px", lineHeight: "1.5" }}
-                  >
-                    You are signed in and ready to access your private
-                    collection.
-                  </p>
-                  <Link
-                    to="/dashboard"
-                    className="google-button"
-                    style={{ textDecoration: "none" }}
-                  >
-                    Open Collection <ArrowRight className="google-arrow" />
-                  </Link>
-                </div>
-              ) : (
-                <EnterAuth placement="hero" />
-              )}
-            </HeroDock>
-          </section>
+          <SpatialAtlasHero
+            isAuthenticated={Boolean(user)}
+            onOpenAuth={() => openAuthModal()}
+          />
 
-          {/* ── Content Sections ── */}
           <Suspense fallback={null}>
-            <DiscoveriesFlow />
-            <ClustersMap />
-            <MemoryNebula />
-            <ObservatorySearch />
-            <MissionsControl />
-            <KnowledgeGalaxy />
-            <CosmicFooter />
+            <ThoughtJourney />
+            <RecallStudio />
+            <MomentumStream />
+            <SanctuarySection />
           </Suspense>
         </main>
+        <Suspense fallback={null}>
+          <CosmicFooter
+            isAuthenticated={Boolean(user)}
+            onOpenAuth={(code) => openAuthModal(code ?? "")}
+          />
+        </Suspense>
       </EnterPageChrome>
+
+      <AuthModal
+        open={authModalOpen && !user}
+        onClose={() => setAuthModalOpen(false)}
+      >
+        <EnterAuth placement="hero" initialCoords={prefillCoords} />
+      </AuthModal>
     </div>
   );
 }

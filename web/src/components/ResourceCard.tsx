@@ -44,7 +44,7 @@ export function ResourceCard({ resource, category, view, mode, onOpen, onAction 
     }
   };
 
-  const Icon = icons[resource.type];
+  const Icon = icons[resource.type] ?? Link2;
   const previewUrl = resourcePreviewUrl(resource);
   const social = Boolean(resource.url && isSocialPostUrl(resource.url));
   const mediaClass = [
@@ -85,7 +85,7 @@ export function ResourceCard({ resource, category, view, mode, onOpen, onAction 
 
     <div className={mediaClass} style={resource.locked ? { filter: "blur(12px)", opacity: 0.3 } : undefined}>
       <ResourceMediaPreview resource={resource} previewUrl={previewUrl} />
-      <span className="type-badge"><Icon size={13} /> {typeLabels[resource.type]}</span>
+      <span className="type-badge"><Icon size={13} /> {typeLabels[resource.type] ?? "Link"}</span>
     </div>
     <div className="resource-copy" style={resource.locked ? { filter: "blur(6px)", opacity: 0.5, userSelect: "none" } : undefined}>
       <div className="resource-topline">
@@ -101,7 +101,7 @@ export function ResourceCard({ resource, category, view, mode, onOpen, onAction 
             display: "inline-block", width: "8px", height: "8px", borderRadius: "50%", 
             backgroundColor: resource.actionStatus === "completed" ? "var(--success)" : resource.actionStatus === "in_progress" ? "var(--accent)" : "var(--muted)" 
           }} />
-          {resource.actionStatus.replace("_", " ")}
+          {(resource.actionStatus ?? "saved").replace("_", " ")}
         </span>
         <span className="hud-meta">{relativeDate(resource.createdAt)}</span>
       </div>

@@ -195,8 +195,8 @@ function DetailEditor({ resource, categories, onClose }: { resource: Resource; c
       {saved && <small className="saved">Saved</small>}
     </label>
     {(resource as any).aiDescription && (resource as any).aiDescription !== resource.description && (
-      <div className="ai-description" style={{ marginTop: "-8px", marginBottom: "16px", padding: "12px", backgroundColor: "var(--bg-tertiary)", borderRadius: "8px", fontSize: "14px", color: "var(--text-secondary)", borderLeft: "2px solid rgba(168, 85, 247, 0.5)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px", fontSize: "12px", color: "var(--text-primary)", fontWeight: 500 }}>
+      <div className="ai-description" style={{ marginTop: "-8px", marginBottom: "16px", padding: "12px", backgroundColor: "var(--panel-inner)", border: "1px solid var(--line)", borderRadius: "var(--radius-md)", fontSize: "13.5px", color: "var(--muted)", borderLeft: "2px solid var(--accent)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px", fontFamily: "var(--font-mono)", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--accent)", fontWeight: 600 }}>
            AI Summary
         </div>
         {(resource as any).aiDescription}

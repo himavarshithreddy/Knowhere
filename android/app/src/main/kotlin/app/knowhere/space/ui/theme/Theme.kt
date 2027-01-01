@@ -62,6 +62,11 @@ private val KnowhereDarkScheme = darkColorScheme(
     onSurface = DarkText,
     surfaceVariant = DarkSurface2,
     onSurfaceVariant = DarkMuted,
+    surfaceContainerLowest = DarkBg,
+    surfaceContainerLow = DarkSurface,
+    surfaceContainer = DarkSurface,
+    surfaceContainerHigh = DarkSurface2,
+    surfaceContainerHighest = Color(0xFF1E222B),
     outline = DarkLine,
     error = KnowhereDanger,
     onError = DarkText
@@ -79,17 +84,22 @@ private val KnowhereLightScheme = lightColorScheme(
     onSurface = LightText,
     surfaceVariant = LightSurface2,
     onSurfaceVariant = LightMuted,
+    surfaceContainerLowest = LightBg,
+    surfaceContainerLow = LightSurface,
+    surfaceContainer = LightSurface,
+    surfaceContainerHigh = LightSurface2,
+    surfaceContainerHighest = Color(0xFFD7CEBC),
     outline = LightLine,
-    error = KnowhereDanger,
+    error = KnowhereLightDanger,
     onError = LightOnAccent
 )
 
 val KnowhereShapes = Shapes(
-    extraSmall = RoundedCornerShape(5.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(10.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(20.dp)
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(8.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp)
 )
 
 @Composable
@@ -123,7 +133,9 @@ fun KnowhereTheme(
             accentStrong = LightAccentStrong,
             secondary = LightSecondary,
             brand = LightBrand,
-            onAccent = LightOnAccent
+            onAccent = LightOnAccent,
+            danger = KnowhereLightDanger,
+            success = LightBrand
         )
     }
 

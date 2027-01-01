@@ -282,7 +282,7 @@ export const startPushCron = () => {
           const ledgerEntry = await NotificationLedger.create({
             userId: user.uid,
             resourceId: String(resource._id),
-            tier: "reminder",
+            tier: 0,
             selectionReason: "user_reminder"
           });
           ackToken = signAckToken(String(ledgerEntry._id));

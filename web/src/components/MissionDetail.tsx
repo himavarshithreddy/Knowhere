@@ -32,8 +32,8 @@ export function MissionDetail({ resource, onClose }: Props) {
         <motion.section className="detail-panel" role="dialog" aria-modal="true"
           initial={{ x: 32, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 32, opacity: 0 }}>
           
-          <header style={{ borderBottom: "1px solid var(--line)", paddingBottom: "16px", marginBottom: "24px" }}>
-            <div>
+          <header style={{ borderBottom: "1px solid var(--line)", paddingBottom: "16px", marginBottom: "24px", gap: "12px" }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
               <p className="eyebrow" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                 <Target size={14} color="var(--accent)" /> Mission
               </p>

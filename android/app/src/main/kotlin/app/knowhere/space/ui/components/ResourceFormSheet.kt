@@ -435,6 +435,7 @@ fun ResourceFormSheet(
             Button(
                 onClick = { validateAndSave() },
                 enabled = !saving,
+                shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
                 modifier = Modifier.fillMaxWidth()
             ) {

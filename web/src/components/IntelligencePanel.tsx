@@ -33,7 +33,7 @@ export function IntelligencePanel({ data }: Props) {
     switch (color) {
       case "green": return "var(--success)";
       case "red": return "var(--danger)";
-      case "yellow": return "#eab308";
+      case "yellow": return "var(--accent)";
       case "blue": return "var(--accent)";
       default: return "var(--text)";
     }
@@ -44,12 +44,12 @@ export function IntelligencePanel({ data }: Props) {
       
       {/* AI Summary Header */}
       <motion.div variants={item} className="intelligence-summary-card">
-        <div style={{ padding: "12px", background: "rgba(168, 85, 247, 0.2)", borderRadius: "12px", color: "#c084fc" }}>
-          <Brain size={24} />
+        <div style={{ padding: "10px", background: "color-mix(in srgb, var(--accent) 14%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 28%, transparent)", borderRadius: "var(--radius-md)", color: "var(--accent)", flexShrink: 0 }}>
+          <Brain size={22} />
         </div>
         <div>
-          <h2 style={{ fontSize: "18px", fontWeight: 600, margin: "0 0 8px 0", color: "var(--text)" }}>System Intelligence</h2>
-          <p style={{ margin: 0, color: "var(--muted)", fontSize: "15px", lineHeight: 1.5 }}>{data.summary}</p>
+          <h2 style={{ fontFamily: "var(--font-editorial)", fontSize: "24px", fontWeight: 400, margin: "0 0 6px 0", color: "var(--text)", letterSpacing: "-0.01em" }}>System Intelligence</h2>
+          <p style={{ margin: 0, color: "var(--muted)", fontSize: "14.5px", lineHeight: 1.55 }}>{data.summary}</p>
         </div>
       </motion.div>
 
@@ -57,27 +57,30 @@ export function IntelligencePanel({ data }: Props) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px" }}>
         {data.keyMetrics.map((metric, i) => (
           <motion.div key={i} variants={item} style={{
-            background: "var(--surface)",
+            background: "var(--panel-bg)",
+            backdropFilter: "var(--panel-blur)",
             border: "1px solid var(--line)",
-            borderRadius: "16px",
+            borderRadius: "var(--radius-lg)",
             padding: "20px",
             display: "flex",
             flexDirection: "column",
             gap: "8px"
           }}>
-            <span style={{ fontSize: "13px", fontWeight: 500, color: "var(--muted)" }}>{metric.label}</span>
+            <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--muted)" }}>{metric.label}</span>
             <div style={{ display: "flex", alignItems: "baseline", gap: "12px" }}>
-              <span style={{ fontSize: "28px", fontWeight: 700, color: "var(--text)", letterSpacing: "-0.5px" }}>{metric.value}</span>
+              <span style={{ fontFamily: "var(--font-editorial)", fontSize: "34px", fontWeight: 400, color: "var(--text)", lineHeight: 1 }}>{metric.value}</span>
               <span style={{ 
-                fontSize: "13px", 
+                fontFamily: "var(--font-mono)",
+                fontSize: "11px", 
                 fontWeight: 600, 
                 color: getColor(metric.color),
-                display: "flex",
+                display: "inline-flex",
                 alignItems: "center",
-                gap: "2px",
-                background: `\${getColor(metric.color)}15`,
-                padding: "2px 8px",
-                borderRadius: "12px"
+                gap: "3px",
+                background: `color-mix(in srgb, ${getColor(metric.color)} 14%, transparent)`,
+                border: `1px solid color-mix(in srgb, ${getColor(metric.color)} 26%, transparent)`,
+                padding: "2px 7px",
+                borderRadius: "var(--radius-sm)"
               }}>
                 {metric.trendDirection === "up" && <ArrowUp size={14} />}
                 {metric.trendDirection === "down" && <ArrowDown size={14} />}
@@ -97,23 +100,25 @@ export function IntelligencePanel({ data }: Props) {
           {/* Actionable Advice */}
           {data.actionableAdvice && data.actionableAdvice.length > 0 && (
             <motion.div variants={item} style={{
-              background: "var(--surface)",
+              background: "var(--panel-bg)",
+              backdropFilter: "var(--panel-blur)",
               border: "1px solid var(--line)",
-              borderRadius: "16px",
+              borderRadius: "var(--radius-lg)",
               padding: "24px"
             }}>
-              <h3 style={{ fontSize: "16px", fontWeight: 600, margin: "0 0 16px 0", display: "flex", alignItems: "center", gap: "8px" }}>
+              <h3 style={{ fontSize: "15px", fontWeight: 600, margin: "0 0 16px 0", display: "flex", alignItems: "center", gap: "8px" }}>
                 <Target size={18} color="var(--accent)" /> Recommended Actions
               </h3>
               <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                 {data.actionableAdvice.map((advice, i) => (
                   <div key={i} style={{ 
-                    background: "var(--surface-2)", 
-                    padding: "16px", 
-                    borderRadius: "12px",
+                    background: "var(--panel-inner)", 
+                    padding: "14px 16px", 
+                    borderRadius: "var(--radius-md)",
+                    border: "1px solid var(--line)",
                     borderLeft: "3px solid var(--accent)"
                   }}>
-                    <div style={{ fontSize: "15px", fontWeight: 500, color: "var(--text)", marginBottom: "4px" }}>{advice.action}</div>
+                    <div style={{ fontSize: "14.5px", fontWeight: 500, color: "var(--text)", marginBottom: "4px" }}>{advice.action}</div>
                     <div style={{ fontSize: "13px", color: "var(--muted)" }}>{advice.reason}</div>
                   </div>
                 ))}
@@ -124,7 +129,7 @@ export function IntelligencePanel({ data }: Props) {
           {/* Trends */}
           {data.trends && data.trends.length > 0 && (
             <motion.div variants={item}>
-              <h3 style={{ fontSize: "16px", fontWeight: 600, margin: "0 0 16px 0", display: "flex", alignItems: "center", gap: "8px" }}>
+              <h3 style={{ fontSize: "15px", fontWeight: 600, margin: "0 0 16px 0", display: "flex", alignItems: "center", gap: "8px" }}>
                 <TrendingUp size={18} color="var(--success)" /> Emerging Trends
               </h3>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "16px" }}>
@@ -132,18 +137,19 @@ export function IntelligencePanel({ data }: Props) {
                   const Icon = IconMap[trend.iconName] || Sparkles;
                   return (
                     <div key={i} style={{
-                      background: "var(--surface)",
+                      background: "var(--panel-bg)",
+                      backdropFilter: "var(--panel-blur)",
                       border: "1px solid var(--line)",
-                      borderRadius: "16px",
+                      borderRadius: "var(--radius-lg)",
                       padding: "20px",
                     }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "8px" }}>
-                        <div style={{ padding: "8px", background: "var(--surface-2)", borderRadius: "8px", color: "var(--text)" }}>
+                        <div style={{ padding: "8px", background: "var(--panel-inner)", border: "1px solid var(--line)", borderRadius: "var(--radius-md)", color: "var(--text)" }}>
                           <Icon size={18} />
                         </div>
                         <span style={{ fontSize: "15px", fontWeight: 600, color: "var(--text)" }}>{trend.title}</span>
                       </div>
-                      <p style={{ margin: 0, fontSize: "14px", color: "var(--muted)", lineHeight: 1.5 }}>{trend.description}</p>
+                      <p style={{ margin: 0, fontSize: "13.5px", color: "var(--muted)", lineHeight: 1.5 }}>{trend.description}</p>
                     </div>
                   )
                 })}
@@ -158,12 +164,13 @@ export function IntelligencePanel({ data }: Props) {
           {/* Anomalies */}
           {data.anomalies && data.anomalies.length > 0 && (
             <motion.div variants={item} style={{
-              background: "rgba(239, 68, 68, 0.05)",
-              border: "1px solid rgba(239, 68, 68, 0.2)",
-              borderRadius: "16px",
+              background: "color-mix(in srgb, var(--danger) 6%, var(--panel-bg))",
+              backdropFilter: "var(--panel-blur)",
+              border: "1px solid color-mix(in srgb, var(--danger) 28%, var(--line))",
+              borderRadius: "var(--radius-lg)",
               padding: "24px"
             }}>
-              <h3 style={{ fontSize: "16px", fontWeight: 600, margin: "0 0 16px 0", display: "flex", alignItems: "center", gap: "8px", color: "var(--danger)" }}>
+              <h3 style={{ fontSize: "15px", fontWeight: 600, margin: "0 0 16px 0", display: "flex", alignItems: "center", gap: "8px", color: "var(--danger)" }}>
                 <AlertCircle size={18} /> Anomalies
               </h3>
               <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -171,9 +178,9 @@ export function IntelligencePanel({ data }: Props) {
                   <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: "12px" }}>
                     <div style={{ 
                       width: "8px", height: "8px", borderRadius: "50%", marginTop: "6px", flexShrink: 0,
-                      background: anomaly.severity === "high" ? "var(--danger)" : anomaly.severity === "medium" ? "#eab308" : "var(--text-muted)"
+                      background: anomaly.severity === "high" ? "var(--danger)" : anomaly.severity === "medium" ? "var(--accent)" : "var(--muted)"
                     }} />
-                    <p style={{ margin: 0, fontSize: "14px", color: "var(--text)", lineHeight: 1.5 }}>
+                    <p style={{ margin: 0, fontSize: "13.5px", color: "var(--text)", lineHeight: 1.5 }}>
                       {anomaly.description}
                     </p>
                   </div>
@@ -185,21 +192,22 @@ export function IntelligencePanel({ data }: Props) {
           {/* Forecasts */}
           {data.forecasts && data.forecasts.length > 0 && (
             <motion.div variants={item} style={{
-              background: "var(--surface)",
+              background: "var(--panel-bg)",
+              backdropFilter: "var(--panel-blur)",
               border: "1px solid var(--line)",
-              borderRadius: "16px",
+              borderRadius: "var(--radius-lg)",
               padding: "24px"
             }}>
-              <h3 style={{ fontSize: "16px", fontWeight: 600, margin: "0 0 16px 0", display: "flex", alignItems: "center", gap: "8px", color: "var(--accent)" }}>
+              <h3 style={{ fontSize: "15px", fontWeight: 600, margin: "0 0 16px 0", display: "flex", alignItems: "center", gap: "8px", color: "var(--accent)" }}>
                 <Activity size={18} /> Forecasts
               </h3>
               <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                 {data.forecasts.map((forecast, i) => (
                   <div key={i}>
-                    <div style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "4px" }}>
+                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "11px", fontWeight: 600, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "4px" }}>
                       {forecast.timeframe}
                     </div>
-                    <p style={{ margin: 0, fontSize: "14px", color: "var(--text)", lineHeight: 1.5 }}>
+                    <p style={{ margin: 0, fontSize: "13.5px", color: "var(--text)", lineHeight: 1.5 }}>
                       {forecast.prediction}
                     </p>
                   </div>

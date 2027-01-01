@@ -2,11 +2,11 @@ export const SITE_NAME = "Knowhere";
 
 export const SEO = {
   home: {
-    title: "AI-Powered Knowledge Vault & Bookmark Manager | Knowhere",
+    title: "Knowhere — Save what matters. Remember it when it counts.",
     description:
-      "Save links, videos, and notes. Knowhere uses AI to auto-tag, analyze insights, track missions, and send uncompromising push notifications to crush procrastination.",
+      "Save web links, YouTube videos, Instagram Reels, notes, and PDFs in one tap. Knowhere summarizes spoken words in videos, tracks your Missions, and brings your saves back inside ChatGPT, Claude, and timely reminders.",
     keywords:
-      "AI bookmark manager, private collection, AI analysis, auto-tagging, missions, push notifications, personal knowledge base"
+      "saved links, personal library, video transcripts, missions, reminders, private vault, passkey, ChatGPT, Claude"
   },
   recover: {
     title: "Recover your Coords — Knowhere",
@@ -45,7 +45,7 @@ export const SEO = {
   },
   missions: {
     title: "Missions — Knowhere",
-    description: "Track your intents and missions to crush procrastination.",
+    description: "Turn saved items into active Missions with checklists, target dates, and timely reminders.",
     robots: "noindex, nofollow"
   }
 } as const;

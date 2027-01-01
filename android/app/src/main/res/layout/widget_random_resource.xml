@@ -3,15 +3,17 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#161B26"
+    android:background="#111318"
     android:orientation="vertical"
     android:padding="14dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:letterSpacing="0.08"
         android:text="KNOWHERE · REDISCOVER"
-        android:textColor="#D89B4A"
+        android:textColor="#E29D4E"
         android:textSize="10sp"
         android:textStyle="bold" />
 
@@ -21,11 +23,11 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:ellipsize="end"
+        android:fontFamily="serif"
         android:maxLines="2"
         android:text="Knowhere"
-        android:textColor="#E8DFC8"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+        android:textColor="#F2EDE2"
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/widget_subtitle"
@@ -35,6 +37,6 @@
         android:ellipsize="end"
         android:maxLines="2"
         android:text="Tap to open"
-        android:textColor="#8A95A8"
+        android:textColor="#939AA8"
         android:textSize="12sp" />
 </LinearLayout>
