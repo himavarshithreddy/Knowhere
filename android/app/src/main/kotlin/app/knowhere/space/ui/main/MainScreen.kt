@@ -10,19 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,8 +34,6 @@ import kotlinx.coroutines.launch
 fun MainScreen(modifier: Modifier = Modifier) {
     val colors = LocalKnowhereColors.current
     val scope = rememberCoroutineScope()
-    val isDark by KnowhereApp.instance.themePreferences.isDarkTheme
-        .collectAsState(initial = true)
 
     var healthStatus by remember { mutableStateOf("Checking backend...") }
     var healthOk by remember { mutableStateOf<Boolean?>(null) }
@@ -89,19 +81,6 @@ fun MainScreen(modifier: Modifier = Modifier) {
                     text = "Knowhere",
                     style = MaterialTheme.typography.displaySmall,
                     color = colors.text
-                )
-            }
-            IconButton(
-                onClick = {
-                    scope.launch {
-                        KnowhereApp.instance.themePreferences.setDarkTheme(!isDark)
-                    }
-                }
-            ) {
-                Icon(
-                    imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                    contentDescription = "Toggle theme",
-                    tint = colors.accent
                 )
             }
         }

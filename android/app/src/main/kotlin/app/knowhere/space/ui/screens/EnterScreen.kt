@@ -7,8 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,16 +25,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,7 +43,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -96,7 +89,6 @@ private fun formatCoordsInput(raw: String): String {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EnterScreen(
     onOpenRecover: () -> Unit = {},
@@ -106,7 +98,6 @@ fun EnterScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val authRepo = KnowhereApp.instance.authRepository
-    val isDark by KnowhereApp.instance.themePreferences.isDarkTheme.collectAsState(initial = true)
 
     var mode by remember { mutableStateOf(EnterMode.COORDS) }
     var coordsValue by remember { mutableStateOf(TextFieldValue("")) }
@@ -159,8 +150,8 @@ fun EnterScreen(
                 }
                 .onFailure { err ->
                     errorMessage = err.message ?: "Failed to enter."
-                    lastAutoAttempt = ""
                     if (err.message?.contains("claimed", ignoreCase = true) == true) {
+                        lastAutoAttempt = ""
                         coordsValue = TextFieldValue("")
                         loadSuggestions()
                     }
@@ -213,22 +204,9 @@ fun EnterScreen(
                         color = colors.text
                     )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (onReplayOnboarding != null) {
-                        TextButton(onClick = onReplayOnboarding) {
-                            Text("Tour", color = colors.muted)
-                        }
-                    }
-                    IconButton(
-                        onClick = {
-                            scope.launch { KnowhereApp.instance.themePreferences.setDarkTheme(!isDark) }
-                        }
-                    ) {
-                        Icon(
-                            imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                            contentDescription = "Toggle theme",
-                            tint = colors.accent
-                        )
+                if (onReplayOnboarding != null) {
+                    TextButton(onClick = onReplayOnboarding) {
+                        Text("Tour", color = colors.muted)
                     }
                 }
             }
@@ -268,6 +246,7 @@ fun EnterScreen(
                                         .coerceAtMost(6)
                                     val newCursor = (if (cleanBeforeCursor > 2) cleanBeforeCursor + 1 else cleanBeforeCursor)
                                         .coerceIn(0, formatted.length)
+                                    lastAutoAttempt = ""
                                     coordsValue = TextFieldValue(
                                         text = formatted,
                                         selection = TextRange(newCursor)
@@ -310,15 +289,15 @@ fun EnterScreen(
                                         }
                                     }
                                 ),
-                                trailingIcon = {
-                                    if (busy) {
+                                trailingIcon = if (busy) {
+                                    {
                                         CircularProgressIndicator(
                                             modifier = Modifier.size(20.dp),
                                             strokeWidth = 2.dp,
                                             color = colors.accent
                                         )
                                     }
-                                },
+                                } else null,
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = colors.accent,
                                     unfocusedBorderColor = colors.line,
@@ -329,6 +308,26 @@ fun EnterScreen(
                             )
 
                             if (mode == EnterMode.COORDS) {
+                                Button(
+                                    onClick = { submitCoords(coords) },
+                                    enabled = !busy && COORDS_REGEX.matches(coords),
+                                    shape = MaterialTheme.shapes.medium,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = colors.accent,
+                                        contentColor = colors.onAccent,
+                                        disabledContainerColor = colors.surface2,
+                                        disabledContentColor = colors.muted
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                ) {
+                                    Text(
+                                        text = "Enter",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                }
+
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -360,42 +359,54 @@ fun EnterScreen(
                                         color = colors.muted
                                     )
                                 } else {
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        suggestions.forEach { suggestion ->
-                                            FilterChip(
-                                                selected = coords == suggestion,
-                                                onClick = {
-                                                    lastAutoAttempt = ""
-                                                    coordsValue = TextFieldValue(
-                                                        text = suggestion,
-                                                        selection = TextRange(suggestion.length)
-                                                    )
-                                                },
-                                                label = {
-                                                    Text(
-                                                        text = suggestion,
-                                                        fontFamily = KnowhereMonoFont,
-                                                        fontWeight = FontWeight.SemiBold
-                                                    )
-                                                },
-                                                colors = FilterChipDefaults.filterChipColors(
-                                                    containerColor = colors.surface2,
-                                                    labelColor = colors.text,
-                                                    selectedContainerColor = colors.accent,
-                                                    selectedLabelColor = colors.onAccent
-                                                )
-                                            )
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        suggestions.chunked(2).forEach { pair ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                pair.forEach { suggestion ->
+                                                    val isChipSelected = coords == suggestion
+                                                    OutlinedButton(
+                                                        onClick = {
+                                                            lastAutoAttempt = ""
+                                                            coordsValue = TextFieldValue(
+                                                                text = suggestion,
+                                                                selection = TextRange(suggestion.length)
+                                                            )
+                                                        },
+                                                        shape = MaterialTheme.shapes.medium,
+                                                        border = BorderStroke(
+                                                            1.dp,
+                                                            if (isChipSelected) colors.accent else colors.line
+                                                        ),
+                                                        colors = ButtonDefaults.outlinedButtonColors(
+                                                            containerColor = if (isChipSelected) colors.accent else colors.surface2,
+                                                            contentColor = if (isChipSelected) colors.onAccent else colors.text
+                                                        ),
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .height(42.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = suggestion,
+                                                            fontFamily = KnowhereMonoFont,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            maxLines = 1
+                                                        )
+                                                    }
+                                                }
+                                                if (pair.size == 1) {
+                                                    Spacer(modifier = Modifier.weight(1f))
+                                                }
+                                            }
                                         }
                                     }
                                 }
 
-                                Row(
+                                Box(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     TextButton(onClick = {
                                         mode = EnterMode.RECOVER
@@ -406,17 +417,6 @@ fun EnterScreen(
                                             if (COORDS_REGEX.matches(coords)) "Lost passkey? Recover" else "Forgot your Coords?",
                                             color = colors.muted
                                         )
-                                    }
-                                    Button(
-                                        onClick = { submitCoords(coords) },
-                                        enabled = !busy && COORDS_REGEX.matches(coords),
-                                        shape = MaterialTheme.shapes.medium,
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = colors.accent,
-                                            contentColor = colors.onAccent
-                                        )
-                                    ) {
-                                        Text("Enter")
                                     }
                                 }
                             } else {

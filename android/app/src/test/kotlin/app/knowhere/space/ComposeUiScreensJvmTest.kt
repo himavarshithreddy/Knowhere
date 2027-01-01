@@ -188,7 +188,7 @@ class ComposeUiScreensJvmTest {
                 else RecoverScreen(recoveryLink = "https://theknowhere.space/recover?token=tok1", onBackToEnter = { step = 0 })
             }
         }
-        composeRule.onNodeWithContentDescription("Toggle theme").performClick()
+        composeRule.onNodeWithContentDescription("Toggle theme").assertDoesNotExist()
         composeRule.onNodeWithText("Continue with Google").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Rescan").performScrollTo().performClick()
         composeRule.onNodeWithText("Forgot your Coords?").performScrollTo().performClick()

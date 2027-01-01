@@ -8,7 +8,6 @@ import {
 import { useNavigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { BrandMark } from "./BrandMark";
-import { ThemeToggle } from "./ThemeToggle";
 
 type EnterPageChromeProps = {
   children: ReactNode;
@@ -151,7 +150,6 @@ export function EnterPageChrome({
           </nav>
         )}
         <div className="enter-header-actions">
-          <ThemeToggle variant={isLanding ? "header" : "icon"} />
           {action}
           {isLanding && (
             <button

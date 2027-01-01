@@ -24,8 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material3.Button
@@ -37,7 +35,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,7 +78,6 @@ fun OnboardingScreen(
 ) {
     val colors = LocalKnowhereColors.current
     val scope = rememberCoroutineScope()
-    val isDark by KnowhereApp.instance.themePreferences.isDarkTheme.collectAsState(initial = true)
     val pagerState = rememberPagerState(pageCount = { 4 })
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -94,7 +90,7 @@ fun OnboardingScreen(
                 .padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top bar: Brand + Theme + Skip
+            // Top bar: Brand + Skip
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -116,21 +112,8 @@ fun OnboardingScreen(
                     )
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = {
-                            scope.launch { KnowhereApp.instance.themePreferences.setDarkTheme(!isDark) }
-                        }
-                    ) {
-                        Icon(
-                            imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                            contentDescription = "Toggle theme",
-                            tint = colors.accent
-                        )
-                    }
-                    TextButton(onClick = onFinish) {
-                        Text("Skip", color = colors.muted)
-                    }
+                TextButton(onClick = onFinish) {
+                    Text("Skip", color = colors.muted)
                 }
             }
 

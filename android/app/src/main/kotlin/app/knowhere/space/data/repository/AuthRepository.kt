@@ -464,6 +464,20 @@ class AuthRepository(
             }
             return Exception(msg ?: "Request failed (${throwable.code()}).")
         }
-        return Exception(throwable.localizedMessage ?: "Network error.")
+        val msg = throwable.localizedMessage ?: "Network error."
+        val lower = msg.lowercase()
+        if (
+            throwable is androidx.credentials.exceptions.GetCredentialCancellationException ||
+            throwable is androidx.credentials.exceptions.CreateCredentialCancellationException ||
+            lower.contains("cancel")
+        ) {
+            val friendly = if (throwable is androidx.credentials.exceptions.CreateCredentialCancellationException) {
+                "Passkey setup was cancelled. You can try again anytime."
+            } else {
+                "Passkey sign-in was cancelled. Tap Enter to try again."
+            }
+            return Exception(friendly)
+        }
+        return Exception(msg)
     }
 }

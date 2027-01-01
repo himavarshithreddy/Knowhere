@@ -881,7 +881,7 @@ h1,h2,h3,p { margin-top: 0; }
 .coords-chip { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--panel-inner); color: var(--text); font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: .14em; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: border-color var(--t-ui), background var(--t-ui), transform var(--t-ui); }
 .coords-chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); transition: background var(--t-ui); }
 .coords-chip:hover:not(:disabled) .coords-chip-dot, .coords-chip.active .coords-chip-dot { background: var(--accent); }
-.coords-utility-row { display: flex; align-items: center; justify-content: space-between; padding-top: 2px; }
+.coords-utility-row { display: flex; align-items: center; justify-content: center; padding-top: 2px; }
 .auth-step-pill { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 2px 0 6px; border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: 11px; letter-spacing: .04em; color: var(--muted); }
 .auth-step-pill.is-accent { border-bottom-color: color-mix(in srgb, var(--accent) 45%, var(--line)); color: var(--accent); }
 .enter-gate .coords-input { min-height: 50px; font-size: clamp(22px,3.4vw,28px); border-radius: var(--radius-md); background: color-mix(in srgb,var(--surface) 78%,transparent); }
